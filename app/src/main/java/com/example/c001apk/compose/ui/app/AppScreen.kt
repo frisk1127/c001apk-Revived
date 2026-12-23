@@ -6,13 +6,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -32,6 +35,8 @@ import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
 import com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
 import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.SecondaryTabRow
@@ -135,53 +140,73 @@ fun AppScreen(
     var isScrollingUp by remember { mutableStateOf(false) }
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     val headerScrolled = state.toolbarState.progress < 0.98f
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
-                TopAppBar(
-                    windowInsets = WindowInsets.systemBars
-                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+            if (miuix) {
+                MiuixTabTopAppBar(
+                    title = viewModel.title,
+                    tabs = if (viewModel.appState is LoadingState.Success && viewModel.commentStatus == 1) tabList else emptyList(),
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = false,
                     navigationIcon = {
                         BackButton { onBackClick() }
                     },
-                    title = if (state.toolbarState.progress == 0f) viewModel.title else "",
                     actions = {
                         if (viewModel.appState is LoadingState.Success) {
-                            Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                                if (miuix) {
-                                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                                    androidx.compose.foundation.layout.Row(
-                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        top.yukonga.miuix.kmp.glass.GlassIconButton(
-                                            onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
-                                            surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
-                                        ) {
-                                            top.yukonga.miuix.kmp.basic.Icon(
-                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
-                                                contentDescription = "搜索",
-                                            )
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            androidx.compose.foundation.layout.Row(
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                            ) {
+                                top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                    onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
+                                    surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                                ) {
+                                    top.yukonga.miuix.kmp.basic.Icon(
+                                        com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
+                                        contentDescription = "搜索",
+                                    )
+                                }
+                                com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                    inTopBar = true,
+                                    actions = buildList {
+                                        if (isLogin) {
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
+                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                            ) { viewModel.onGetFollowApk() })
                                         }
-                                        com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
-                                            inTopBar = true,
-                                            actions = buildList {
-                                                if (isLogin) {
-                                                    add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                        if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
-                                                        com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
-                                                    ) { viewModel.onGetFollowApk() })
-                                                }
-                                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                    if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
-                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
-                                                ) { viewModel.blockApp() })
-                                            },
-                                        )
-                                    }
-                                } else {
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                        ) { viewModel.blockApp() })
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
+            } else {
+                CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
+                    TopAppBar(
+                        windowInsets = WindowInsets.systemBars
+                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        navigationIcon = {
+                            BackButton { onBackClick() }
+                        },
+                        title = if (state.toolbarState.progress == 0f) viewModel.title else "",
+                        actions = {
+                            if (viewModel.appState is LoadingState.Success) {
+                                Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
                                     IconButton(
                                         onClick = {
                                             onSearch(viewModel.title, "apk", viewModel.id)
@@ -231,12 +256,12 @@ fun AppScreen(
                                     }
                                 }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface else Color.Transparent,
-                    ),
-                )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                        ),
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -279,77 +304,157 @@ fun AppScreen(
             }
         },
     ) { bodyPadding ->
-        ReportHeaderScroll(headerScrolled)
         val topBarHeight = bodyPadding.calculateTopPadding()
-        CollapsingToolbarScaffold(
-            state = state,
-            scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
-            enabled = !isPulling,
-            modifier = Modifier.fillMaxSize(),
-            toolbar = {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(topBarHeight)
-                )
-                if (viewModel.appState !is LoadingState.Error) {
-                    AppInfoCard(
-                        modifier = Modifier
-                            .padding(top = topBarHeight)
-                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
-                            .parallax(0.5f)
-                            .graphicsLayer {
-                                alpha = state.toolbarState.progress
-                            },
-                        data = (viewModel.appState as? LoadingState.Success)?.response,
-                        onDownloadApk = viewModel::onGetDownloadLink
-                    )
+        if (miuix) {
+            val navPadding = WindowInsets.navigationBars
+                .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                .asPaddingValues()
+            val contentPadding = PaddingValues(
+                top = topBarHeight,
+                bottom = navPadding.calculateBottomPadding(),
+            )
+            when (viewModel.appState) {
+                LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
+                    ReportHeaderScroll(false)
+                    Box(modifier = Modifier.fillMaxSize().padding(top = topBarHeight)) {
+                        LoadingCard(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 10.dp),
+                            state = viewModel.appState,
+                            onClick = if (viewModel.appState is LoadingState.Loading) null
+                            else viewModel::refresh
+                        )
+                    }
                 }
-            }
-        ) {
 
-            Column(modifier = Modifier.fillMaxSize()) {
-                when (viewModel.appState) {
-                    LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            LoadingCard(
+                is LoadingState.Success -> {
+                    val appData = (viewModel.appState as? LoadingState.Success)?.response
+                    if (viewModel.commentStatus == 1) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { index ->
+                            CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
+                                AppContentScreen(
+                                    refreshState = refreshState,
+                                    resetRefreshState = {
+                                        refreshState = false
+                                    },
+                                    id = viewModel.id,
+                                    appCommentSort = when (index) {
+                                        0 -> EMPTY_STRING
+                                        1 -> "&sort=dateline_desc"
+                                        2 -> "&sort=popular"
+                                        else -> EMPTY_STRING
+                                    },
+                                    appCommentTitle = when (index) {
+                                        0 -> "最近回复"
+                                        1 -> "最新发布"
+                                        2 -> "热度排序"
+                                        else -> "最近回复"
+                                    },
+                                    onViewUser = onViewUser,
+                                    onViewFeed = onViewFeed,
+                                    onOpenLink = onOpenLink,
+                                    onCopyText = onCopyText,
+                                    onReport = onReport,
+                                    isScrollingUp = {
+                                        isScrollingUp = it
+                                    },
+                                    paddingValues = contentPadding,
+                                    needTopPadding = true,
+                                    headerContent = {
+                                        top.yukonga.miuix.kmp.basic.Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp),
+                                        ) {
+                                            AppInfoCard(
+                                                data = appData,
+                                                onDownloadApk = viewModel::onGetDownloadLink,
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    } else {
+                        ReportHeaderScroll(false)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topBarHeight),
+                        ) {
+                            top.yukonga.miuix.kmp.basic.Card(
                                 modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .padding(horizontal = 10.dp),
-                                state = viewModel.appState,
-                                onClick = if (viewModel.appState is LoadingState.Loading) null
-                                else viewModel::refresh
-                            )
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                            ) {
+                                AppInfoCard(
+                                    data = appData,
+                                    onDownloadApk = viewModel::onGetDownloadLink,
+                                )
+                            }
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .align(Alignment.Center),
+                                    text = viewModel.commentStatusText,
+                                )
+                            }
                         }
                     }
+                }
+            }
+        } else {
+            ReportHeaderScroll(headerScrolled)
+            CollapsingToolbarScaffold(
+                state = state,
+                scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
+                enabled = !isPulling,
+                modifier = Modifier.fillMaxSize(),
+                toolbar = {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(topBarHeight)
+                    )
+                    if (viewModel.appState !is LoadingState.Error) {
+                        AppInfoCard(
+                            modifier = Modifier
+                                .padding(top = topBarHeight)
+                                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
+                                .parallax(0.5f)
+                                .graphicsLayer {
+                                    alpha = state.toolbarState.progress
+                                },
+                            data = (viewModel.appState as? LoadingState.Success)?.response,
+                            onDownloadApk = viewModel::onGetDownloadLink
+                        )
+                    }
+                }
+            ) {
 
-                    is LoadingState.Success -> {
-
-                        if (viewModel.commentStatus == 1) {
-
-                            val onTabSelected: (Int) -> Unit = { index ->
-                                if (pagerState.currentPage == index) {
-                                    refreshState = true
-                                }
-                                scope.launch { pagerState.animateScrollToPage(index) }
-                            }
-                            if (miuix) {
-                                Box(
+                Column(modifier = Modifier.fillMaxSize()) {
+                    when (viewModel.appState) {
+                        LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                LoadingCard(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                ) {
-                                    top.yukonga.miuix.kmp.glass.GlassTabRow(
-                                        tabs = tabList,
-                                        selectedIndex = pagerState.currentPage.coerceIn(tabList.indices),
-                                        onSelect = { onTabSelected(it) },
-                                        backdrop = com.example.c001apk.compose.ui.component.design.activeGlassBackdrop(),
-                                        surfaceAlpha = if (headerScrolled) 1f else 0f,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            } else {
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 10.dp),
+                                    state = viewModel.appState,
+                                    onClick = if (viewModel.appState is LoadingState.Loading) null
+                                    else viewModel::refresh
+                                )
+                            }
+                        }
+
+                        is LoadingState.Success -> {
+
+                            if (viewModel.commentStatus == 1) {
                                 SecondaryTabRow(
                                     labels = tabList,
                                     onTabSelected = onTabSelected,
@@ -378,54 +483,54 @@ fun AppScreen(
                                     }
                                 }
                                 HorizontalDivider()
-                            }
 
-                            HorizontalPager(
-                                state = pagerState
-                            ) { index ->
-                                AppContentScreen(
-                                    refreshState = refreshState,
-                                    resetRefreshState = {
-                                        refreshState = false
-                                    },
-                                    id = viewModel.id,
-                                    appCommentSort = when (index) {
-                                        0 -> EMPTY_STRING
-                                        1 -> "&sort=dateline_desc"
-                                        2 -> "&sort=popular"
-                                        else -> EMPTY_STRING
+                                HorizontalPager(
+                                    state = pagerState
+                                ) { index ->
+                                    AppContentScreen(
+                                        refreshState = refreshState,
+                                        resetRefreshState = {
+                                            refreshState = false
+                                        },
+                                        id = viewModel.id,
+                                        appCommentSort = when (index) {
+                                            0 -> EMPTY_STRING
+                                            1 -> "&sort=dateline_desc"
+                                            2 -> "&sort=popular"
+                                            else -> EMPTY_STRING
 
-                                    },
-                                    appCommentTitle = when (index) {
-                                        0 -> "最近回复"
-                                        1 -> "最新发布"
-                                        2 -> "热度排序"
-                                        else -> "最近回复"
-                                    },
-                                    onViewUser = onViewUser,
-                                    onViewFeed = onViewFeed,
-                                    onOpenLink = onOpenLink,
-                                    onCopyText = onCopyText,
-                                    onReport = onReport,
-                                    beforeRefreshScrollConnection = expandBeforeRefresh,
-                                    onPullProgress = { progress ->
-                                        if (pagerState.currentPage == index) isPulling = progress > 0f
-                                    },
-                                    isScrollingUp = {
-                                        isScrollingUp = it
-                                    }
-                                )
-                            }
+                                        },
+                                        appCommentTitle = when (index) {
+                                            0 -> "最近回复"
+                                            1 -> "最新发布"
+                                            2 -> "热度排序"
+                                            else -> "最近回复"
+                                        },
+                                        onViewUser = onViewUser,
+                                        onViewFeed = onViewFeed,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        beforeRefreshScrollConnection = expandBeforeRefresh,
+                                        onPullProgress = { progress ->
+                                            if (pagerState.currentPage == index) isPulling = progress > 0f
+                                        },
+                                        isScrollingUp = {
+                                            isScrollingUp = it
+                                        }
+                                    )
+                                }
 
-                        } else {
-                            if (!miuix) HorizontalDivider()
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                Text(
-                                    modifier = Modifier
-                                        .padding(16.dp)
-                                        .align(Alignment.Center),
-                                    text = viewModel.commentStatusText,
-                                )
+                            } else {
+                                HorizontalDivider()
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Text(
+                                        modifier = Modifier
+                                            .padding(16.dp)
+                                            .align(Alignment.Center),
+                                        text = viewModel.commentStatusText,
+                                    )
+                                }
                             }
                         }
                     }

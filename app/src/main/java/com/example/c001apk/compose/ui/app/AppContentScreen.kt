@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.app
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -31,6 +32,9 @@ fun AppContentScreen(
     isScrollingUp: ((Boolean) -> Unit)? = null,
     beforeRefreshScrollConnection: NestedScrollConnection? = null,
     onPullProgress: ((Float) -> Unit)? = null,
+    paddingValues: PaddingValues? = null,
+    needTopPadding: Boolean = false,
+    headerContent: (@Composable () -> Unit)? = null,
 ) {
 
     val viewModel =
@@ -48,7 +52,8 @@ fun AppContentScreen(
         viewModel = viewModel,
         refreshState = refreshState,
         resetRefreshState = resetRefreshState,
-        paddingValues = windowInsets.asPaddingValues(),
+        paddingValues = paddingValues ?: windowInsets.asPaddingValues(),
+        needTopPadding = needTopPadding,
         onViewUser = onViewUser,
         onViewFeed = onViewFeed,
         onOpenLink = onOpenLink,
@@ -57,6 +62,7 @@ fun AppContentScreen(
         isScrollingUp = isScrollingUp,
         beforeRefreshScrollConnection = beforeRefreshScrollConnection,
         onPullProgress = onPullProgress,
+        headerContent = headerContent,
     )
 
     val context = LocalContext.current

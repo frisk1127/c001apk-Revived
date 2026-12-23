@@ -67,6 +67,7 @@ fun CommonScreen(
     topAppBarScrollBehavior: ScrollBehavior? = null,
     searchQuery: String = "",
     onDeleteCollection: ((HomeFeedResponse.Data) -> Unit)? = null,
+    headerContent: (@Composable () -> Unit)? = null,
 ) {
 
     val view = LocalView.current
@@ -134,6 +135,11 @@ fun CommonScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             state = lazyListState
         ) {
+            if (headerContent != null) {
+                item(key = "common-screen-header") {
+                    headerContent()
+                }
+            }
             if (query.isNotEmpty() && displayState is LoadingState.Success) {
                 item(key = "search-result-summary") {
                     val count = displayState.response.size

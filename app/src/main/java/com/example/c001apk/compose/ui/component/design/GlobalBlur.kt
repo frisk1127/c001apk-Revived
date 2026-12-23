@@ -83,9 +83,11 @@ internal fun ReportHeaderScroll(scrolled: Boolean) {
 
 @Composable
 internal fun rememberTopBarButtonSurfaceAlpha(): Float {
-    val customScrolled = LocalCustomTopBarScrolled.current ?: return 1f
+    val scrolled = LocalCustomTopBarScrolled.current
+        ?: LocalHeaderScrollState.current?.effectiveScrolled
+        ?: true
     val alpha by animateFloatAsState(
-        targetValue = if (customScrolled) 1f else 0f,
+        targetValue = if (scrolled) 1f else 0f,
         animationSpec = tween(180),
         label = "topbar-button-surface-alpha",
     )
