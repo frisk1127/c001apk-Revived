@@ -48,11 +48,19 @@ fun AboutClientUpdates() {
     val check = rememberHapticClick { updates?.check() }
     val channel = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) }
     if (isMiuix()) {
+        val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
         ArrowPreference(title = title, summary = "通过 GitHub Releases 获取正式版",
             enabled = updates != null && !updates.checking, onClick = check)
-        SwitchPreference(title = "自动检查客户端更新", summary = "启动时检查 GitHub 正式版",
-            checked = automatic, enabled = updates != null,
-            onCheckedChange = { updates?.setAutomatic(it) })
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback,
+        ) {
+            SwitchPreference(title = "自动检查客户端更新", summary = "启动时检查 GitHub 正式版",
+                checked = automatic, enabled = updates != null,
+                onCheckedChange = {
+                    switchHaptics.triggerIfNotHandledBySwitch()
+                    updates?.setAutomatic(it)
+                })
+        }
         ArrowPreference(title = "Telegram 频道", summary = "@c001apk_revived · 版本更新与项目消息", onClick = channel)
     } else {
         BasicListItem(headlineText = title, supportingText = "通过 GitHub Releases 获取正式版",

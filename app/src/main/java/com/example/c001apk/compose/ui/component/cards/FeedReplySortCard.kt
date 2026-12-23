@@ -49,7 +49,7 @@ fun FeedReplySortCard(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = if (mergedInTopBar) 4.dp else 8.dp, bottom = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("miuix-comment-sort"),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -77,9 +77,6 @@ fun FeedReplySortCard(
                     refreshTexts = listOf("下拉刷新", "松开刷新", "正在刷新", "刷新完成"),
                     refreshTextStyle = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
                 ) {}
-                if (mergedInTopBar) {
-                    Spacer(Modifier.height(14.dp))
-                }
             }
         }
         if (mergedInTopBar) {

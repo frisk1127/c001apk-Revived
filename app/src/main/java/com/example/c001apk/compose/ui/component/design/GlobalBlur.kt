@@ -40,7 +40,10 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.theme.isMiuix
 import java.util.WeakHashMap
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal class ModalBlurState {
@@ -148,6 +151,48 @@ internal fun rememberPageBackdrop(): PageBackdrop? {
     val background = MiuixTheme.colorScheme.surface
     val layer = rememberLayerBackdrop(backgroundColor = background)
     return remember(layer) { PageBackdrop(layer) }
+}
+
+@Composable
+internal fun ProgressiveHeaderBand(
+    scrolled: Boolean,
+    surfaceColor: Color = MiuixTheme.colorScheme.surface,
+    modifier: Modifier = Modifier,
+) {
+    val backdrop = activeGlassBackdrop()
+    val bandAlpha by animateFloatAsState(
+        targetValue = if (scrolled) 1f else 0f,
+        animationSpec = tween(180),
+        label = "progressive-header-band-alpha",
+    )
+    val bandBrush = remember(surfaceColor) {
+        GlassTopAppBarDefaults.bandBrush(surfaceColor)
+    }
+    val progressive = remember {
+        ProgressiveBlur.Top.copy(startFraction = 0.25f, curve = 0.6f)
+    }
+    val blurModifier = if (backdrop != null && Build.VERSION.SDK_INT >= 33 && bandAlpha > 0.001f) {
+        Modifier.progressiveTextureBlur(
+            backdrop = backdrop,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+            blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
+            gradient = progressive,
+            enabled = true,
+        )
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
+            .graphicsLayer { alpha = bandAlpha }
+            .then(blurModifier)
+            .drawWithContent {
+                drawContent()
+                if (bandAlpha > 0.001f) {
+                    drawRect(brush = bandBrush)
+                }
+            },
+    )
 }
 
 @Composable

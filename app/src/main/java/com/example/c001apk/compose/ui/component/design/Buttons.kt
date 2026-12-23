@@ -261,12 +261,23 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
     if (isMiuix()) {
-        CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
+        CompositionLocalProvider(LocalHapticFeedback provides switchHaptics.hapticFeedback) {
             top.yukonga.miuix.kmp.basic.Switch(checked, onCheckedChange, modifier, enabled = enabled)
         }
     } else {
-        androidx.compose.material3.Switch(checked, onCheckedChange, modifier, enabled = enabled)
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange?.let { callback ->
+                { next ->
+                    switchHaptics.triggerIfNotHandledBySwitch()
+                    callback(next)
+                }
+            },
+            modifier = modifier,
+            enabled = enabled,
+        )
     }
 }
 

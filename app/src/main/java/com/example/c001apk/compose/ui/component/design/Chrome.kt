@@ -18,10 +18,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -45,7 +48,8 @@ fun TopAppBar(
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     colors: TopAppBarColors? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
-    bottomContent: (@Composable () -> Unit)? = null,
+    pinnedBottomContent: (@Composable () -> Unit)? = null,
+    showPinnedBottom: Boolean = false,
 ) {
     if (isMiuix()) {
         SideEffect {
@@ -54,30 +58,27 @@ fun TopAppBar(
                 it.heightOffset = 0f
             }
         }
-        val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: true) || bottomContent != null
-        val barBackdrop = if (scrolled) LocalPageBackdrop.current else null
+        val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: true) || showPinnedBottom
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
-        val hasBottom = bottomContent != null
-        val gradientMask = Brush.verticalGradient(
-            0.0f to surfaceColor,
-            (if (hasBottom) 0.78f else 0.68f) to surfaceColor.copy(alpha = 0.94f),
-            (if (hasBottom) 0.91f else 0.87f) to surfaceColor.copy(alpha = 0.52f),
-            1.0f to Color.Transparent,
-        )
-        BlurredBar(barBackdrop, bottomFadeHeight = if (hasBottom) 22.dp else 16.dp, modifier = modifier) {
-            val useGradientMask = scrolled && barBackdrop == null
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (useGradientMask) Modifier.background(gradientMask)
-                        else Modifier
+        val overhangPx = with(LocalDensity.current) { GlassTopAppBarDefaults.BandOverhang.roundToPx() }
+        val backdropActive = activeGlassBackdrop() != null
+        CompositionLocalProvider(
+            LocalBlurredBar provides backdropActive,
+            LocalCustomTopBarScrolled provides scrolled,
+        ) {
+            Layout(
+                modifier = modifier,
+                content = {
+                    ProgressiveHeaderBand(
+                        scrolled = scrolled,
+                        surfaceColor = surfaceColor,
                     )
-            ) {
-                CompositionLocalProvider(LocalCustomTopBarScrolled provides scrolled) {
                     Row(
-                        Modifier.fillMaxWidth().windowInsetsPadding(windowInsets).height(64.dp)
-                            .padding(start = 12.dp, end = 12.dp, bottom = if (hasBottom) 0.dp else 4.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(windowInsets)
+                            .height(64.dp)
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         navigationIcon()
@@ -90,9 +91,28 @@ fun TopAppBar(
                         }
                         actions()
                     }
-                }
-                if (bottomContent != null) {
-                    bottomContent()
+                    if (pinnedBottomContent != null) {
+                        Box(Modifier.fillMaxWidth()) {
+                            pinnedBottomContent()
+                        }
+                    }
+                },
+            ) { measurables, constraints ->
+                val loose = constraints.copy(minHeight = 0)
+                val mainBar = measurables[1].measure(loose)
+                val pinnedBar = if (measurables.size > 2) measurables[2].measure(loose) else null
+                val showPinned = showPinnedBottom && pinnedBar != null
+                val headerHeight = mainBar.height + if (showPinned) pinnedBar!!.height else 0
+                val bandHeight = headerHeight + overhangPx
+                val band = measurables[0].measure(
+                    Constraints.fixed(constraints.maxWidth, bandHeight.coerceAtLeast(0)),
+                )
+                layout(constraints.maxWidth, headerHeight) {
+                    band.place(0, 0)
+                    mainBar.place(0, 0)
+                    if (showPinned) {
+                        pinnedBar!!.place(0, mainBar.height)
+                    }
                 }
             }
         }

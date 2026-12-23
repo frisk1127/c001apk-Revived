@@ -176,19 +176,22 @@ fun FeedScreen(
         if (!viewModel.isRefreshing) refreshingSort = false
     }
     var baseTopPadding by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    val baseTopPaddingPx = with(density) { baseTopPadding.roundToPx() }
-    val shouldShowSortCard by remember(commentStartIndex, baseTopPaddingPx) {
+    val shouldShowSortCard by remember(commentStartIndex) {
         derivedStateOf {
-            if (lazyListState.firstVisibleItemIndex > commentStartIndex) {
-                true
-            } else {
-                val sortItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "sort" }
-                sortItem != null && sortItem.offset <= baseTopPaddingPx
+            val visible = lazyListState.layoutInfo.visibleItemsInfo
+            val sortItem = visible.firstOrNull { it.key == "sort" }
+            when {
+                // LazyListItemInfo.offset is relative to beforeContentPadding (the bottom of TopAppBar),
+                // so offset == 0 is the exact pixel where the sort bar docks cleanly beneath the TopAppBar.
+                sortItem != null -> sortItem.offset <= 0
+                visible.isEmpty() -> false
+                visible.any { it.key == "header" || it.key == "feed" || it.key == "feedState" } -> false
+                else -> lazyListState.firstVisibleItemIndex > commentStartIndex
             }
         }
     }
-    val pinSortInTopBar = miuix && viewModel.feedState is LoadingState.Success && shouldShowSortCard
+    val hasFeedSuccess = viewModel.feedState is LoadingState.Success
+    val pinSortInTopBar = miuix && hasFeedSuccess && shouldShowSortCard
     val shouldShowTopCard by remember {
         derivedStateOf { lazyListState.firstVisibleItemIndex > 0 }
     }
@@ -271,9 +274,10 @@ fun FeedScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                bottomContent = if (pinSortInTopBar) ({
+                pinnedBottomContent = if (miuix && hasFeedSuccess) ({
                     commentHeader(true)
                 }) else null,
+                showPinnedBottom = pinSortInTopBar,
                 navigationIcon = {
                     BackButton(
                         onBackClick = onBackClick,

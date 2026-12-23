@@ -250,6 +250,7 @@ internal fun HomeTabEditorDialog(
                         val canToggle = !checked || selectedTabs.size > 1
                         if (miuix) {
                             val feedback = rememberHapticClick {}
+                            val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
                             val dragging = index == draggedItemIndex
                             val settling = returningTab == type
                             val scale by animateFloatAsState(if (dragging) 1.02f else 1f,
@@ -266,7 +267,7 @@ internal fun HomeTabEditorDialog(
                                 pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
                             ) {
                                 androidx.compose.runtime.CompositionLocalProvider(
-                                    androidx.compose.ui.platform.LocalHapticFeedback provides com.example.c001apk.compose.ui.component.design.NoNativeHaptics
+                                    androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback
                                 ) {
                                     top.yukonga.miuix.kmp.preference.SwitchPreference(
                                         title = tabTitle(type), checked = checked, enabled = canToggle,
@@ -289,7 +290,7 @@ internal fun HomeTabEditorDialog(
                                             }
                                         },
                                         onCheckedChange = { enabled ->
-                                            feedback()
+                                            switchHaptics.triggerIfNotHandledBySwitch()
                                             selectedTabs = if (enabled) selectedTabs + type else selectedTabs - type
                                         },
                                     )

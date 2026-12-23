@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mail
+import com.example.c001apk.compose.ui.component.design.Button
 import com.example.c001apk.compose.ui.component.design.FilledTonalButton
 import com.example.c001apk.compose.ui.component.design.Icon
 import androidx.compose.material3.MaterialTheme
@@ -286,18 +287,34 @@ fun UserInfoCard(
                 },
         )
 
-        FilledTonalButton(
-            onClick = {
-                onFollow(data.uid.orEmpty(), data.isFollow ?: 0)
-            },
-            modifier = Modifier
-                .padding(top = 10.dp, end = 20.dp)
-                .constrainAs(followBtn) {
-                    end.linkTo(parent.end)
-                    top.linkTo(cover.bottom)
-                }
-        ) {
-            Text(text = if (data.isFollow == 1) "取消关注" else "关注")
+        if (data.isFollow == 1) {
+            FilledTonalButton(
+                onClick = {
+                    onFollow(data.uid.orEmpty(), data.isFollow ?: 0)
+                },
+                modifier = Modifier
+                    .padding(top = 10.dp, end = 20.dp)
+                    .constrainAs(followBtn) {
+                        end.linkTo(parent.end)
+                        top.linkTo(cover.bottom)
+                    }
+            ) {
+                Text(text = "已关注")
+            }
+        } else {
+            Button(
+                onClick = {
+                    onFollow(data.uid.orEmpty(), data.isFollow ?: 0)
+                },
+                modifier = Modifier
+                    .padding(top = 10.dp, end = 20.dp)
+                    .constrainAs(followBtn) {
+                        end.linkTo(parent.end)
+                        top.linkTo(cover.bottom)
+                    }
+            ) {
+                Text(text = "关注")
+            }
         }
 
         OutlinedIconButton(

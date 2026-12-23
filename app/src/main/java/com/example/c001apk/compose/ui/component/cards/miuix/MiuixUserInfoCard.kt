@@ -1,24 +1,30 @@
 package com.example.c001apk.compose.ui.component.cards.miuix
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.ImageView
@@ -46,8 +52,7 @@ fun MiuixUserInfoCard(
     val context = LocalContext.current
     val preferences = LocalUserPreferences.current
     val ownProfile = preferences.isLogin && data.uid == preferences.uid
-    val coverButtonColors = ButtonDefaults.textButtonColors(
-        color = Color.Black.copy(alpha = .24f), textColor = Color.White)
+    val isFollowed = data.isFollow == 1
     Column(Modifier.fillMaxWidth().testTag("miuix-user-profile")) {
         Box(
             Modifier
@@ -93,19 +98,24 @@ fun MiuixUserInfoCard(
                 top = 20.dp + headerTopInset, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ImageView(url = data.userAvatar.orEmpty(), isRound = true, modifier = Modifier.size(64.dp))
-                    if (!ownProfile) FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(text = "私信", onClick = rememberHapticClick {
-                            if (preferences.isLogin) onPMUser(data.uid.orEmpty(), data.username.orEmpty())
-                            else context.makeToast("请先登录")
-                        }, modifier = Modifier.contentPress(pressedScale = .96f),
-                            insideMargin = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            colors = coverButtonColors)
-                        TextButton(text = if (data.isFollow == 1) "取消关注" else "关注",
-                            modifier = Modifier.contentPress(pressedScale = .96f),
-                            insideMargin = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            colors = if (data.isFollow == 1) coverButtonColors else ButtonDefaults.textButtonColorsPrimary(),
-                            onClick = rememberHapticClick { onFollow(data.uid.orEmpty(), data.isFollow ?: 0) })
+                    if (!ownProfile) FlowRow(
+                        Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ProfileCoverActionPill(
+                            text = "私信",
+                            primary = false,
+                            onClick = rememberHapticClick {
+                                if (preferences.isLogin) onPMUser(data.uid.orEmpty(), data.username.orEmpty())
+                                else context.makeToast("请先登录")
+                            },
+                        )
+                        ProfileCoverActionPill(
+                            text = if (isFollowed) "已关注" else "关注",
+                            primary = !isFollowed,
+                            onClick = rememberHapticClick { onFollow(data.uid.orEmpty(), data.isFollow ?: 0) },
+                        )
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -154,5 +164,35 @@ fun MiuixUserInfoCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileCoverActionPill(
+    text: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    val fill = if (primary) Color.White.copy(alpha = 0.92f) else Color(0xFF14161A).copy(alpha = 0.48f)
+    val borderColor = if (primary) Color.White else Color.White.copy(alpha = 0.28f)
+    val contentColor = if (primary) Color(0xFF14161A) else Color.White
+    Box(
+        modifier = Modifier
+            .contentPress(pressedScale = 0.95f)
+            .clip(CircleShape)
+            .background(fill)
+            .border(0.8.dp, borderColor, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 18.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = if (primary) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+        )
     }
 }

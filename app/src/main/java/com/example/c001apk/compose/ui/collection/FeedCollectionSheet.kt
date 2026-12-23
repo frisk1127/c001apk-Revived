@@ -130,10 +130,16 @@ fun FeedCollectionSheet(
                                 )
                             }
                             item {
-                                CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
+                                val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
+                                CompositionLocalProvider(LocalHapticFeedback provides switchHaptics.hapticFeedback) {
                                     SwitchPreference(
                                         title = "公开收藏夹", summary = "关闭后仅自己可见",
-                                        checked = isPublic, onCheckedChange = { performHaptic(); isPublic = it }, enabled = !state.saving,
+                                        checked = isPublic,
+                                        onCheckedChange = {
+                                            switchHaptics.triggerIfNotHandledBySwitch()
+                                            isPublic = it
+                                        },
+                                        enabled = !state.saving,
                                         modifier = Modifier.collectionSheetRow(enabled = !state.saving),
                                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                     )

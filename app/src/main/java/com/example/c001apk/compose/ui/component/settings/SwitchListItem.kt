@@ -6,7 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.c001apk.compose.ui.component.rememberHapticClick
-import com.example.c001apk.compose.ui.component.design.NoNativeHaptics
+import com.example.c001apk.compose.ui.component.rememberSwitchHapticController
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -18,15 +18,22 @@ fun SwitchListItem(
     supportingText: String? = null,
     onValueChanged: (value: Boolean) -> Unit
 ) {
-    val performHaptic = rememberHapticClick {}
     val toggle = rememberHapticClick {
         onValueChanged(!value)
     }
     if (isMiuix()) {
+        val switchHaptics = rememberSwitchHapticController()
         PreferenceFrame {
-            CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
-                SwitchPreference(checked = value, title = headlineText, summary = supportingText,
-                    onCheckedChange = { performHaptic(); onValueChanged(it) })
+            CompositionLocalProvider(LocalHapticFeedback provides switchHaptics.hapticFeedback) {
+                SwitchPreference(
+                    checked = value,
+                    title = headlineText,
+                    summary = supportingText,
+                    onCheckedChange = {
+                        switchHaptics.triggerIfNotHandledBySwitch()
+                        onValueChanged(it)
+                    },
+                )
             }
         }
         return
@@ -39,7 +46,6 @@ fun SwitchListItem(
             Switch(
                 checked = value,
                 onCheckedChange = {
-                    performHaptic()
                     onValueChanged(it)
                 },
             )
