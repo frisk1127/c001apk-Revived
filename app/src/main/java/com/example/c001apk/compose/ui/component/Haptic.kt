@@ -50,10 +50,21 @@ fun rememberHapticClick(
 
 @Composable
 fun MoreMenuButton(onClick: () -> Unit) {
-    IconButton(onClick = rememberHapticClick(onClick = onClick)) {
-        Icon(
-            imageVector = Icons.Default.MoreVert,
-            contentDescription = "更多选项"
-        )
+    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+        top.yukonga.miuix.kmp.basic.IconButton(
+            onClick = rememberHapticClick(onClick = onClick),
+        ) {
+            top.yukonga.miuix.kmp.basic.Icon(
+                imageVector = com.example.c001apk.compose.ui.component.design.MiuixSymbols.More,
+                contentDescription = "更多选项",
+            )
+        }
+    } else {
+        IconButton(onClick = rememberHapticClick(onClick = onClick)) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = "更多选项"
+            )
+        }
     }
 }

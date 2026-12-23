@@ -94,7 +94,26 @@ fun WebViewScreen(
                 },
                 title = title,
                 actions = {
-                    Box {
+                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                            inTopBar = true,
+                            actions = listOf(
+                                com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    ctx.getString(R.string.menu_refresh), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reset
+                                ) { actionType = ActionType.REFRESH },
+                                com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
+                                ) { actionType = ActionType.COPY },
+                                com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    ctx.getString(R.string.menu_open_in_browser), com.example.c001apk.compose.ui.component.design.AppGlyphs.Globe
+                                ) { actionType = ActionType.OPEN },
+                                com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    ctx.getString(R.string.menu_clean_caches), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Clear
+                                ) { actionType = ActionType.CLEAN },
+                            ),
+                        )
+                    } else Box {
                         MoreMenuButton { dropdownMenuExpanded = true }
                         DropdownMenu(
                             expanded = dropdownMenuExpanded,

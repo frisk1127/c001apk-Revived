@@ -23,6 +23,9 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.LinkText
 import com.example.c001apk.compose.ui.theme.cardBg
+import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import com.example.c001apk.compose.util.DateUtils.fromToday
 
 /**
@@ -48,7 +51,10 @@ fun MessageCard(
     ConstraintLayout(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .then(
+                if (isMiuix()) Modifier.squircleClip(CardDefaults.CornerRadius)
+                else Modifier.clip(MaterialTheme.shapes.medium)
+            )
             .background(
                 if (data.isTop == 1) MaterialTheme.colorScheme.primaryContainer
                 else cardBg()

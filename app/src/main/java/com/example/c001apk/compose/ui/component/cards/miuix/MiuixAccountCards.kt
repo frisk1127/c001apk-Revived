@@ -2,7 +2,6 @@ package com.example.c001apk.compose.ui.component.cards.miuix
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import top.yukonga.miuix.kmp.icon.extended.Contacts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,9 +15,8 @@ import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.decode
 import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.design.AppGlyphs
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.contentPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -46,7 +44,7 @@ fun MiuixAccountHeader(modifier: Modifier, loggedIn: Boolean, avatar: String, na
             }
             IconButton(modifier = Modifier.contentPress(pressedScale = .92f),
                 onClick = rememberHapticClick(onClick = onAccounts)) {
-                Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.Contacts, "账号管理", tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
+                Icon(MiuixSymbols.Contacts, "账号管理", tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
             }
         }
     }
@@ -75,8 +73,8 @@ fun MiuixAccountStats(modifier: Modifier, values: List<String>, onOpen: (String,
 fun MiuixAccountShortcuts(modifier: Modifier, onOpen: (String?, String) -> Unit, onHistory: (String) -> Unit) {
     val labels = listOf("本地收藏", "浏览历史", "我的常去", "云端收藏", "我的赞", "我的回复")
     val icons = listOf(
-        MiuixIcons.Medium.Folder, MiuixIcons.Regular.Recent,
-        MiuixIcons.Medium.Pin, MiuixIcons.Medium.Favorites, AppGlyphs.Like, MiuixIcons.Medium.Reply,
+        MiuixSymbols.Folder, MiuixSymbols.RecentRegular,
+        MiuixSymbols.Pin, MiuixSymbols.Favorites, AppGlyphs.Like, MiuixSymbols.Reply,
     )
     Card(modifier.fillMaxWidth()) {
         repeat((labels.size + 2) / 3) { row ->

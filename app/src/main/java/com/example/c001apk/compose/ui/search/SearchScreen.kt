@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -185,12 +187,13 @@ fun SearchScreen(
         }
     ) { paddingValues ->
 
+        val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
         Column(
             modifier = if (com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled())
-                Modifier.pageScroll(rememberScrollState(), paddingValues)
-            else Modifier.padding(top = paddingValues.calculateTopPadding())
+                Modifier.fillMaxSize().pageScroll(rememberScrollState(), paddingValues)
+            else Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())
         ) {
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
+            if (!miuix) HorizontalDivider()
 
             androidx.compose.animation.AnimatedVisibility(
                 modifier = Modifier.padding(
@@ -202,47 +205,86 @@ fun SearchScreen(
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "搜索历史", modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 10.dp),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    )
-
-                    IconButton(
-                        onClick = {
-                            showClearDialog = true
-                        }
+                if (miuix) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(imageVector = Icons.Default.ClearAll, contentDescription = "清空列表")
-                    }
-                }
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .padding(start = paddingValues.calculateLeftPadding(layoutDirection))
-                    .padding(horizontal = 10.dp),
-            ) {
-                searchHistory.forEach {
-                    SearchHistoryCard(
-                        data = it.data,
-                        onSearch = {
-                            onCheckSearch(it.data)
-                        },
-                        onDelete = {
-                            viewModel.delete(it.data)
+                        top.yukonga.miuix.kmp.basic.SmallTitle(
+                            text = "搜索记录",
+                            insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        ) {
+                            searchHistory.forEach {
+                                SearchHistoryCard(
+                                    data = it.data,
+                                    onSearch = { onCheckSearch(it.data) },
+                                    onDelete = { viewModel.delete(it.data) },
+                                )
+                            }
                         }
-                    )
+                        top.yukonga.miuix.kmp.basic.Text(
+                            text = "清除搜索记录",
+                            style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2,
+                            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier
+                                .padding(top = 24.dp, bottom = 16.dp)
+                                .squircleClip(12.dp)
+                                .clickable(
+                                    onClick = com.example.c001apk.compose.ui.component.rememberHapticClick {
+                                        showClearDialog = true
+                                    }
+                                )
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                } else {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "搜索历史", modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 10.dp),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    showClearDialog = true
+                                }
+                            ) {
+                                Icon(imageVector = Icons.Default.ClearAll, contentDescription = "清空列表")
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                        ) {
+                            searchHistory.forEach {
+                                SearchHistoryCard(
+                                    data = it.data,
+                                    onSearch = {
+                                        onCheckSearch(it.data)
+                                    },
+                                    onDelete = {
+                                        viewModel.delete(it.data)
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

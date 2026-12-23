@@ -4,14 +4,19 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.DialogInterface
+import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.PixelCopy
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
@@ -24,6 +29,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -54,14 +62,21 @@ fun showAppDialog(
     val repository = EntryPointAccessors.fromApplication(context.applicationContext,
         DialogPreferencesEntryPoint::class.java).preferences()
     val visible = mutableStateOf(true)
+    val snapshotBitmap = mutableStateOf<Bitmap?>(null)
     var nextAction: (() -> Unit)? = null
+    var attached = false
     var finished = false
     val handler = Handler(Looper.getMainLooper())
     val finish = Runnable {
         if (!finished) {
             finished = true
-            root.removeView(host)
+            if (attached) {
+                root.removeView(host)
+                attached = false
+            }
             host.disposeComposition()
+            snapshotBitmap.value?.recycle()
+            snapshotBitmap.value = null
             nextAction?.invoke()
         }
     }
@@ -74,13 +89,17 @@ fun showAppDialog(
     }
     host.setContent {
         val prefs by repository.data.collectAsStateWithLifecycle(initialValue = null)
+        val rawSnapshot = snapshotBitmap.value
+        val imageSnapshot: ImageBitmap? = remember(rawSnapshot) {
+            rawSnapshot?.takeIf { !it.isRecycled }?.asImageBitmap()
+        }
         prefs?.let { preferences ->
             CompositionLocalProvider(LocalUserPreferences provides preferences) {
                 C001apkComposeTheme(darkTheme = preferences.isDarkMode(), themeType = preferences.themeType,
                     seedColor = preferences.seedColor, materialYou = preferences.materialYou,
                     pureBlack = preferences.pureBlack, paletteStyle = preferences.paletteStyle,
                     fontScale = preferences.fontScale, contentScale = preferences.contentScale,
-                    uiStyle = preferences.uiStyle, applySystemBars = false) {
+                    uiStyle = preferences.uiStyle, applySystemBars = false, transparentWindowHost = true) {
                     val close = { handle.dismiss() }
                     val body: @Composable () -> Unit = {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -90,7 +109,10 @@ fun showAppDialog(
                                 choices.forEach { choice ->
                                     val select = { nextAction = choice.onClick; handle.dismiss() }
                                     if (isMiuix()) top.yukonga.miuix.kmp.basic.BasicComponent(
-                                        title = choice.label, onClick = select)
+                                        title = choice.label,
+                                        modifier = Modifier.squircleClip(12.dp),
+                                        onClick = select,
+                                    )
                                     else TextButton(onClick = select, modifier = Modifier.fillMaxWidth()) {
                                         Text(choice.label)
                                     }
@@ -112,10 +134,21 @@ fun showAppDialog(
                         }
                     }
                     if (isMiuix()) {
-                        GlobalPopupBlur(visible.value)
-                        top.yukonga.miuix.kmp.window.WindowDialog(show = visible.value, title = title,
-                            onDismissRequest = if (cancelable) close else null,
-                            onDismissFinished = { handler.removeCallbacks(finish); finish.run() }, content = body)
+                        val dialogBackdrop = if (isMiuixBlurEnabled() && imageSnapshot != null) {
+                            rememberLayerBackdrop(onDrawUnderlay = { drawImage(imageSnapshot) })
+                        } else null
+                        if (dialogBackdrop != null) {
+                            // Records only the captured window pixels for glass sampling without painting over the activity.
+                            Box(Modifier.fillMaxSize().layerBackdrop(dialogBackdrop))
+                        }
+                        top.yukonga.miuix.kmp.glass.GlassDialog(
+                            show = visible.value,
+                            title = title,
+                            backdrop = dialogBackdrop,
+                            onDismissRequest = if (cancelable) close else ({}),
+                            onDismissFinished = { handler.removeCallbacks(finish); finish.run() },
+                            content = body,
+                        )
                     } else if (visible.value) {
                         androidx.compose.material3.AlertDialog(onDismissRequest = { if (cancelable) close() },
                             title = { Text(title) }, text = body, confirmButton = {},
@@ -126,6 +159,39 @@ fun showAppDialog(
             }
         }
     }
-    root.addView(host, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    fun attachHost() {
+        if (!finished && !attached) {
+            attached = true
+            root.addView(host, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && root.width > 0 && root.height > 0) {
+        val bitmap = runCatching {
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        }.getOrNull()
+        if (bitmap != null) {
+            val fallback = Runnable { attachHost() }
+            handler.postDelayed(fallback, 120)
+            runCatching {
+                PixelCopy.request(activity.window, bitmap, { result ->
+                    handler.removeCallbacks(fallback)
+                    if (!finished && result == PixelCopy.SUCCESS) {
+                        snapshotBitmap.value = bitmap
+                    } else {
+                        bitmap.recycle()
+                    }
+                    attachHost()
+                }, handler)
+            }.onFailure {
+                handler.removeCallbacks(fallback)
+                bitmap.recycle()
+                attachHost()
+            }
+        } else {
+            attachHost()
+        }
+    } else {
+        attachHost()
+    }
     return handle
 }

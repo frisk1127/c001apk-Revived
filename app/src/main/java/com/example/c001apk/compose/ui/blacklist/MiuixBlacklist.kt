@@ -19,10 +19,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.settings.PreferenceTopBar
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -56,11 +56,11 @@ fun MiuixBlacklist(type: String, entries: List<String>, input: TextFieldValue,
                 if (entries.isEmpty()) BasicComponent(title = "暂无黑名单", summary = "添加后可在这里管理")
                 entries.forEach { value ->
                     BasicComponent(title = if (user) "UID $value" else value,
-                        modifier = Modifier.combinedClickable(
+                        modifier = Modifier.squircleClip(12.dp).combinedClickable(
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                             onClick = { onOpen(value) }, onLongClick = { onRemove(value) }),
                         endActions = { IconButton(onClick = { onRemove(value) }) {
-                            Icon(MiuixIcons.Medium.Delete, "移除 $value", tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
+                            Icon(MiuixSymbols.Delete, "移除 $value", tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
                         } })
                 }
             }

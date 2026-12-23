@@ -36,12 +36,11 @@ import com.example.c001apk.compose.ui.component.settings.PreferenceTopBar
 import com.example.c001apk.compose.ui.component.settings.SelectionItem
 import com.example.c001apk.compose.ui.component.settings.StateDropdownListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.TextButton
 import com.example.c001apk.compose.ui.theme.isMiuix
-import com.materialkolor.PaletteStyle
+import com.example.c001apk.compose.ui.theme.PaletteStyle
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Reset
 import kotlin.math.roundToInt
 
 @Composable
@@ -56,6 +55,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
             .then(if (miuix) Modifier.nestedScroll(behavior.nestedScrollConnection) else Modifier),
         topBar = { PreferenceTopBar("主题设置", behavior, onBack = onBack) },
     ) { padding ->
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(scroll.value > 0)
         Column(Modifier.fillMaxSize().pageScroll(scroll, padding)) {
             if (miuix) PreferenceGroup("界面效果") {
                 SwitchListItem(value = prefs.blurEnabled, leadingImageVector = Icons.Outlined.Palette, headlineText = "背景模糊",
@@ -110,7 +110,7 @@ private fun ScalePreference(title: String, value: Float, onCommit: (Float) -> Un
             modifier = Modifier.testTag("scale-$title"),
             endActions = {
                 top.yukonga.miuix.kmp.basic.IconButton(onClick = { preview = 1f; onCommit(1f) }) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixIcons.Medium.Reset, "重置$title")
+                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Reset, "重置$title")
                 }
             },
             hapticEffect = top.yukonga.miuix.kmp.basic.SliderDefaults.SliderHapticEffect.None,

@@ -122,66 +122,105 @@ fun UserScreen(
                 actions = {
                     if (viewModel.userState is LoadingState.Success) {
                         Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            IconButton(
-                                onClick = {
-                                    onSearch(viewModel.username, "user", viewModel.uid)
-                                }
-                            ) {
-                                Icon(Icons.Default.Search, contentDescription = "搜索")
-                            }
-                            Box {
-                                MoreMenuButton { dropdownMenuExpanded = true }
-                                DropdownMenu(
-                                    expanded = dropdownMenuExpanded,
-                                    onDismissRequest = { dropdownMenuExpanded = false }
+                            if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                                androidx.compose.foundation.layout.Row(
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                                 ) {
-                                    listOf("复制", "分享", "用户信息")
-                                        .forEachIndexed { index, menu ->
-                                            DropdownMenuItem(
-                                                text = { Text(menu) },
-                                                onClick = {
-                                                    dropdownMenuExpanded = false
-                                                    when (index) {
-                                                        0 -> context.copyText(
-                                                            getShareText(ShareType.USER, uid)
-                                                        )
-
-                                                        1 -> context.shareText(
-                                                            getShareText(ShareType.USER, uid)
-                                                        )
-
-                                                        2 -> showUserInfoDialog = true
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (viewModel.isBlocked) {
-                                                    stringResource(id = R.string.menu_unblock)
-                                                } else {
-                                                    "拉黑"
-                                                }
-                                            )
+                                    top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                        onClick = { onSearch(viewModel.username, "user", viewModel.uid) },
+                                        surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                                    ) {
+                                        top.yukonga.miuix.kmp.basic.Icon(
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
+                                            contentDescription = "搜索",
+                                        )
+                                    }
+                                    com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                        inTopBar = true,
+                                        actions = buildList {
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
+                                            ) { context.copyText(getShareText(ShareType.USER, uid)) })
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                "分享", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share
+                                            ) { context.shareText(getShareText(ShareType.USER, uid)) })
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                "用户信息", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Info
+                                            ) { showUserInfoDialog = true })
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                if (viewModel.isBlocked) context.getString(R.string.menu_unblock) else "拉黑",
+                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                            ) { viewModel.onBlockUser(viewModel.uid) })
+                                            if (isLogin) {
+                                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                    context.getString(R.string.menu_report),
+                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Report,
+                                                ) { onReport(viewModel.uid, ReportType.USER) })
+                                            }
                                         },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            viewModel.onBlockUser(viewModel.uid)
-                                        }
                                     )
-                                    if (isLogin) {
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = {
+                                        onSearch(viewModel.username, "user", viewModel.uid)
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Search, contentDescription = "搜索")
+                                }
+                                Box {
+                                    MoreMenuButton { dropdownMenuExpanded = true }
+                                    DropdownMenu(
+                                        expanded = dropdownMenuExpanded,
+                                        onDismissRequest = { dropdownMenuExpanded = false }
+                                    ) {
+                                        listOf("复制", "分享", "用户信息")
+                                            .forEachIndexed { index, menu ->
+                                                DropdownMenuItem(
+                                                    text = { Text(menu) },
+                                                    onClick = {
+                                                        dropdownMenuExpanded = false
+                                                        when (index) {
+                                                            0 -> context.copyText(
+                                                                getShareText(ShareType.USER, uid)
+                                                            )
+
+                                                            1 -> context.shareText(
+                                                                getShareText(ShareType.USER, uid)
+                                                            )
+
+                                                            2 -> showUserInfoDialog = true
+                                                        }
+                                                    }
+                                                )
+                                            }
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(id = R.string.menu_report)) },
+                                            text = {
+                                                Text(
+                                                    if (viewModel.isBlocked) {
+                                                        stringResource(id = R.string.menu_unblock)
+                                                    } else {
+                                                        "拉黑"
+                                                    }
+                                                )
+                                            },
                                             onClick = {
                                                 dropdownMenuExpanded = false
-                                                onReport(uid, ReportType.USER)
+                                                viewModel.onBlockUser(viewModel.uid)
                                             }
                                         )
+                                        if (isLogin) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(id = R.string.menu_report)) },
+                                                onClick = {
+                                                    dropdownMenuExpanded = false
+                                                    onReport(uid, ReportType.USER)
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
-
                         }
                     }
                 },

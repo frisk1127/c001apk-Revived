@@ -144,51 +144,83 @@ fun AppScreen(
                 actions = {
                     if (viewModel.appState is LoadingState.Success) {
                         Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            IconButton(
-                                onClick = {
-                                    onSearch(viewModel.title, "apk", viewModel.id)
-                                }
-                            ) {
-                                Icon(Icons.Default.Search, contentDescription = "搜索")
-                            }
-                            Box {
-                                MoreMenuButton { dropdownMenuExpanded = true }
-                                DropdownMenu(
-                                    expanded = dropdownMenuExpanded,
-                                    onDismissRequest = { dropdownMenuExpanded = false }
+                            if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                                val ctx = androidx.compose.ui.platform.LocalContext.current
+                                androidx.compose.foundation.layout.Row(
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                                 ) {
-                                    if (isLogin) {
-                                        DropdownMenuItem(
-                                            text = {
-                                            Text(
-                                                if (viewModel.isFollowed) {
-                                                    stringResource(id = R.string.menu_unfollow)
-                                                } else {
-                                                    stringResource(id = R.string.menu_follow)
+                                    top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                        onClick = { onSearch(viewModel.title, "apk", viewModel.id) },
+                                        surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                                    ) {
+                                        top.yukonga.miuix.kmp.basic.Icon(
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
+                                            contentDescription = "搜索",
+                                        )
+                                    }
+                                    com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                        inTopBar = true,
+                                        actions = buildList {
+                                            if (isLogin) {
+                                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                    if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
+                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                                ) { viewModel.onGetFollowApk() })
+                                            }
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
+                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                            ) { viewModel.blockApp() })
+                                        },
+                                    )
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = {
+                                        onSearch(viewModel.title, "apk", viewModel.id)
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Search, contentDescription = "搜索")
+                                }
+                                Box {
+                                    MoreMenuButton { dropdownMenuExpanded = true }
+                                    DropdownMenu(
+                                        expanded = dropdownMenuExpanded,
+                                        onDismissRequest = { dropdownMenuExpanded = false }
+                                    ) {
+                                        if (isLogin) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                Text(
+                                                    if (viewModel.isFollowed) {
+                                                        stringResource(id = R.string.menu_unfollow)
+                                                    } else {
+                                                        stringResource(id = R.string.menu_follow)
+                                                    }
+                                                )
+                                            },
+                                                onClick = {
+                                                    dropdownMenuExpanded = false
+                                                    viewModel.onGetFollowApk()
                                                 }
                                             )
-                                        },
+                                        }
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    if (viewModel.isBlocked) {
+                                                        stringResource(id = R.string.menu_unblock)
+                                                    } else {
+                                                        "拉黑"
+                                                    }
+                                                )
+                                            },
                                             onClick = {
                                                 dropdownMenuExpanded = false
-                                                viewModel.onGetFollowApk()
+                                                viewModel.blockApp()
                                             }
                                         )
                                     }
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (viewModel.isBlocked) {
-                                                    stringResource(id = R.string.menu_unblock)
-                                                } else {
-                                                    "拉黑"
-                                                }
-                                            )
-                                        },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            viewModel.blockApp()
-                                        }
-                                    )
                                 }
                             }
 

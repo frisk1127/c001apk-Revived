@@ -86,10 +86,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import com.example.c001apk.compose.ui.component.design.AppGlyphs
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.view.VectorGlyphDrawable
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.File
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import com.example.c001apk.compose.ui.theme.observeViewTheme
@@ -220,9 +218,9 @@ class ReplyActivity : AppCompatActivity(),
         originalIcons = originalIconTints.keys.associateWith { it.drawable }
         originalIconScales = originalIconTints.keys.associateWith { it.scaleType }
         nativeIcons = listOfNotNull(
-            binding.emojiBtn to AppGlyphs.Emoji,
-            binding.imageBtn to MiuixIcons.Medium.Image,
-            binding.otherImageBtn?.let { it to MiuixIcons.Medium.File },
+            binding.emojiBtn to MiuixSymbols.Smile,
+            binding.imageBtn to MiuixSymbols.Image,
+            binding.otherImageBtn?.let { it to MiuixSymbols.File },
             binding.atBtn to AppGlyphs.Mention,
             binding.tagBtn to AppGlyphs.Topic,
         ).mapNotNull { (view, vector) -> view?.let { it to VectorGlyphDrawable(vector, resources.displayMetrics.density) } }.toMap()

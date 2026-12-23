@@ -52,10 +52,11 @@ internal class TabBarHost(val view: View, val backdrop: PageBackdrop?) {
 }
 
 internal class TabBarEntry(
-    val backdrop: PageBackdrop,
+    val backdrop: PageBackdrop?,
     val locals: State<CompositionLocalContext>,
     val content: State<@Composable BoxScope.() -> Unit>,
     val pinnedTop: State<Int?>,
+    val bottomFadeHeight: State<Dp>,
 ) {
     var width by mutableIntStateOf(0)
     var height by mutableIntStateOf(0)
@@ -70,11 +71,13 @@ internal fun TabBarSurface(
     modifier: Modifier = Modifier,
     estimatedHeight: Dp = 52.dp,
     pinnedTopInset: Dp? = null,
+    bottomFadeHeight: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val host = LocalTabBarHost.current
     val backdrop = LocalPageBackdrop.current
-    if (LocalBlurredBar.current || backdrop == null || host == null || host.backdrop !== backdrop || host.view !== LocalView.current) {
+    val needsOverlay = backdrop != null || pinnedTopInset != null
+    if (LocalBlurredBar.current || !needsOverlay || host == null || host.backdrop !== backdrop || host.view !== LocalView.current) {
         Box(modifier, content = content)
         return
     }
@@ -82,7 +85,8 @@ internal fun TabBarSurface(
     val locals = rememberUpdatedState(currentCompositionLocalContext)
     val refreshOffset = LocalRefreshContentOffset.current
     val pinnedTop = rememberUpdatedState(with(LocalDensity.current) { pinnedTopInset?.let { (it + refreshOffset).roundToPx() } })
-    val entry = remember(host, backdrop) { TabBarEntry(backdrop, locals, latestContent, pinnedTop) }
+    val fadeHeight = rememberUpdatedState(bottomFadeHeight)
+    val entry = remember(host, backdrop) { TabBarEntry(backdrop, locals, latestContent, pinnedTop, fadeHeight) }
     LaunchedEffect(entry, pinnedTop.value) { host.update(entry) }
     DisposableEffect(host, entry) {
         host.entries.add(entry)
@@ -115,12 +119,16 @@ internal fun TabBarOverlayHost(host: TabBarHost, modifier: Modifier = Modifier) 
         entries.forEach { entry ->
             key(entry) {
                 CompositionLocalProvider(entry.locals.value) {
-                    BlurredBar(entry.backdrop, Modifier
-                        .onSizeChanged { entry.height = it.height; host.update(entry) }
-                        .drawWithContent {
-                            val clip = entry.clip
-                            clipRect(clip.left, clip.top, clip.right, clip.bottom) { this@drawWithContent.drawContent() }
-                        }) { entry.content.value(this) }
+                    BlurredBar(
+                        backdrop = entry.backdrop,
+                        bottomFadeHeight = entry.bottomFadeHeight.value,
+                        modifier = Modifier
+                            .onSizeChanged { entry.height = it.height; host.update(entry) }
+                            .drawWithContent {
+                                val clip = entry.clip
+                                clipRect(clip.left, clip.top, clip.right, clip.bottom) { this@drawWithContent.drawContent() }
+                            },
+                    ) { entry.content.value(this) }
                 }
             }
         }

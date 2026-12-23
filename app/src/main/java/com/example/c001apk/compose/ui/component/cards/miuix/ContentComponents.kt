@@ -31,8 +31,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 
 internal typealias ContentAction = com.example.c001apk.compose.ui.component.design.MenuAction
 
@@ -41,7 +40,7 @@ internal fun ContentAvatar(url: String?, size: Dp, tag: String, onClick: () -> U
     Surface(modifier = Modifier.size(size).clip(CircleShape).testTag(tag).clickable(onClick = onClick),
         shape = CircleShape, color = MiuixTheme.colorScheme.secondaryContainer) {
         if (!url.isNullOrBlank()) CoilLoader(url = url, modifier = Modifier.fillMaxSize())
-        else Icon(MiuixIcons.Medium.Contacts, null, Modifier.padding(7.dp),
+        else Icon(MiuixSymbols.Contacts, null, Modifier.padding(7.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
 }

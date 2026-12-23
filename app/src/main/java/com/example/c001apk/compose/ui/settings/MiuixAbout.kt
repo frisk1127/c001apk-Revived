@@ -49,9 +49,12 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
@@ -80,8 +83,15 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
             BlendColorEntry(Color(0xB3FFFFFF), BlurBlendMode.HardLight),
         ))
         Scaffold(containerColor = Color.Transparent,
-            topBar = { SmallTopAppBar(title = if (collapsed) "关于" else "", color = Color.Transparent,
-                navigationIcon = { BackButton(onBack) }) },
+            topBar = {
+                GlassTopAppBar(
+                    title = if (collapsed) "关于" else "",
+                    isContentScrolled = collapsed,
+                    expandable = false,
+                    backdrop = backdrop,
+                    navigationIcon = { BackButton(onBack) },
+                )
+            },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -109,16 +119,26 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
 internal fun MiuixAboutDialog(onDismiss: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)
-    WindowDialog(show = visible, modifier = Modifier.testTag("miuix-about-dialog"),
-        onDismissRequest = { visible = false }, onDismissFinished = onDismiss) {
+    GlassDialog(
+        show = visible,
+        backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
+        modifier = Modifier.testTag("miuix-about-dialog"),
+        onDismissRequest = { visible = false },
+        onDismissFinished = onDismiss,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AboutHeader(compact = true)
                 Column { ProjectLinks() }
             }
-            TextButton(text = "关闭", onClick = { visible = false },
-                modifier = Modifier.fillMaxWidth().testTag("about-dialog-close"))
+            GlassDialogButton(
+                onClick = { visible = false },
+                role = GlassDialogButtonRole.Primary,
+                modifier = Modifier.fillMaxWidth().testTag("about-dialog-close"),
+            ) {
+                Text("关闭", style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

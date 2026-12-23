@@ -8,67 +8,133 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.*
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.toImageVector
+
+private fun VariableSymbol.medium(): ImageVector = toImageVector(weight = SymbolWeights.Medium)
+private fun VariableSymbol.demibold(): ImageVector = toImageVector(weight = SymbolWeights.Demibold)
+private fun VariableSymbol.regular(): ImageVector = toImageVector(weight = SymbolWeights.Regular)
+
+/** Cached HyperOS 4 variable symbol icons for Miuix components and native Views. */
+object MiuixSymbols {
+    val Back by lazy { MiuixIcons.Symbol.Back.medium() }
+    val ChevronForward by lazy { MiuixIcons.Symbol.ChevronForward.medium() }
+    val ArrowRight by lazy { MiuixIcons.Symbol.ChevronForward.medium() }
+    val Search by lazy { MiuixIcons.Symbol.Search.medium() }
+    val Close by lazy { MiuixIcons.Symbol.Close1.medium() }
+    val Ok by lazy { MiuixIcons.Symbol.Ok.medium() }
+    val Add by lazy { MiuixIcons.Symbol.Add.medium() }
+    val AddCircle by lazy { MiuixIcons.Symbol.AddCircle.medium() }
+    val More by lazy { MiuixIcons.Symbol.More.medium() }
+    val ExpandMore by lazy { MiuixIcons.Symbol.ExpandMore1.medium() }
+    val Sort by lazy { MiuixIcons.Symbol.Sort1.medium() }
+    val Home by lazy { AppGlyphs.Home }
+    val HomeSelected by lazy { AppGlyphs.HomeFilled }
+    val Settings by lazy { MiuixIcons.Symbol.Settings.medium() }
+    val SettingsSelected by lazy { MiuixIcons.Symbol.Settings.demibold() }
+    val Messages by lazy { MiuixIcons.Symbol.Messages.medium() }
+    val Reply by lazy { MiuixIcons.Symbol.Reply.medium() }
+    val Send by lazy { MiuixIcons.Symbol.Send.medium() }
+    val Clear by lazy { MiuixIcons.Symbol.Clear.medium() }
+    val Notes by lazy { MiuixIcons.Symbol.Notes.medium() }
+    val Download by lazy { MiuixIcons.Symbol.Download.medium() }
+    val UploadCloud by lazy { MiuixIcons.Symbol.UploadCloud.medium() }
+    val Image by lazy { MiuixIcons.Symbol.Image.medium() }
+    val Photos by lazy { MiuixIcons.Symbol.Photos.medium() }
+    val Email by lazy { MiuixIcons.Symbol.Email.medium() }
+    val Contacts by lazy { MiuixIcons.Symbol.Contacts.medium() }
+    val ContactsCircle by lazy { MiuixIcons.Symbol.ContactsCircle.medium() }
+    val ContactsCircleSelected by lazy { MiuixIcons.Symbol.ContactsCircle.demibold() }
+    val Recent by lazy { MiuixIcons.Symbol.Recent.medium() }
+    val RecentRegular by lazy { MiuixIcons.Symbol.Recent.regular() }
+    val Update by lazy { MiuixIcons.Symbol.Update.medium() }
+    val Link by lazy { MiuixIcons.Symbol.Link.medium() }
+    val Share by lazy { MiuixIcons.Symbol.Share.medium() }
+    val Blocklist by lazy { MiuixIcons.Symbol.Blocklist.medium() }
+    val Info by lazy { MiuixIcons.Symbol.Info.medium() }
+    val Help by lazy { MiuixIcons.Symbol.Help.medium() }
+    val Folder by lazy { MiuixIcons.Symbol.Folder.medium() }
+    val Backup by lazy { MiuixIcons.Symbol.Backup.medium() }
+    val Theme by lazy { MiuixIcons.Symbol.Theme.medium() }
+    val Tune by lazy { MiuixIcons.Symbol.Tune.medium() }
+    val Show by lazy { MiuixIcons.Symbol.Show.medium() }
+    val Hide by lazy { MiuixIcons.Symbol.Hide.medium() }
+    val Location by lazy { MiuixIcons.Symbol.Location.medium() }
+    val Favorites by lazy { MiuixIcons.Symbol.Favorites.medium() }
+    val Delete by lazy { MiuixIcons.Symbol.Delete.medium() }
+    val File by lazy { MiuixIcons.Symbol.File.medium() }
+    val Report by lazy { MiuixIcons.Symbol.Report.medium() }
+    val Copy by lazy { MiuixIcons.Symbol.Copy.medium() }
+    val Pin by lazy { MiuixIcons.Symbol.Pin.medium() }
+    val ListView by lazy { MiuixIcons.Symbol.ListView.medium() }
+    val Reset by lazy { MiuixIcons.Symbol.Reset.medium() }
+    val Notifications by lazy { MiuixIcons.Symbol.Notifications.medium() }
+    val Gift by lazy { MiuixIcons.Symbol.Gift.medium() }
+    val TouchHaptics by lazy { AppGlyphs.Touch }
+    val Smile by lazy { MiuixIcons.Symbol.Smile.medium() }
+}
 
 /** Resolves shared action semantics to the active design system's actual glyphs. */
 internal fun miuixIcon(vector: ImageVector): ImageVector {
     val name = vector.name
-    if (name == "Swatch") return MiuixIcons.Medium.Theme
+    if (name == "Swatch") return MiuixSymbols.Theme
     if (!name.startsWith("Filled.") && !name.startsWith("Outlined.") &&
         !name.startsWith("Rounded.") && !name.startsWith("AutoMirrored.")) return vector
     return when (name.substringAfterLast('.')) {
-        "ArrowBack" -> MiuixIcons.Medium.Back
-        "ArrowForwardIos", "ArrowRight", "KeyboardArrowRight", "ChevronRight" -> MiuixIcons.Medium.ChevronForward
-        "Search" -> MiuixIcons.Medium.Search
-        "Close", "Clear", "Cancel" -> MiuixIcons.Medium.Close
-        "Check" -> MiuixIcons.Medium.Ok
-        "Add" -> MiuixIcons.Medium.Add
-        "AddCircleOutline" -> MiuixIcons.Medium.AddCircle
-        "MoreVert" -> MiuixIcons.Medium.More
-        "ExpandMore" -> MiuixIcons.Medium.ExpandMore
-        "DragHandle" -> MiuixIcons.Medium.Sort
-        "Home" -> if (name.startsWith("Filled.")) MiuixIcons.Demibold.Home else MiuixIcons.Medium.Home
-        "Settings" -> if (name.startsWith("Filled.")) MiuixIcons.Demibold.Settings else MiuixIcons.Medium.Settings
-        "Message", "ChatBubbleOutline" -> if (name.contains("Outlined")) MiuixIcons.Medium.Reply else MiuixIcons.Medium.Messages
-        "Reply" -> MiuixIcons.Medium.Reply
-        "Send" -> MiuixIcons.Medium.Send
-        "Backspace" -> MiuixIcons.Medium.Clear
-        "Feed" -> MiuixIcons.Medium.Notes
-        "Download" -> MiuixIcons.Medium.Download
-        "Upload" -> MiuixIcons.Medium.UploadCloud
-        "Image", "AddPhotoAlternate", "ImageAspectRatio" -> MiuixIcons.Medium.Image
-        "PhotoLibrary" -> MiuixIcons.Medium.Photos
-        "Mail" -> MiuixIcons.Medium.Email
-        "SupervisorAccount", "PersonAdd" -> MiuixIcons.Medium.Contacts
-        "Person" -> if (name.startsWith("Filled.")) MiuixIcons.Demibold.ContactsCircle else MiuixIcons.Medium.ContactsCircle
-        "History", "Schedule" -> MiuixIcons.Medium.Recent
-        "Update", "SystemUpdate" -> MiuixIcons.Medium.Update
-        "Link" -> MiuixIcons.Medium.Link
-        "Share" -> MiuixIcons.Medium.Share
-        "Block" -> MiuixIcons.Medium.Blocklist
-        "Info", "ErrorOutline" -> MiuixIcons.Medium.Info
-        "HelpOutline" -> MiuixIcons.Medium.Help
-        "Source" -> MiuixIcons.Medium.Folder
-        "Archive" -> MiuixIcons.Medium.Backup
-        "ClearAll", "CleaningServices" -> MiuixIcons.Medium.Clear
-        "Palette", "Swatch", "FormatColorFill", "InvertColors" -> MiuixIcons.Medium.Theme
-        "Tune" -> MiuixIcons.Medium.Tune
-        "Visibility" -> MiuixIcons.Medium.Show
-        "VisibilityOff" -> MiuixIcons.Medium.Hide
-        "MyLocation" -> MiuixIcons.Medium.Location
-        "FavoriteBorder" -> MiuixIcons.Medium.Favorites
+        "ArrowBack" -> MiuixSymbols.Back
+        "ArrowForwardIos", "ArrowRight", "KeyboardArrowRight", "ChevronRight" -> MiuixSymbols.ChevronForward
+        "Search" -> MiuixSymbols.Search
+        "Close", "Clear", "Cancel" -> MiuixSymbols.Close
+        "Check" -> MiuixSymbols.Ok
+        "Add" -> MiuixSymbols.Add
+        "AddCircleOutline" -> MiuixSymbols.AddCircle
+        "MoreVert" -> MiuixSymbols.More
+        "ExpandMore" -> MiuixSymbols.ExpandMore
+        "DragHandle" -> MiuixSymbols.Sort
+        "Home" -> if (name.startsWith("Filled.")) MiuixSymbols.HomeSelected else MiuixSymbols.Home
+        "Settings" -> if (name.startsWith("Filled.")) MiuixSymbols.SettingsSelected else MiuixSymbols.Settings
+        "Message", "ChatBubbleOutline" -> if (name.contains("Outlined")) MiuixSymbols.Reply else MiuixSymbols.Messages
+        "Reply" -> MiuixSymbols.Reply
+        "Send" -> MiuixSymbols.Send
+        "Backspace" -> MiuixSymbols.Clear
+        "Feed" -> MiuixSymbols.Notes
+        "Download" -> MiuixSymbols.Download
+        "Upload" -> MiuixSymbols.UploadCloud
+        "Image", "AddPhotoAlternate", "ImageAspectRatio" -> MiuixSymbols.Image
+        "PhotoLibrary" -> MiuixSymbols.Photos
+        "Mail" -> MiuixSymbols.Email
+        "SupervisorAccount", "PersonAdd" -> MiuixSymbols.Contacts
+        "Person" -> if (name.startsWith("Filled.")) MiuixSymbols.ContactsCircleSelected else MiuixSymbols.ContactsCircle
+        "History", "Schedule" -> MiuixSymbols.Recent
+        "Update", "SystemUpdate" -> MiuixSymbols.Update
+        "Link" -> MiuixSymbols.Link
+        "Share" -> MiuixSymbols.Share
+        "Block" -> MiuixSymbols.Blocklist
+        "Info", "ErrorOutline" -> MiuixSymbols.Info
+        "HelpOutline" -> MiuixSymbols.Help
+        "Source" -> MiuixSymbols.Folder
+        "Archive" -> MiuixSymbols.Backup
+        "ClearAll", "CleaningServices" -> MiuixSymbols.Clear
+        "Palette", "Swatch", "FormatColorFill", "InvertColors" -> MiuixSymbols.Theme
+        "Tune" -> MiuixSymbols.Tune
+        "Visibility" -> MiuixSymbols.Show
+        "VisibilityOff" -> MiuixSymbols.Hide
+        "MyLocation" -> MiuixSymbols.Location
+        "FavoriteBorder" -> MiuixSymbols.Favorites
         "ThumbUp", "ThumbUpOffAlt" -> AppGlyphs.Like
         "ThumbUpAlt" -> AppGlyphs.LikeFilled
-        "EmojiEmotions" -> AppGlyphs.Emoji
+        "EmojiEmotions" -> MiuixSymbols.Smile
         "Smartphone", "DeveloperMode" -> AppGlyphs.Device
         "AllInclusive" -> AppGlyphs.Infinity
         "Code" -> AppGlyphs.Code
         "ForkRight" -> AppGlyphs.Fork
         "DarkMode" -> AppGlyphs.Moon
         "TextFields" -> AppGlyphs.TextSize
-        "TouchApp" -> AppGlyphs.Touch
-        "CardGiftcard" -> AppGlyphs.Gift
-        "Notifications" -> AppGlyphs.Bell
+        "TouchApp" -> MiuixSymbols.TouchHaptics
+        "CardGiftcard" -> MiuixSymbols.Gift
+        "Notifications" -> MiuixSymbols.Notifications
         "StarOutline" -> AppGlyphs.Star
         "AlternateEmail" -> AppGlyphs.Mention
         "TravelExplore" -> AppGlyphs.Globe
@@ -108,4 +174,7 @@ object AppGlyphs {
     val DragGrip by lazy { glyph("DragGrip", "M8 5 H8.1 M16 5 H16.1 M8 12 H8.1 M16 12 H16.1 M8 19 H8.1 M16 19 H16.1") }
     val Topic by lazy { glyph("Topic", "M9 3 L7 21 M17 3 L15 21 M4 9 H21 M3 16 H20") }
     val Logout by lazy { glyph("Logout", "M10 4 H5 V20 H10 M9 12 H21 M17 8 L21 12 L17 16") }
+    private const val HomePath = "M4 11 L12 4 L20 11 V19 Q20 20 19 20 H14 V14 H10 V20 H5 Q4 20 4 19 Z"
+    val Home by lazy { glyph("Home", HomePath) }
+    val HomeFilled by lazy { glyph("HomeFilled", HomePath, true) }
 }

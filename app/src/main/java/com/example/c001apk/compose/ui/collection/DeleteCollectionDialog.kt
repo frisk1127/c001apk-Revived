@@ -22,10 +22,13 @@ import com.example.c001apk.compose.ui.component.design.DialogActions
 import com.example.c001apk.compose.ui.component.design.GlobalPopupBlur
 import com.example.c001apk.compose.ui.component.design.StyleButton
 import com.example.c001apk.compose.ui.component.design.Text
+import com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun DeleteCollectionDialog(
@@ -44,17 +47,31 @@ fun DeleteCollectionDialog(
     if (isMiuix()) {
         var visible by remember { mutableStateOf(true) }
         GlobalPopupBlur(visible)
-        WindowDialog(
-            show = visible, title = "删除收藏夹", summary = message,
+        GlassDialog(
+            show = visible,
+            title = "删除收藏夹",
+            summary = message,
+            backdrop = activeWindowGlassBackdrop(),
             modifier = Modifier.semantics { dialog() },
-            onDismissRequest = if (deleting) null else ({ visible = false }),
+            onDismissRequest = if (deleting) ({}) else ({ visible = false }),
             onDismissFinished = onDismiss,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 error?.let { Text(it, color = MiuixTheme.colorScheme.error) }
                 DialogActions(listOf({
-                    StyleButton(onClick = rememberHapticClick { visible = false }, enabled = !deleting) { Text("取消") }
-                }, confirm))
+                    GlassDialogButton(
+                        onClick = rememberHapticClick { visible = false },
+                        enabled = !deleting,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("取消", style = MiuixTheme.textStyles.button) }
+                }, {
+                    GlassDialogButton(
+                        onClick = rememberHapticClick(onClick = onConfirm),
+                        enabled = !deleting,
+                        role = GlassDialogButtonRole.Destructive,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(if (deleting) "正在删除…" else "删除", style = MiuixTheme.textStyles.button) }
+                }))
             }
         }
     } else {

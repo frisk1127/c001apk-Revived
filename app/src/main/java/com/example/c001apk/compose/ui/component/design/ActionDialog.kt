@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 fun ActionDialog(title: String, actions: List<MenuAction>, onDismiss: () -> Unit) {
@@ -18,12 +19,21 @@ fun ActionDialog(title: String, actions: List<MenuAction>, onDismiss: () -> Unit
     var selected by remember { mutableStateOf<(() -> Unit)?>(null) }
     if (isMiuix()) {
         GlobalPopupBlur(visible)
-        WindowDialog(show = visible, title = title, modifier = Modifier.testTag("miuix-action-dialog"),
+        GlassDialog(
+            show = visible,
+            title = title,
+            backdrop = activeWindowGlassBackdrop(),
+            modifier = Modifier.testTag("miuix-action-dialog"),
             onDismissRequest = { visible = false },
-            onDismissFinished = { onDismiss(); selected?.invoke() }) {
+            onDismissFinished = { onDismiss(); selected?.invoke() },
+        ) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 actions.forEach { action ->
-                    BasicComponent(title = action.title, onClick = { selected = action.onClick; visible = false })
+                    BasicComponent(
+                        title = action.title,
+                        modifier = Modifier.squircleClip(12.dp),
+                        onClick = { selected = action.onClick; visible = false },
+                    )
                 }
             }
         }
@@ -49,7 +59,12 @@ fun ProgressContent() {
 @Composable
 fun ProgressDialog(message: String) {
     GlobalPopupBlur(true)
-    if (isMiuix()) WindowDialog(show = true, title = message, onDismissRequest = null) {
+    if (isMiuix()) GlassDialog(
+        show = true,
+        title = message,
+        backdrop = activeWindowGlassBackdrop(),
+        onDismissRequest = {},
+    ) {
         ProgressContent()
     } else AlertDialog(onDismissRequest = {}, confirmButton = {}, title = { androidx.compose.material3.Text(message) },
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),

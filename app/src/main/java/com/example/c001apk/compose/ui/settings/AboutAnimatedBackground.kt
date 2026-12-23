@@ -2,6 +2,7 @@
 package com.example.c001apk.compose.ui.settings
 
 import android.animation.ValueAnimator
+import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -17,9 +19,6 @@ import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.shader.RuntimeShader
-import top.yukonga.miuix.kmp.shader.asBrush
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.cos
 import kotlin.math.floor
@@ -36,7 +35,7 @@ internal fun AboutAnimatedBackground(modifier: Modifier, alpha: () -> Float) {
     val palettes = remember(dark) { aboutColorStages(dark) }
     val colorStage = remember(dark) { Animatable(0f) }
     val shader = remember(dark) {
-        if (!isRuntimeShaderSupported()) null else runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) null else runCatching {
             RuntimeShader(ABOUT_BACKGROUND_SHADER).apply {
                 setFloatUniform("uTranslateY", 0f)
                 setFloatUniform("uAlphaMulti", 1f)
@@ -94,12 +93,14 @@ internal fun AboutAnimatedBackground(modifier: Modifier, alpha: () -> Float) {
             val start = palettes[base.mod(palettes.size)]
             val end = palettes[(base + 1).mod(palettes.size)]
             repeat(animatedColors.size) { animatedColors[it] = start[it] + (end[it] - start[it]) * fraction }
-            shader.setFloatUniform("uResolution", size.width, size.height)
-            shader.setFloatUniform("uBound", 0f, .2f, 1f, .8f)
-            shader.setFloatUniform("uAnimTime", time)
-            shader.setFloatUniform("uPointsAnim", animatedPoints)
-            shader.setFloatUniform("uColors", animatedColors)
-            drawRect(shader.asBrush(), alpha = alpha())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                shader.setFloatUniform("uResolution", size.width, size.height)
+                shader.setFloatUniform("uBound", 0f, .2f, 1f, .8f)
+                shader.setFloatUniform("uAnimTime", time)
+                shader.setFloatUniform("uPointsAnim", animatedPoints)
+                shader.setFloatUniform("uColors", animatedColors)
+                drawRect(ShaderBrush(shader), alpha = alpha())
+            }
         }
     }
 }

@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
@@ -49,8 +49,13 @@ fun AlertDialog(
     if (isMiuix()) {
         var visible by remember { mutableStateOf(true) }
         GlobalPopupBlur(visible)
-        WindowDialog(show = visible, modifier = modifier.semantics { dialog() },
-            onDismissRequest = { visible = false }, onDismissFinished = onDismissRequest) {
+        GlassDialog(
+            show = visible,
+            backdrop = activeWindowGlassBackdrop(),
+            modifier = modifier.semantics { dialog() },
+            onDismissRequest = { visible = false },
+            onDismissFinished = onDismissRequest,
+        ) {
             CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     icon?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() } }

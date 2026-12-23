@@ -12,7 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,9 +28,13 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.theme.isMiuix
@@ -48,10 +51,53 @@ internal val LocalModalBlur = staticCompositionLocalOf<ModalBlurState?> { null }
 internal val LocalBlurredBar = compositionLocalOf { false }
 internal val LocalNavigationPadding = compositionLocalOf { 0.dp }
 internal val LocalPageBackdrop = compositionLocalOf<PageBackdrop?> { null }
+internal val LocalWindowBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 internal val LocalHomePadding = compositionLocalOf { PaddingValues() }
 
+internal class HeaderScrollState {
+    var hasReporter by mutableStateOf(false)
+    var isScrolled by mutableStateOf(false)
+    val effectiveScrolled: Boolean
+        get() = if (hasReporter) isScrolled else true
+}
+
+internal val LocalHeaderScrollState = compositionLocalOf<HeaderScrollState?> { null }
+internal val LocalHeaderScrollActive = compositionLocalOf { true }
+internal val LocalCustomTopBarScrolled = compositionLocalOf<Boolean?> { null }
+
 @Composable
-fun isMiuixBlurEnabled(): Boolean = isMiuix() && LocalUserPreferences.current.blurEnabled && isRuntimeShaderSupported()
+internal fun ReportHeaderScroll(scrolled: Boolean) {
+    val state = LocalHeaderScrollState.current ?: return
+    val active = LocalHeaderScrollActive.current
+    LaunchedEffect(state, active, scrolled) {
+        if (active) {
+            state.hasReporter = true
+            state.isScrolled = scrolled
+        }
+    }
+}
+
+@Composable
+internal fun rememberTopBarButtonSurfaceAlpha(): Float {
+    val customScrolled = LocalCustomTopBarScrolled.current ?: return 1f
+    val alpha by animateFloatAsState(
+        targetValue = if (customScrolled) 1f else 0f,
+        animationSpec = tween(180),
+        label = "topbar-button-surface-alpha",
+    )
+    return alpha
+}
+
+@Composable
+internal fun activeGlassBackdrop(): LayerBackdrop? =
+    if (isMiuixBlurEnabled()) LocalPageBackdrop.current?.layer ?: LocalWindowBackdrop.current else null
+
+@Composable
+internal fun activeWindowGlassBackdrop(): LayerBackdrop? =
+    if (isMiuixWindowBlurEnabled()) LocalWindowBackdrop.current ?: LocalPageBackdrop.current?.layer else null
+
+@Composable
+fun isMiuixBlurEnabled(): Boolean = isMiuix() && LocalUserPreferences.current.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 @Composable
 fun isMiuixWindowBlurEnabled(): Boolean = isMiuixBlurEnabled() &&
@@ -100,7 +146,7 @@ internal fun Modifier.pageBackdrop(backdrop: PageBackdrop?): Modifier = if (back
 internal fun rememberPageBackdrop(): PageBackdrop? {
     if (!isMiuixBlurEnabled()) return null
     val background = MiuixTheme.colorScheme.surface
-    val layer = rememberLayerBackdrop { drawRect(background); drawContent() }
+    val layer = rememberLayerBackdrop(backgroundColor = background)
     return remember(layer) { PageBackdrop(layer) }
 }
 
@@ -109,6 +155,7 @@ internal fun BlurredBar(
     backdrop: PageBackdrop?,
     modifier: Modifier = Modifier,
     surfaceAlpha: Float = .82f,
+    bottomFadeHeight: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier) {
@@ -121,23 +168,43 @@ internal fun BlurredBar(
             }
             val surface = MiuixTheme.colorScheme.surface
             val tint = surface.copy(alpha = surfaceAlpha.coerceIn(0f, 1f))
+            val fadePx = with(density) { bottomFadeHeight.toPx() }
             var position by remember { mutableStateOf(Offset.Zero) }
-            Box(Modifier.matchParentSize().onGloballyPositioned { position = it.positionInWindow() }
-                .drawWithContent {
-                    val margin = (radius * 3).toInt()
-                    val offset = backdrop.position - position
-                    // Capture only the bar and its blur margin; foreground controls stay sharp.
-                    layer.record(IntSize(size.width.toInt() + margin * 2, size.height.toInt() + margin * 2)) {
-                        drawRect(surface)
-                        translate(margin + offset.x, margin + offset.y) { drawLayer(backdrop.layer.graphicsLayer) }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .then(
+                        if (fadePx > 0f) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        else Modifier
+                    )
+                    .onGloballyPositioned { position = it.positionInWindow() }
+                    .drawWithContent {
+                        val margin = (radius * 3).toInt()
+                        val offset = backdrop.position - position
+                        // Capture only the bar and its blur margin; foreground controls stay sharp.
+                        layer.record(IntSize(size.width.toInt() + margin * 2, size.height.toInt() + margin * 2)) {
+                            drawRect(surface)
+                            translate(margin + offset.x, margin + offset.y) { drawLayer(backdrop.layer.graphicsLayer) }
+                        }
+                        layer.renderEffect = effect
+                        clipRect {
+                            drawRect(surface)
+                            translate(-margin.toFloat(), -margin.toFloat()) { drawLayer(layer) }
+                            drawRect(tint)
+                        }
+                        if (fadePx > 0f && size.height > 1f) {
+                            val fadeStart = ((size.height - fadePx) / size.height).coerceIn(0f, 0.98f)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Black,
+                                    fadeStart to Color.Black,
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
                     }
-                    layer.renderEffect = effect
-                    clipRect {
-                        drawRect(surface)
-                        translate(-margin.toFloat(), -margin.toFloat()) { drawLayer(layer) }
-                        drawRect(tint)
-                    }
-                })
+            )
         }
         CompositionLocalProvider(LocalBlurredBar provides (backdrop != null)) { content() }
     }

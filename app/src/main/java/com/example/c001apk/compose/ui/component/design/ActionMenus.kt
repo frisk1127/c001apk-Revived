@@ -1,15 +1,18 @@
 package com.example.c001apk.compose.ui.component.design
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -18,30 +21,179 @@ import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.menu.OverlayIconCascadingDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-data class MenuAction(val title: String, val icon: ImageVector? = null, val onClick: () -> Unit)
+data class MenuAction(
+    val title: String,
+    val icon: ImageVector? = null,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+internal class GlassOverlayEntry(
+    val locals: State<CompositionLocalContext>,
+    val content: State<@Composable BoxScope.() -> Unit>,
+)
+
+internal class GlassOverlayHost {
+    val entries = mutableStateListOf<GlassOverlayEntry>()
+}
+
+internal val LocalGlassOverlayHost = staticCompositionLocalOf<GlassOverlayHost?> { null }
+
+@Composable
+internal fun GlassOverlayHostLayer(host: GlassOverlayHost, modifier: Modifier = Modifier) {
+    if (host.entries.isEmpty()) return
+    Box(modifier) {
+        host.entries.forEach { entry ->
+            key(entry) {
+                CompositionLocalProvider(entry.locals.value) {
+                    entry.content.value(this)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RegisterGlassOverlay(content: @Composable BoxScope.() -> Unit) {
+    val host = LocalGlassOverlayHost.current ?: return
+    val latestContent = rememberUpdatedState(content)
+    val locals = rememberUpdatedState(currentCompositionLocalContext)
+    val entry = remember(host) { GlassOverlayEntry(locals, latestContent) }
+    DisposableEffect(host, entry) {
+        host.entries.add(entry)
+        onDispose { host.entries.remove(entry) }
+    }
+}
 
 @Composable
 fun MiuixCascadingMenuButton(
     entry: DropdownEntry,
     modifier: Modifier = Modifier,
     contentDescription: String = "更多选项",
+    icon: ImageVector = MiuixSymbols.More,
+    inTopBar: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var activeChild by remember { mutableStateOf<DropdownItem?>(null) }
+    var showSecondary by remember { mutableStateOf(false) }
+    var stacked by remember { mutableStateOf(false) }
+    var frozenBounds by remember { mutableStateOf(Rect.Zero) }
+    var primaryWidth by remember { mutableStateOf(GlassPopupDefaults.MinWidth) }
+    val rowBoundsMap = remember { mutableStateMapOf<Int, Rect>() }
+    val anchor = rememberGlassPopupAnchor()
+    val backdrop = activeWindowGlassBackdrop()
+    val density = LocalDensity.current
+    val haptic = rememberHapticClick {}
+    val iconTint = MiuixTheme.colorScheme.onSurface
+
     GlobalPopupBlur(expanded)
-    ConfiguredMenuHaptics {
-        OverlayIconCascadingDropdownMenu(
-            entry = entry, modifier = modifier.contentPress(pressedScale = .92f),
-            minWidth = 48.dp, minHeight = 48.dp, onExpandedChange = { expanded = it },
+    if (inTopBar) {
+        GlassIconButton(
+            onClick = { haptic(); expanded = true },
+            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
         ) {
-            Icon(MiuixIcons.Medium.More, contentDescription,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                tint = iconTint,
+            )
+        }
+    } else {
+        top.yukonga.miuix.kmp.basic.IconButton(
+            onClick = { haptic(); expanded = true },
+            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 16.dp),
+            minWidth = 44.dp,
+            minHeight = 44.dp,
+        ) {
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(22.dp).glassPopupAnchorContent(anchor),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            )
+        }
+    }
+
+    RegisterGlassOverlay {
+        GlassTransformPopup(
+            show = expanded,
+            onDismissRequest = {
+                showSecondary = false
+                expanded = false
+            },
+            anchor = anchor,
+            backdrop = backdrop,
+            anchorContent = {
+                Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
+            },
+            stacked = stacked,
+            onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
+        ) {
+            entry.items.forEachIndexed { index, item ->
+                val hasChildren = !item.children.isNullOrEmpty()
+                GlassPopupItem(
+                    text = item.text,
+                    summary = item.summary,
+                    enabled = entry.enabled && item.enabled,
+                    selected = item.selected,
+                    showArrow = hasChildren,
+                    arrowRotation = { if (stacked && activeChild == item) 90f * (1f - anchor.secondaryBackProgress) else 0f },
+                    modifier = Modifier.onGloballyPositioned {
+                        if (!stacked) rowBoundsMap[index] = it.boundsInWindow()
+                    },
+                    onClick = {
+                        haptic()
+                        if (hasChildren) {
+                            frozenBounds = rowBoundsMap[index] ?: Rect.Zero
+                            activeChild = item
+                            stacked = true
+                            showSecondary = true
+                        } else {
+                            expanded = false
+                            item.onClick?.invoke()
+                        }
+                    },
+                )
+            }
+        }
+        GlassSecondaryPopup(
+            show = showSecondary,
+            onDismissRequest = { showSecondary = false },
+            anchorBounds = frozenBounds,
+            backdrop = backdrop,
+            materialAnchor = anchor,
+            sizing = GlassPopupSizing(minWidth = primaryWidth),
+            onDismissFinished = { stacked = false },
+        ) {
+            activeChild?.children.orEmpty().forEach { subItem ->
+                GlassPopupItem(
+                    text = subItem.text,
+                    summary = subItem.summary,
+                    enabled = subItem.enabled,
+                    selected = subItem.selected,
+                    onClick = {
+                        haptic()
+                        showSecondary = false
+                        expanded = false
+                        subItem.onClick?.invoke()
+                    },
+                )
+            }
         }
     }
 }
@@ -51,14 +203,69 @@ fun MiuixActionMenuButton(
     actions: List<MenuAction>,
     modifier: Modifier = Modifier,
     contentDescription: String = "更多选项",
+    icon: ImageVector = MiuixSymbols.More,
+    enabled: Boolean = true,
+    inTopBar: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberGlassPopupAnchor()
+    val backdrop = activeWindowGlassBackdrop()
+    val haptic = rememberHapticClick {}
+    val iconTint = if (inTopBar) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantActions
+
     GlobalPopupBlur(expanded)
-    ConfiguredMenuHaptics {
-        OverlayIconDropdownMenu(entry = actionEntry(actions), modifier = modifier.contentPress(pressedScale = .92f),
-            minWidth = 48.dp, minHeight = 48.dp, onExpandedChange = { expanded = it }) {
-            Icon(MiuixIcons.Medium.More, contentDescription,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
+    if (inTopBar) {
+        GlassIconButton(
+            onClick = { if (enabled) { haptic(); expanded = true } },
+            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
+        ) {
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
+            )
+        }
+    } else {
+        top.yukonga.miuix.kmp.basic.IconButton(
+            onClick = { if (enabled) { haptic(); expanded = true } },
+            enabled = enabled,
+            minWidth = 44.dp,
+            minHeight = 44.dp,
+            modifier = modifier.contentPress(pressedScale = 0.92f).glassPopupAnchor(anchor, cornerRadius = 16.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(22.dp).glassPopupAnchorContent(anchor),
+                tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
+            )
+        }
+    }
+
+    RegisterGlassOverlay {
+        GlassTransformPopup(
+            show = expanded,
+            onDismissRequest = { expanded = false },
+            anchor = anchor,
+            backdrop = backdrop,
+            anchorContent = {
+                Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
+            },
+        ) {
+            actions.forEach { action ->
+                GlassPopupItem(
+                    text = action.title,
+                    icon = action.icon,
+                    enabled = action.enabled,
+                    onClick = {
+                        haptic()
+                        expanded = false
+                        action.onClick()
+                    },
+                )
+            }
         }
     }
 }
@@ -77,7 +284,7 @@ fun MiuixActionMenu(expanded: Boolean, onDismiss: () -> Unit, actions: List<Menu
 private fun actionEntry(actions: List<MenuAction>): DropdownEntry {
     val foreground = MiuixTheme.colorScheme.onSurface
     return DropdownEntry(actions.map { action ->
-        DropdownItem(text = action.title, onClick = action.onClick,
+        DropdownItem(text = action.title, enabled = action.enabled, onClick = action.onClick,
             icon = action.icon?.let { vector ->
                 { modifier ->
                     Icon(vector, null, modifier.testTag("action-menu-icon-${action.title}"), tint = foreground)

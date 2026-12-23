@@ -57,8 +57,8 @@ import com.example.c001apk.compose.ui.component.design.TopAppBar
 import com.example.c001apk.compose.ui.component.design.VerticalDivider
 import androidx.compose.runtime.Composable
 import com.example.c001apk.compose.ui.component.design.MenuAction
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.icon.extended.File
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -209,7 +209,23 @@ fun ChatScreen(
                 },
                 title = username,
                 actions = {
-                    Box {
+                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                            inTopBar = true,
+                            actions = listOf(
+                                MenuAction(ctx.getString(R.string.menu_check), MiuixSymbols.ContactsCircle) {
+                                    onClearFocus()
+                                    onViewUser(uid)
+                                },
+                                MenuAction("拉黑", MiuixSymbols.Blocklist) { viewModel.onBlockUser(uid) },
+                                MenuAction(ctx.getString(R.string.menu_report), MiuixSymbols.Report) {
+                                    onClearFocus()
+                                    onReport(uid, ReportType.USER)
+                                },
+                            ),
+                        )
+                    } else Box {
                         MoreMenuButton { dropdownMenuExpanded = true }
                         DropdownMenu(
                             expanded = dropdownMenuExpanded,
@@ -531,7 +547,7 @@ fun ChatBottom(
                     }
                     IconButton(onClick = onPickImage) { Icon(Icons.Outlined.AddPhotoAlternate, "选择图片", tint = actionTint) }
                     IconButton(onClick = onPickOtherImage) {
-                        Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.File, "选择文件中的图片", tint = actionTint)
+                        Icon(MiuixSymbols.File, "选择文件中的图片", tint = actionTint)
                     }
                     Spacer(Modifier.weight(1f))
                     top.yukonga.miuix.kmp.basic.TextButton(
@@ -563,7 +579,7 @@ fun ChatBottom(
                                 onPickOtherImage()
                             }) {
                         if (com.example.c001apk.compose.ui.theme.isMiuix()) Icon(
-                            top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.File,
+                            MiuixSymbols.File,
                             contentDescription = "选择文件中的图片",
                         ) else Image(
                             painter = androidx.compose.ui.res.painterResource(

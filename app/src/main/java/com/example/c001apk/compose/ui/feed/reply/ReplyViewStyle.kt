@@ -13,11 +13,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
 import com.example.c001apk.compose.R
 import com.example.c001apk.compose.databinding.ActivityReplyBinding
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.view.VectorGlyphDrawable
 import com.google.android.material.textfield.TextInputLayout
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
 
 /** The sheet header stays in the XML hierarchy across theme and IME changes. */
 internal class ReplyViewStyle(private val binding: ActivityReplyBinding) {
@@ -34,8 +32,8 @@ internal class ReplyViewStyle(private val binding: ActivityReplyBinding) {
     private val originalEditorPadding = intArrayOf(binding.editText.paddingLeft, binding.editText.paddingTop, binding.editText.paddingRight, binding.editText.paddingBottom)
     private val originalMinLines = binding.editText.minLines
     private val originalTitleGravity = binding.title.gravity
-    private val closeIcon = VectorGlyphDrawable(MiuixIcons.Medium.Close, density)
-    private val sendIcon = VectorGlyphDrawable(MiuixIcons.Medium.Ok, density)
+    private val closeIcon = VectorGlyphDrawable(MiuixSymbols.Close, density)
+    private val sendIcon = VectorGlyphDrawable(MiuixSymbols.Ok, density)
     private var nativeApplied = false
 
     fun apply(native: Boolean, palette: ColorScheme?) {
@@ -93,7 +91,7 @@ internal class ReplyViewStyle(private val binding: ActivityReplyBinding) {
             minLines = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 2 else 4
         }
         val circle = rounded(colors.primary.toArgb(), 24).apply { shape = GradientDrawable.OVAL }
-        val check = VectorGlyphDrawable(MiuixIcons.Medium.Ok, density).apply { setTintList(ColorStateList.valueOf(colors.onPrimary.toArgb())) }
+        val check = VectorGlyphDrawable(MiuixSymbols.Ok, density).apply { setTintList(ColorStateList.valueOf(colors.onPrimary.toArgb())) }
         val checked = LayerDrawable(arrayOf(circle, check)).apply { setLayerInset(1, dp(5), dp(5), dp(5), dp(5)) }
         val indicator = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_checked), checked)

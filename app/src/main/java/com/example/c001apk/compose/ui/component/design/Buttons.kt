@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,9 @@ import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalPrimaryDialogAction = compositionLocalOf { false }
@@ -42,6 +46,7 @@ internal val NoNativeHaptics = object : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Button(
     onClick: () -> Unit,
@@ -68,11 +73,19 @@ fun Button(
             }
         }
     } else {
-        androidx.compose.material3.Button(onClick, modifier, enabled, colors = colors ?: ButtonDefaults.buttonColors(),
-            contentPadding = contentPadding ?: ButtonDefaults.ContentPadding, content = content)
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            shapes = ButtonDefaults.shapes(),
+            modifier = modifier,
+            enabled = enabled,
+            colors = colors ?: ButtonDefaults.buttonColors(),
+            contentPadding = contentPadding ?: ButtonDefaults.ContentPadding,
+            content = content,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OutlinedButton(
     onClick: () -> Unit,
@@ -90,11 +103,18 @@ fun OutlinedButton(
                 LocalTextStyle provides MiuixTheme.textStyles.button, content = { content() })
         }
     } else {
-        androidx.compose.material3.OutlinedButton(onClick, modifier, enabled,
-            contentPadding = contentPadding ?: ButtonDefaults.ContentPadding, content = content)
+        androidx.compose.material3.OutlinedButton(
+            onClick = onClick,
+            shapes = ButtonDefaults.shapes(),
+            modifier = modifier,
+            enabled = enabled,
+            contentPadding = contentPadding ?: ButtonDefaults.ContentPadding,
+            content = content,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StyleButton(
     onClick: () -> Unit,
@@ -104,23 +124,38 @@ fun StyleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     if (isMiuix()) {
-        val nativeColors = if (primary) MiuixButtonDefaults.buttonColorsPrimary()
-            else MiuixButtonDefaults.buttonColors()
-        val foreground = if (enabled) nativeColors.contentColor else nativeColors.disabledContentColor
-        MiuixButton(
-            onClick = onClick,
-            modifier = if (LocalDialogAction.current) modifier.fillMaxWidth().heightIn(min = 48.dp) else modifier,
-            enabled = enabled,
-            colors = nativeColors,
-        ) {
-            CompositionLocalProvider(
-                LocalContentColor provides foreground,
-                LocalTextStyle provides MiuixTheme.textStyles.button.copy(color = foreground),
-            ) { content() }
+        if (LocalDialogAction.current) {
+            val role = if (primary) GlassDialogButtonRole.Primary else GlassDialogButtonRole.Normal
+            GlassDialogButton(
+                onClick = onClick,
+                modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+                enabled = enabled,
+                role = role,
+            ) {
+                CompositionLocalProvider(
+                    LocalTextStyle provides MiuixTheme.textStyles.button,
+                ) { content() }
+            }
+        } else {
+            val nativeColors = if (primary) MiuixButtonDefaults.buttonColorsPrimary()
+                else MiuixButtonDefaults.buttonColors()
+            val foreground = if (enabled) nativeColors.contentColor else nativeColors.disabledContentColor
+            MiuixButton(
+                onClick = onClick,
+                modifier = modifier,
+                enabled = enabled,
+                colors = nativeColors,
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides foreground,
+                    LocalTextStyle provides MiuixTheme.textStyles.button.copy(color = foreground),
+                ) { content() }
+            }
         }
     } else {
         androidx.compose.material3.FilledTonalButton(
             onClick = onClick, modifier = modifier, enabled = enabled,
+            shapes = ButtonDefaults.shapes(),
             colors = if (primary) ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -197,9 +232,11 @@ fun FloatingActionButton(
     content: @Composable () -> Unit,
 ) {
     if (isMiuix()) {
-        top.yukonga.miuix.kmp.basic.FloatingActionButton(
-            onClick = onClick, modifier = modifier,
-            containerColor = containerColor.takeOrElse { MiuixTheme.colorScheme.primary },
+        GlassFloatingActionButton(
+            onClick = onClick,
+            modifier = modifier,
+            backdrop = activeGlassBackdrop(),
+            fill = containerColor.takeOrElse { MiuixTheme.colorScheme.primary },
         ) {
             CompositionLocalProvider(LocalContentColor provides contentColor.takeOrElse { MiuixTheme.colorScheme.onPrimary }, content = content)
         }

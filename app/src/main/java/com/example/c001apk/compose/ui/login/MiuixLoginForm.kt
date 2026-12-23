@@ -28,11 +28,12 @@ import com.example.c001apk.compose.ui.component.design.Button
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
 import com.example.c001apk.compose.ui.component.design.TextButton
+import com.example.c001apk.compose.ui.component.design.activeGlassBackdrop
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -47,7 +48,15 @@ internal fun MiuixLoginForm(
     val focus = LocalFocusManager.current
     val canLogin = ready && !loggingIn && account.isNotBlank() && password.isNotEmpty()
     fun submit() { if (canLogin) { focus.clearFocus(); onLogin() } }
-    Scaffold(topBar = { TopAppBar(title = "登录", navigationIcon = { BackButton(onBack) }, scrollBehavior = behavior) }) { padding ->
+    Scaffold(topBar = {
+        GlassTopAppBar(
+            title = "登录",
+            progressiveBlur = true,
+            backdrop = activeGlassBackdrop(),
+            navigationIcon = { BackButton(onBack) },
+            scrollBehavior = behavior,
+        )
+    }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth()
                 .nestedScroll(behavior.nestedScrollConnection).verticalScroll(rememberScrollState())

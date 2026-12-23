@@ -1,6 +1,9 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -11,13 +14,16 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.BackButton
+import com.example.c001apk.compose.ui.component.rememberHapticClick
 import top.yukonga.miuix.kmp.basic.InputField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,11 +58,62 @@ fun SearchInputBar(query: String, onQueryChange: (String) -> Unit, onSearch: (St
         )
         return
     }
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-        .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BackButton(onBack)
-        InputField(query = query, onQueryChange = onQueryChange, onSearch = onSearch,
-            expanded = true, onExpandedChange = {}, label = hint,
-            modifier = Modifier.weight(1f).focusRequester(focusRequester))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InputField(
+            query = query,
+            onQueryChange = onQueryChange,
+            onSearch = onSearch,
+            expanded = true,
+            onExpandedChange = {},
+            label = hint,
+            leadingIcon = {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    imageVector = MiuixSymbols.Search,
+                    contentDescription = "搜索",
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier.padding(start = 12.dp, end = 6.dp).size(20.dp),
+                )
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    top.yukonga.miuix.kmp.basic.IconButton(
+                        onClick = rememberHapticClick { onQueryChange("") },
+                        minWidth = 36.dp,
+                        minHeight = 36.dp,
+                    ) {
+                        top.yukonga.miuix.kmp.basic.Icon(
+                            imageVector = MiuixSymbols.Close,
+                            contentDescription = "清空搜索词",
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            },
+            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+        )
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .contentPress(pressedScale = 0.92f)
+                .clip(CircleShape)
+                .background(MiuixTheme.colorScheme.surfaceContainer)
+                .clickable(onClick = rememberHapticClick(onClick = onBack)),
+            contentAlignment = Alignment.Center,
+        ) {
+            top.yukonga.miuix.kmp.basic.Icon(
+                imageVector = MiuixSymbols.Close,
+                contentDescription = "关闭搜索",
+                tint = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }

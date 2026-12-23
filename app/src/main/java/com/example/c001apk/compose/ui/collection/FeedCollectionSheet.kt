@@ -26,16 +26,12 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,27 +76,28 @@ fun FeedCollectionSheet(
     }
     if (miuix) {
         GlobalPopupBlur(show)
-        WindowBottomSheet(
+        GlassBottomSheet(
             show = show, title = if (creating) "新建收藏夹" else "收藏到云端",
+            backdrop = activeWindowGlassBackdrop(),
             allowDismiss = !state.saving, onDismissRequest = onDismiss,
             onDismissFinished = { resetForm() },
             startAction = {
                 CollectionSheetAction(enabled = !state.saving, compact = compactForm, onClick = cancel) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixIcons.Close,
+                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Close,
                         if (creating) "取消新建" else "关闭", tint = MiuixTheme.colorScheme.onBackground,
                         modifier = Modifier.size(24.dp))
                 }
             },
             endAction = {
                 CollectionSheetAction(enabled = canSave, compact = compactForm, onClick = confirm) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixIcons.Ok,
+                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Ok,
                         if (creating) "新建并收藏" else "确认收藏",
                         modifier = Modifier.size(24.dp),
                         tint = if (canSave) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant)
                 }
             },
-        ) {
-            Column(Modifier.fillMaxWidth().windowInsetsPadding(
+        ) { innerPadding ->
+            Column(Modifier.fillMaxWidth().padding(innerPadding).windowInsetsPadding(
                 WindowInsets.navigationBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Bottom),
             )) {
                 LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 8.dp)) {
@@ -167,7 +164,7 @@ fun FeedCollectionSheet(
                         title = "新建收藏夹", onClick = rememberHapticClick { creating = true }, enabled = !state.saving,
                         modifier = Modifier.padding(bottom = 8.dp).collectionSheetRow(enabled = !state.saving),
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        startAction = { top.yukonga.miuix.kmp.basic.Icon(MiuixIcons.Add, null,
+                        startAction = { top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Add, null,
                             tint = MiuixTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp).size(24.dp)) },
                     )
                 }

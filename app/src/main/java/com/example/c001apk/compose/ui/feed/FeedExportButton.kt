@@ -86,6 +86,28 @@ fun FeedExportButton(data: HomeFeedResponse.Data) {
         }
     }
 
+    if (isMiuix()) {
+        if (busy) {
+            top.yukonga.miuix.kmp.glass.GlassIconButton(
+                onClick = {},
+                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            ) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+        } else {
+            MiuixActionMenuButton(
+                contentDescription = "导出为…",
+                icon = MiuixSymbols.Download,
+                enabled = pendingExport == null,
+                inTopBar = true,
+                actions = listOf(
+                    MenuAction("导出为 Markdown", MiuixSymbols.Notes) { chooseFormat(false) },
+                    MenuAction("导出为 HTML", AppGlyphs.Code) { chooseFormat(true) },
+                ),
+            )
+        }
+        return
+    }
     Box {
         IconButton(onClick = rememberHapticClick { expanded = true }, enabled = !busy && pendingExport == null) {
             if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -93,9 +115,9 @@ fun FeedExportButton(data: HomeFeedResponse.Data) {
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("导出为 Markdown") }, onClick = { chooseFormat(false) },
-                leadingIcon = if (isMiuix()) null else ({ Icon(Icons.Default.Description, null) }))
+                leadingIcon = ({ Icon(Icons.Default.Description, null) }))
             DropdownMenuItem(text = { Text("导出为 HTML") }, onClick = { chooseFormat(true) },
-                leadingIcon = if (isMiuix()) null else ({ Icon(Icons.Default.Code, null) }))
+                leadingIcon = ({ Icon(Icons.Default.Code, null) }))
         }
     }
 }

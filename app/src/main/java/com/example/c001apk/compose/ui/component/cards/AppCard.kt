@@ -21,6 +21,9 @@ import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.theme.cardBg
+import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import com.example.c001apk.compose.util.DateUtils.fromToday
 
 /**
@@ -57,7 +60,10 @@ fun AppCard(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 10.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .then(
+                if (isMiuix()) Modifier.squircleClip(CardDefaults.CornerRadius)
+                else Modifier.clip(MaterialTheme.shapes.medium)
+            )
             .background(
                 if (isHomeFeed) MaterialTheme.colorScheme.surface
                 else if (data.isTop == 1) MaterialTheme.colorScheme.primaryContainer

@@ -24,10 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.contentCard
 import com.example.c001apk.compose.ui.component.design.contentPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -167,7 +166,7 @@ fun NotificationCard(
                 }
             ) {
                 Icon(
-                    imageVector = if (miuix) MiuixIcons.Medium.More else Icons.Default.ExpandMore,
+                    imageVector = if (miuix) MiuixSymbols.More else Icons.Default.ExpandMore,
                     contentDescription = "更多选项",
                     tint = MaterialTheme.colorScheme.outline
                 )

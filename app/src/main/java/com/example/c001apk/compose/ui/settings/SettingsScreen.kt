@@ -105,7 +105,7 @@ import com.example.c001apk.compose.util.TokenDeviceUtils.encode
 import com.example.c001apk.compose.util.Utils.randomMacAddress
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.util.makeToast
-import com.materialkolor.PaletteStyle
+import com.example.c001apk.compose.ui.theme.PaletteStyle
 import java.util.Formatter
 
 /**
