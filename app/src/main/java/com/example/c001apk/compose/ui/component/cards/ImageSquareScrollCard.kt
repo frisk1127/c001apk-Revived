@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.design.contentPress
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/6
@@ -69,14 +71,21 @@ fun ImageSquareScrollCardItem(
     onOpenLink: (String, String?) -> Unit,
     itemWidth: Dp,
 ) {
-
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     Box(
         modifier = modifier
             .size(itemWidth)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable {
-                onOpenLink(url, title)
-            }
+            .then(
+                if (miuix) Modifier
+                    .squircleClip(14.dp)
+                    .contentPress(pressedScale = 0.95f)
+                else Modifier.clip(MaterialTheme.shapes.medium)
+            )
+            .clickable(
+                onClick = com.example.c001apk.compose.ui.component.rememberHapticClick {
+                    onOpenLink(url, title)
+                }
+            )
     ) {
 
         CoilLoader(

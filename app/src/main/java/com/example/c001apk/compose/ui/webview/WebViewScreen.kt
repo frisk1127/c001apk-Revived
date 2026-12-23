@@ -16,8 +16,11 @@ import com.example.c001apk.compose.ui.component.design.DropdownMenu
 import com.example.c001apk.compose.ui.component.design.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.c001apk.compose.ui.component.design.LinearProgressIndicator
+import com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
+import com.example.c001apk.compose.ui.component.design.Scaffold
 import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.c001apk.compose.ui.component.design.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -82,72 +85,76 @@ fun WebViewScreen(
     var actionType by remember { mutableStateOf(ActionType.NONE) }
     var onBack by remember { mutableStateOf(false) }
     var hasWebHistory by remember { mutableStateOf(false) }
+    var webScrolled by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                navigationIcon = {
-                    BackButton { onBackClick() }
-                },
-                title = title,
-                actions = {
-                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
-                        val ctx = androidx.compose.ui.platform.LocalContext.current
-                        com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
-                            inTopBar = true,
-                            actions = listOf(
-                                com.example.c001apk.compose.ui.component.design.MenuAction(
-                                    ctx.getString(R.string.menu_refresh), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reset
-                                ) { actionType = ActionType.REFRESH },
-                                com.example.c001apk.compose.ui.component.design.MenuAction(
-                                    "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
-                                ) { actionType = ActionType.COPY },
-                                com.example.c001apk.compose.ui.component.design.MenuAction(
-                                    ctx.getString(R.string.menu_open_in_browser), com.example.c001apk.compose.ui.component.design.AppGlyphs.Globe
-                                ) { actionType = ActionType.OPEN },
-                                com.example.c001apk.compose.ui.component.design.MenuAction(
-                                    ctx.getString(R.string.menu_clean_caches), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Clear
-                                ) { actionType = ActionType.CLEAN },
-                            ),
-                        )
-                    } else Box {
-                        MoreMenuButton { dropdownMenuExpanded = true }
-                        DropdownMenu(
-                            expanded = dropdownMenuExpanded,
-                            onDismissRequest = { dropdownMenuExpanded = false }
-                        ) {
-                            listOf(
-                                stringResource(id = R.string.menu_refresh),
-                                "复制",
-                                stringResource(id = R.string.menu_open_in_browser),
-                                stringResource(id = R.string.menu_clean_caches)
+            CompositionLocalProvider(LocalCustomTopBarScrolled provides webScrolled) {
+                TopAppBar(
+                    windowInsets = WindowInsets.systemBars
+                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    navigationIcon = {
+                        BackButton { onBackClick() }
+                    },
+                    title = title,
+                    actions = {
+                        if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                inTopBar = true,
+                                actions = listOf(
+                                    com.example.c001apk.compose.ui.component.design.MenuAction(
+                                        ctx.getString(R.string.menu_refresh), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reset
+                                    ) { actionType = ActionType.REFRESH },
+                                    com.example.c001apk.compose.ui.component.design.MenuAction(
+                                        "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
+                                    ) { actionType = ActionType.COPY },
+                                    com.example.c001apk.compose.ui.component.design.MenuAction(
+                                        ctx.getString(R.string.menu_open_in_browser), com.example.c001apk.compose.ui.component.design.AppGlyphs.Globe
+                                    ) { actionType = ActionType.OPEN },
+                                    com.example.c001apk.compose.ui.component.design.MenuAction(
+                                        ctx.getString(R.string.menu_clean_caches), com.example.c001apk.compose.ui.component.design.MiuixSymbols.Clear
+                                    ) { actionType = ActionType.CLEAN },
+                                ),
                             )
-                                .forEachIndexed { index, menu ->
-                                    DropdownMenuItem(
-                                        text = { Text(menu) },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            actionType = when (index) {
-                                                0 -> ActionType.REFRESH
-                                                1 -> ActionType.COPY
-                                                2 -> ActionType.OPEN
-                                                3 -> ActionType.CLEAN
-                                                else -> ActionType.NONE
+                        } else Box {
+                            MoreMenuButton { dropdownMenuExpanded = true }
+                            DropdownMenu(
+                                expanded = dropdownMenuExpanded,
+                                onDismissRequest = { dropdownMenuExpanded = false }
+                            ) {
+                                listOf(
+                                    stringResource(id = R.string.menu_refresh),
+                                    "复制",
+                                    stringResource(id = R.string.menu_open_in_browser),
+                                    stringResource(id = R.string.menu_clean_caches)
+                                )
+                                    .forEachIndexed { index, menu ->
+                                        DropdownMenuItem(
+                                            text = { Text(menu) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                actionType = when (index) {
+                                                    0 -> ActionType.REFRESH
+                                                    1 -> ActionType.COPY
+                                                    2 -> ActionType.OPEN
+                                                    3 -> ActionType.CLEAN
+                                                    else -> ActionType.NONE
+                                                }
                                             }
-                                        }
-                                    )
-                                }
+                                        )
+                                    }
 
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
+        ReportHeaderScroll(webScrolled)
 
         Box(
             modifier = Modifier
@@ -161,6 +168,7 @@ fun WebViewScreen(
             WebView(
                 url = url.decode,
                 isLogin = isLogin,
+                onScrollChanged = { webScrolled = it },
                 onFinishLogin = { cookie ->
                     if (cookie.isNotEmpty()) {
                         val values = cookie.split(';').map { it.trim() }

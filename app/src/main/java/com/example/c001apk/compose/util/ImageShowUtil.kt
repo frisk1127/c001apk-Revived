@@ -279,13 +279,17 @@ object ImageShowUtil {
         action: SaveImageAction,
     ) {
         when (action) {
-            SaveImageAction.SAVE_IMAGE -> ImageDownloadUtil.saveImagesInBackground(
-                context = context,
-                urls = listOf(url),
-                userAgent = userAgent,
-            )
-
-            SaveImageAction.SAVE_LIVE_PHOTO -> saveLivePhoto(context, url, mediaFactory)
+            SaveImageAction.SAVE_IMAGE -> {
+                if (mediaFactory?.supportsLivePhotoExport == true) {
+                    saveLivePhoto(context, url, mediaFactory, fallbackUserAgent = userAgent)
+                } else {
+                    ImageDownloadUtil.saveImagesInBackground(
+                        context = context,
+                        urls = listOf(url),
+                        userAgent = userAgent,
+                    )
+                }
+            }
 
             SaveImageAction.SAVE_ALL -> ImageDownloadUtil.saveImagesInBackground(
                 context = context,
@@ -304,24 +308,22 @@ object ImageShowUtil {
     }
 
     private fun saveDialogActions(mediaFactory: MojitoMediaImageFactory?): List<SaveImageAction> =
-        buildList {
-            add(SaveImageAction.SAVE_IMAGE)
-            if (mediaFactory?.supportsLivePhotoExport == true) {
-                add(SaveImageAction.SAVE_LIVE_PHOTO)
-            }
-            add(SaveImageAction.SAVE_ALL)
-            add(SaveImageAction.SHARE)
-            add(SaveImageAction.COPY_URL)
-        }
+        listOf(
+            SaveImageAction.SAVE_IMAGE,
+            SaveImageAction.SAVE_ALL,
+            SaveImageAction.SHARE,
+            SaveImageAction.COPY_URL,
+        )
 
     private fun saveLivePhoto(
         context: Context,
         url: String,
         mediaFactory: MojitoMediaImageFactory?,
+        fallbackUserAgent: String? = null,
     ) {
         val appContext = context.applicationContext
         if (mediaFactory == null) {
-            appContext.makeToast("实况图片尚未加载完成")
+            ImageDownloadUtil.saveImagesInBackground(appContext, listOf(url), fallbackUserAgent)
             return
         }
         val exportDirectory = File(appContext.cacheDir, "live-photo-export").apply { mkdirs() }
@@ -343,7 +345,8 @@ object ImageShowUtil {
                 onFailure = { error ->
                     Log.w("MotionPhotoExport", "Unable to export $url", error)
                     exportFile.delete()
-                    appContext.makeToast("保存实况图片失败")
+                    // Fall back to saving the static original image if external video cannot be packaged.
+                    ImageDownloadUtil.saveImagesInBackground(appContext, listOf(url), fallbackUserAgent)
                 },
             )
         }
@@ -463,7 +466,6 @@ object ImageShowUtil {
 
     private enum class SaveImageAction(val title: String) {
         SAVE_IMAGE("保存图片"),
-        SAVE_LIVE_PHOTO("保存实况图片"),
         SAVE_ALL("保存全部图片"),
         SHARE("图片分享"),
         COPY_URL("复制图片地址"),

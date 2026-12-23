@@ -29,6 +29,9 @@ import com.example.c001apk.compose.ui.component.design.FloatingActionButton
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
+import com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
+import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.SecondaryTabRow
 import com.example.c001apk.compose.ui.component.design.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -36,6 +39,7 @@ import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,272 +131,297 @@ fun AppScreen(
 
     val windowInsets = WindowInsets.systemBars
     var isScrollingUp by remember { mutableStateOf(false) }
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val headerScrolled = state.toolbarState.progress < 0.98f
 
-    CollapsingToolbarScaffold(
-        state = state,
-        scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
-        enabled = !isPulling,
+    Scaffold(
         modifier = Modifier.fillMaxSize(),
-        toolbar = {
-            TopAppBar(
-                windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                navigationIcon = {
-                    BackButton { onBackClick() }
-                },
-                title = if (state.toolbarState.progress == 0f) viewModel.title else "",
-                actions = {
-                    if (viewModel.appState is LoadingState.Success) {
-                        Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            if (com.example.c001apk.compose.ui.theme.isMiuix()) {
-                                val ctx = androidx.compose.ui.platform.LocalContext.current
-                                androidx.compose.foundation.layout.Row(
-                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                                ) {
-                                    top.yukonga.miuix.kmp.glass.GlassIconButton(
-                                        onClick = { onSearch(viewModel.title, "apk", viewModel.id) },
-                                        surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
-                                    ) {
-                                        top.yukonga.miuix.kmp.basic.Icon(
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
-                                            contentDescription = "搜索",
-                                        )
-                                    }
-                                    com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
-                                        inTopBar = true,
-                                        actions = buildList {
-                                            if (isLogin) {
-                                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                    if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
-                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
-                                                ) { viewModel.onGetFollowApk() })
-                                            }
-                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
-                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
-                                            ) { viewModel.blockApp() })
-                                        },
-                                    )
-                                }
-                            } else {
-                                IconButton(
-                                    onClick = {
-                                        onSearch(viewModel.title, "apk", viewModel.id)
-                                    }
-                                ) {
-                                    Icon(Icons.Default.Search, contentDescription = "搜索")
-                                }
-                                Box {
-                                    MoreMenuButton { dropdownMenuExpanded = true }
-                                    DropdownMenu(
-                                        expanded = dropdownMenuExpanded,
-                                        onDismissRequest = { dropdownMenuExpanded = false }
-                                    ) {
-                                        if (isLogin) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                Text(
-                                                    if (viewModel.isFollowed) {
-                                                        stringResource(id = R.string.menu_unfollow)
-                                                    } else {
-                                                        stringResource(id = R.string.menu_follow)
-                                                    }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            if (isLogin) {
+                AnimatedVisibility(
+                    visible = isScrollingUp,
+                    enter = slideInVertically { it * 2 },
+                    exit = slideOutVertically { it * 2 },
+                    modifier = Modifier.navigationBarsPadding(),
+                ) {
+                    FloatingActionButton(
+                        onClick = rememberHapticClick {
+                            val intent = Intent(context, ReplyActivity::class.java)
+                            intent.putExtra("type", "createFeed")
+                            intent.putExtra("targetType", "apk")
+                            intent.putExtra(
+                                "targetId",
+                                "${1000000000 + (viewModel.id.toIntOrNull() ?: 4599)}"
+                            )
+                            val animationBundle = ActivityOptionsCompat.makeCustomAnimation(
+                                context,
+                                R.anim.anim_bottom_sheet_slide_up,
+                                R.anim.anim_bottom_sheet_slide_down
+                            ).toBundle()
+                            ContextCompat.startActivity(context, intent, animationBundle)
+                        }
+                    ) {
+                        Icon(
+                            painter = rememberDrawablePainter(
+                                ResourcesCompat.getDrawable(
+                                    context.resources,
+                                    R.drawable.outline_note_alt_24,
+                                    context.theme
+                                )
+                            ),
+                            contentDescription = null
+                        )
+                    }
+                }
+            }
+        },
+    ) { _ ->
+        ReportHeaderScroll(headerScrolled)
+        CollapsingToolbarScaffold(
+            state = state,
+            scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
+            enabled = !isPulling,
+            modifier = Modifier.fillMaxSize(),
+            toolbar = {
+                CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
+                    TopAppBar(
+                        windowInsets = WindowInsets.systemBars
+                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        navigationIcon = {
+                            BackButton { onBackClick() }
+                        },
+                        title = if (state.toolbarState.progress == 0f) viewModel.title else "",
+                        actions = {
+                            if (viewModel.appState is LoadingState.Success) {
+                                Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                    if (miuix) {
+                                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                                        androidx.compose.foundation.layout.Row(
+                                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                                onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
+                                                surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                                            ) {
+                                                top.yukonga.miuix.kmp.basic.Icon(
+                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
+                                                    contentDescription = "搜索",
                                                 )
-                                            },
-                                                onClick = {
-                                                    dropdownMenuExpanded = false
-                                                    viewModel.onGetFollowApk()
-                                                }
+                                            }
+                                            com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                                inTopBar = true,
+                                                actions = buildList {
+                                                    if (isLogin) {
+                                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                            if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
+                                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                                        ) { viewModel.onGetFollowApk() })
+                                                    }
+                                                    add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                        if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
+                                                        com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                                    ) { viewModel.blockApp() })
+                                                },
                                             )
                                         }
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (viewModel.isBlocked) {
-                                                        stringResource(id = R.string.menu_unblock)
-                                                    } else {
-                                                        "拉黑"
+                                    } else {
+                                        IconButton(
+                                            onClick = {
+                                                onSearch(viewModel.title, "apk", viewModel.id)
+                                            }
+                                        ) {
+                                            Icon(Icons.Default.Search, contentDescription = "搜索")
+                                        }
+                                        Box {
+                                            MoreMenuButton { dropdownMenuExpanded = true }
+                                            DropdownMenu(
+                                                expanded = dropdownMenuExpanded,
+                                                onDismissRequest = { dropdownMenuExpanded = false }
+                                            ) {
+                                                if (isLogin) {
+                                                    DropdownMenuItem(
+                                                        text = {
+                                                            Text(
+                                                                if (viewModel.isFollowed) {
+                                                                    stringResource(id = R.string.menu_unfollow)
+                                                                } else {
+                                                                    stringResource(id = R.string.menu_follow)
+                                                                }
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            dropdownMenuExpanded = false
+                                                            viewModel.onGetFollowApk()
+                                                        }
+                                                    )
+                                                }
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            if (viewModel.isBlocked) {
+                                                                stringResource(id = R.string.menu_unblock)
+                                                            } else {
+                                                                "拉黑"
+                                                            }
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        dropdownMenuExpanded = false
+                                                        viewModel.blockApp()
                                                     }
                                                 )
-                                            },
-                                            onClick = {
-                                                dropdownMenuExpanded = false
-                                                viewModel.blockApp()
                                             }
-                                        )
+                                        }
                                     }
                                 }
                             }
-
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
-            if (viewModel.appState !is LoadingState.Error) {
-                AppInfoCard(
-                    modifier = Modifier
-                        .padding(top = 58.dp)
-                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Top))
-                        .parallax(0.5f)
-                        .graphicsLayer {
-                            alpha = state.toolbarState.progress
                         },
-                    data = (viewModel.appState as? LoadingState.Success)?.response,
-                    onDownloadApk = viewModel::onGetDownloadLink
-                )
-            }
-        }
-    ) {
-
-        Column(modifier = Modifier.fillMaxSize()) {
-            when (viewModel.appState) {
-                LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LoadingCard(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 10.dp),
-                            state = viewModel.appState,
-                            onClick = if (viewModel.appState is LoadingState.Loading) null
-                            else viewModel::refresh
-                        )
-                    }
-                }
-
-                is LoadingState.Success -> {
-
-                    if (viewModel.commentStatus == 1) {
-
-                        val onTabSelected: (Int) -> Unit = { index ->
-                            if (pagerState.currentPage == index) {
-                                refreshState = true
-                            }
-                            scope.launch { pagerState.animateScrollToPage(index) }
-                        }
-                        SecondaryTabRow(
-                            labels = tabList,
-                            onTabSelected = onTabSelected,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start)),
-                            selectedTabIndex = pagerState.currentPage,
-                            indicator = {
-                                TabRowDefaults.SecondaryIndicator(
-                                    Modifier
-                                        .tabIndicatorOffset(
-                                            pagerState.currentPage,
-                                            matchContentSize = true
-                                        )
-                                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                )
-                            },
-                            divider = {}
-                        ) {
-                            tabList.forEachIndexed { index, tab ->
-                                Tab(
-                                    selected = pagerState.currentPage == index,
-                                    onClick = rememberHapticClick { onTabSelected(index) },
-                                    text = { Text(text = tab) }
-                                )
-                            }
-                        }
-
-                        HorizontalDivider()
-
-                        HorizontalPager(
-                            state = pagerState
-                        ) { index ->
-                            AppContentScreen(
-                                refreshState = refreshState,
-                                resetRefreshState = {
-                                    refreshState = false
-                                },
-                                id = viewModel.id,
-                                appCommentSort = when (index) {
-                                    0 -> EMPTY_STRING
-                                    1 -> "&sort=dateline_desc"
-                                    2 -> "&sort=popular"
-                                    else -> EMPTY_STRING
-
-                                },
-                                appCommentTitle = when (index) {
-                                    0 -> "最近回复"
-                                    1 -> "最新发布"
-                                    2 -> "热度排序"
-                                    else -> "最近回复"
-                                },
-                                onViewUser = onViewUser,
-                                onViewFeed = onViewFeed,
-                                onOpenLink = onOpenLink,
-                                onCopyText = onCopyText,
-                                onReport = onReport,
-                                beforeRefreshScrollConnection = expandBeforeRefresh,
-                                onPullProgress = { progress ->
-                                    if (pagerState.currentPage == index) isPulling = progress > 0f
-                                },
-                                isScrollingUp = {
-                                    isScrollingUp = it
-                                }
-                            )
-                        }
-
-                    } else {
-                        HorizontalDivider()
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Text(
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .align(Alignment.Center),
-                                text = viewModel.commentStatusText,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (isLogin) {
-            AnimatedVisibility(
-                visible = isScrollingUp,
-                enter = slideInVertically { it * 2 },
-                exit = slideOutVertically { it * 2 },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(20.dp)
-            ) {
-                FloatingActionButton(
-                    onClick = rememberHapticClick {
-                        val intent = Intent(context, ReplyActivity::class.java)
-                        intent.putExtra("type", "createFeed")
-                        intent.putExtra("targetType", "apk")
-                        intent.putExtra(
-                            "targetId",
-                            "${1000000000 + (viewModel.id.toIntOrNull() ?: 4599)}"
-                        )
-                        val animationBundle = ActivityOptionsCompat.makeCustomAnimation(
-                            context,
-                            R.anim.anim_bottom_sheet_slide_up,
-                            R.anim.anim_bottom_sheet_slide_down
-                        ).toBundle()
-                        ContextCompat.startActivity(context, intent, animationBundle)
-                    }
-                ) {
-                    Icon(
-                        painter = rememberDrawablePainter(
-                            ResourcesCompat.getDrawable(
-                                context.resources,
-                                R.drawable.outline_note_alt_24,
-                                context.theme
-                            )
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface else Color.Transparent,
                         ),
-                        contentDescription = null
+                    )
+                }
+                if (viewModel.appState !is LoadingState.Error) {
+                    AppInfoCard(
+                        modifier = Modifier
+                            .padding(top = 58.dp)
+                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Top))
+                            .parallax(0.5f)
+                            .graphicsLayer {
+                                alpha = state.toolbarState.progress
+                            },
+                        data = (viewModel.appState as? LoadingState.Success)?.response,
+                        onDownloadApk = viewModel::onGetDownloadLink
                     )
                 }
             }
-        }
+        ) {
 
+            Column(modifier = Modifier.fillMaxSize()) {
+                when (viewModel.appState) {
+                    LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            LoadingCard(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(horizontal = 10.dp),
+                                state = viewModel.appState,
+                                onClick = if (viewModel.appState is LoadingState.Loading) null
+                                else viewModel::refresh
+                            )
+                        }
+                    }
+
+                    is LoadingState.Success -> {
+
+                        if (viewModel.commentStatus == 1) {
+
+                            val onTabSelected: (Int) -> Unit = { index ->
+                                if (pagerState.currentPage == index) {
+                                    refreshState = true
+                                }
+                                scope.launch { pagerState.animateScrollToPage(index) }
+                            }
+                            if (miuix) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    top.yukonga.miuix.kmp.glass.GlassTabRow(
+                                        tabs = tabList,
+                                        selectedIndex = pagerState.currentPage.coerceIn(tabList.indices),
+                                        onSelect = { onTabSelected(it) },
+                                        backdrop = com.example.c001apk.compose.ui.component.design.activeGlassBackdrop(),
+                                        surfaceAlpha = if (headerScrolled) 1f else 0f,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            } else {
+                                SecondaryTabRow(
+                                    labels = tabList,
+                                    onTabSelected = onTabSelected,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start)),
+                                    selectedTabIndex = pagerState.currentPage,
+                                    indicator = {
+                                        TabRowDefaults.SecondaryIndicator(
+                                            Modifier
+                                                .tabIndicatorOffset(
+                                                    pagerState.currentPage,
+                                                    matchContentSize = true
+                                                )
+                                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                        )
+                                    },
+                                    divider = {}
+                                ) {
+                                    tabList.forEachIndexed { index, tab ->
+                                        Tab(
+                                            selected = pagerState.currentPage == index,
+                                            onClick = rememberHapticClick { onTabSelected(index) },
+                                            text = { Text(text = tab) }
+                                        )
+                                    }
+                                }
+                                HorizontalDivider()
+                            }
+
+                            HorizontalPager(
+                                state = pagerState
+                            ) { index ->
+                                AppContentScreen(
+                                    refreshState = refreshState,
+                                    resetRefreshState = {
+                                        refreshState = false
+                                    },
+                                    id = viewModel.id,
+                                    appCommentSort = when (index) {
+                                        0 -> EMPTY_STRING
+                                        1 -> "&sort=dateline_desc"
+                                        2 -> "&sort=popular"
+                                        else -> EMPTY_STRING
+
+                                    },
+                                    appCommentTitle = when (index) {
+                                        0 -> "最近回复"
+                                        1 -> "最新发布"
+                                        2 -> "热度排序"
+                                        else -> "最近回复"
+                                    },
+                                    onViewUser = onViewUser,
+                                    onViewFeed = onViewFeed,
+                                    onOpenLink = onOpenLink,
+                                    onCopyText = onCopyText,
+                                    onReport = onReport,
+                                    beforeRefreshScrollConnection = expandBeforeRefresh,
+                                    onPullProgress = { progress ->
+                                        if (pagerState.currentPage == index) isPulling = progress > 0f
+                                    },
+                                    isScrollingUp = {
+                                        isScrollingUp = it
+                                    }
+                                )
+                            }
+
+                        } else {
+                            if (!miuix) HorizontalDivider()
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .align(Alignment.Center),
+                                    text = viewModel.commentStatusText,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     when {

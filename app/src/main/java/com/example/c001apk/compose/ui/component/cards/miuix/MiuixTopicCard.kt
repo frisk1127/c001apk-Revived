@@ -16,8 +16,8 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 internal fun MiuixTopicCard(modifier: Modifier, data: HomeFeedResponse.Data, onOpenLink: (String, String?) -> Unit) {
-    Card(modifier.fillMaxWidth().padding(horizontal = 16.dp).contentPress(),
-        insideMargin = PaddingValues(16.dp), pressFeedbackType = PressFeedbackType.None,
+    Card(modifier.fillMaxWidth().padding(horizontal = 10.dp).contentPress(),
+        insideMargin = PaddingValues(14.dp), pressFeedbackType = PressFeedbackType.None,
         onClick = { onOpenLink(data.url.orEmpty(), data.title) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CoilLoader(url = data.logo, modifier = Modifier.size(44.dp).squircleClip(12.dp))

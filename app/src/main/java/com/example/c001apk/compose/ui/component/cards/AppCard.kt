@@ -20,6 +20,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.design.contentPress
 import com.example.c001apk.compose.ui.theme.cardBg
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -56,18 +57,26 @@ fun AppCard(
         return
     }
 
+    val miuix = isMiuix()
     ConstraintLayout(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 10.dp)
             .then(
-                if (isMiuix()) Modifier.squircleClip(CardDefaults.CornerRadius)
+                if (miuix) Modifier.contentPress().squircleClip(CardDefaults.CornerRadius)
                 else Modifier.clip(MaterialTheme.shapes.medium)
             )
             .background(
-                if (isHomeFeed) MaterialTheme.colorScheme.surface
-                else if (data.isTop == 1) MaterialTheme.colorScheme.primaryContainer
-                else cardBg()
+                if (miuix) {
+                    if (data.isTop == 1) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
+                    else cardBg()
+                } else if (isHomeFeed) {
+                    MaterialTheme.colorScheme.surface
+                } else if (data.isTop == 1) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    cardBg()
+                }
             )
             .combinedClickable(
                 onClick = {

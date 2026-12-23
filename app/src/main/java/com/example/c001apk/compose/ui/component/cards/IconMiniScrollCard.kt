@@ -24,6 +24,7 @@ import androidx.constraintlayout.compose.Dimension
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.theme.cardBg
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/6
@@ -77,10 +78,19 @@ fun IconMiniScrollCardItem(
     onOpenLink: (String, String?) -> Unit,
     isGridCard: Boolean = false,
 ) {
-
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     ConstraintLayout(
         modifier = modifier
-            .clip(if (isGridCard) RectangleShape else RoundedCornerShape(8.dp))
+            .then(
+                if (miuix) {
+                    if (isGridCard) Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    else Modifier
+                } else Modifier
+            )
+            .then(
+                if (miuix) Modifier.squircleClip(10.dp)
+                else Modifier.clip(if (isGridCard) RectangleShape else RoundedCornerShape(8.dp))
+            )
             .background(
                 if (isFeedContent) cardBg()
                 else MaterialTheme.colorScheme.surface
@@ -88,15 +98,15 @@ fun IconMiniScrollCardItem(
             .clickable {
                 onOpenLink(linkUrl, titleText)
             }
-            .padding(start = if (isGridCard) 10.dp else 5.dp, end = 5.dp)
-            .padding(vertical = 5.dp)
+            .padding(start = if (isGridCard) 8.dp else 5.dp, end = if (isGridCard && miuix) 8.dp else 5.dp)
+            .padding(vertical = if (isGridCard && miuix) 7.dp else 5.dp)
     ) {
         val (logo, title) = createRefs()
 
         CoilLoader(
             url = logoUrl,
             modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .then(if (miuix) Modifier.squircleClip(5.dp) else Modifier.clip(RoundedCornerShape(4.dp)))
                 .aspectRatio(1f)
                 .constrainAs(logo) {
                     start.linkTo(parent.start)
@@ -111,7 +121,7 @@ fun IconMiniScrollCardItem(
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 5.dp)
+                .padding(start = if (miuix) 7.dp else 5.dp)
                 .constrainAs(title) {
                     start.linkTo(logo.end)
                     top.linkTo(parent.top)

@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.c001apk.compose.ui.component.design.contentCard
+import com.example.c001apk.compose.ui.component.design.contentPress
+import com.example.c001apk.compose.ui.component.rememberHapticClick
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,19 +84,29 @@ fun IconLinkGridCardItem(
     title: String,
     onOpenLink: (String, String?) -> Unit
 ) {
-
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     Column(
         modifier = modifier
-            .clickable {
-                onOpenLink(url, title)
-            },
+            .then(
+                if (miuix) Modifier
+                    .padding(horizontal = 2.dp, vertical = 4.dp)
+                    .contentPress(pressedScale = 0.94f)
+                    .squircleClip(12.dp)
+                else Modifier
+            )
+            .clickable(
+                onClick = rememberHapticClick {
+                    onOpenLink(url, title)
+                }
+            )
+            .padding(vertical = if (miuix) 6.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
         CoilLoader(
             url = pic,
             modifier = Modifier
-                .padding(top = 4.dp)
+                .padding(top = if (miuix) 0.dp else 4.dp)
                 .size(30.dp)
         )
 
@@ -101,8 +114,8 @@ fun IconLinkGridCardItem(
             text = title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(bottom = 2.dp)
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = if (miuix) 4.dp else 0.dp, bottom = if (miuix) 0.dp else 2.dp)
         )
     }
 

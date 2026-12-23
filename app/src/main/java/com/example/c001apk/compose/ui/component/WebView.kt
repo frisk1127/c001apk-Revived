@@ -54,6 +54,7 @@ fun WebView(
     onUpdateTitle: (String) -> Unit,
     onShowSnackbar: (String) -> Unit,
     onHistoryChanged: (Boolean) -> Unit = {},
+    onScrollChanged: (Boolean) -> Unit = {},
 ) {
 
     val prefs = LocalUserPreferences.current
@@ -67,6 +68,9 @@ fun WebView(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
+                setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                    onScrollChanged(scrollY > 0)
+                }
 
                 settings.apply {
                     javaScriptEnabled = true
