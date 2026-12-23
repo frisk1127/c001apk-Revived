@@ -136,7 +136,7 @@ fun TopAppBar(
     if (isMiuix()) {
         SideEffect { scrollBehavior?.state?.let { it.heightOffsetLimit = 0f; it.heightOffset = 0f } }
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
-        val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
+        val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
         GlassTopAppBar(
             title = title,
             isContentScrolled = scrolled,
@@ -167,7 +167,7 @@ fun MiuixTabTopAppBar(
 ) {
     val haptic = rememberHapticClick {}
     val backdrop = activeGlassBackdrop()
-    val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
+    val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
     val surfaceColor = MiuixTheme.colorScheme.surface
     GlassTopAppBar(
         title = title,
@@ -186,11 +186,10 @@ fun MiuixTabTopAppBar(
                 val tabModifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                 val tabSurfaceAlpha = if (scrolled) 1f else 0f
                 if (scrollableTabs) {
-                    GlassScrollableTabRow(
+                    AutoTrackingScrollableTabs(
                         tabs = tabs,
                         selectedIndex = safeIndex,
                         onSelect = { haptic(); onTabSelected(it) },
-                        backdrop = backdrop,
                         surfaceAlpha = tabSurfaceAlpha,
                         modifier = tabModifier,
                     )

@@ -62,7 +62,7 @@ internal class HeaderScrollState {
     var hasReporter by mutableStateOf(false)
     var isScrolled by mutableStateOf(false)
     val effectiveScrolled: Boolean
-        get() = if (hasReporter) isScrolled else true
+        get() = isScrolled
 }
 
 internal val LocalHeaderScrollState = compositionLocalOf<HeaderScrollState?> { null }
@@ -85,7 +85,7 @@ internal fun ReportHeaderScroll(scrolled: Boolean) {
 internal fun rememberTopBarButtonSurfaceAlpha(): Float {
     val scrolled = LocalCustomTopBarScrolled.current
         ?: LocalHeaderScrollState.current?.effectiveScrolled
-        ?: true
+        ?: false
     val alpha by animateFloatAsState(
         targetValue = if (scrolled) 1f else 0f,
         animationSpec = tween(180),

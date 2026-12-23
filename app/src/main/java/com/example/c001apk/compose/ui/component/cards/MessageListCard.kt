@@ -58,7 +58,7 @@ fun MessageListCard(
 
     if (com.example.c001apk.compose.ui.theme.isMiuix()) {
         top.yukonga.miuix.kmp.preference.ArrowPreference(title = title, enabled = CookieUtil.isLogin,
-            modifier = modifier.contentPress(enabled = CookieUtil.isLogin), onClick = onViewNotice,
+            modifier = modifier, onClick = onViewNotice,
             startAction = {
                 com.example.c001apk.compose.ui.component.design.Icon(imageVector, null, Modifier.padding(end = 12.dp),
                     tint = if (CookieUtil.isLogin) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary

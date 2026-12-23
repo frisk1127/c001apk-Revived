@@ -238,12 +238,13 @@ fun TopicScreen(
                                             if (viewModel.entityType == "topic") "tag" else "product_phone",
                                             if (viewModel.entityType == "topic") viewModel.title else viewModel.id.orEmpty()
                                         )
-                                    }
+                                    },
+                                    surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
                                 ) {
                                     top.yukonga.miuix.kmp.basic.Icon(
                                         MiuixSymbols.Search,
                                         contentDescription = "搜索",
-                                        modifier = Modifier.size(22.dp),
+                                        modifier = Modifier.size(24.dp),
                                         tint = MiuixTheme.colorScheme.onSurface,
                                     )
                                 }

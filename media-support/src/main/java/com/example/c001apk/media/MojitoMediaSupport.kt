@@ -194,6 +194,11 @@ class MojitoMediaImageFactory(
         }
         if ((mediaInfo.hasMotionPhoto || mediaInfo.hasUltraHdr) && fileKey != lastBoundFileKey) {
             lastBoundFileKey = fileKey
+            if (mediaInfo.hasUltraHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                var ctx = view.context
+                while (ctx is android.content.ContextWrapper && ctx !is Activity) ctx = ctx.baseContext
+                (ctx as? Activity)?.window?.colorMode = ActivityInfo.COLOR_MODE_HDR
+            }
             contentLoader?.bind(file, mediaInfo)
         }
     }
@@ -211,10 +216,6 @@ class HdrMojitoActivityCoverLoader(
     private var coverView: View? = null
 
     override fun attach(context: IMojitoActivity) {
-        val activity = context.getContext() as? Activity
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            activity?.window?.colorMode = ActivityInfo.COLOR_MODE_HDR
-        }
         coverView = View(context.getContext()).apply {
             isClickable = false
             setBackgroundColor(Color.TRANSPARENT)

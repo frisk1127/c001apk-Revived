@@ -72,10 +72,14 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
         linkHit = false
         val res = super.onTouchEvent(event)
         return if (dragHandoffToParent) {
-            // DOWN / MOVE 一律不消费：Compose 的 interop 一旦见本控件返回过 true，
-            // 就会把之后每个事件都标记成已消费，外层列表 / 弹层再也拿不到手势。
-            // UP 例外 —— 命中链接时照旧消费，保留「点链接不冒泡到所在容器」的原设计。
-            event.actionMasked == MotionEvent.ACTION_UP && linkHit
+            // 仅在 DOWN 命中链接时消费以接收后续 UP 触发点击；若拖动超过阈值则放弃消费，
+            // 其余非链接触摸一律返回 false 交给外层列表 / 弹层处理滚动。
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> linkHit
+                MotionEvent.ACTION_MOVE -> !dragHandedOff && linkHit
+                MotionEvent.ACTION_UP -> !dragHandedOff && linkHit
+                else -> false
+            }
         } else {
             if (dontConsumeNonUrlClicks) linkHit else res
         }

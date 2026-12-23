@@ -99,6 +99,20 @@ fun MiuixCascadingMenuButton(
     val haptic = rememberHapticClick {}
     val iconTint = MiuixTheme.colorScheme.onSurface
 
+    LaunchedEffect(expanded, entry) {
+        if (!expanded) {
+            showSecondary = false
+            stacked = false
+            activeChild = null
+            rowBoundsMap.clear()
+        } else if (activeChild != null && entry.items.none { it == activeChild }) {
+            showSecondary = false
+            stacked = false
+            activeChild = null
+            rowBoundsMap.clear()
+        }
+    }
+
     GlobalPopupBlur(expanded)
     if (inTopBar) {
         GlassIconButton(
@@ -134,6 +148,8 @@ fun MiuixCascadingMenuButton(
             show = expanded,
             onDismissRequest = {
                 showSecondary = false
+                stacked = false
+                activeChild = null
                 expanded = false
             },
             anchor = anchor,
@@ -189,6 +205,8 @@ fun MiuixCascadingMenuButton(
                     onClick = {
                         haptic()
                         showSecondary = false
+                        stacked = false
+                        activeChild = null
                         expanded = false
                         subItem.onClick?.invoke()
                     },

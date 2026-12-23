@@ -169,7 +169,8 @@ fun FeedScreen(
 
     val scope = rememberCoroutineScope()
     val bottomSheetState = rememberModalBottomSheetState(true)
-    var openBottomSheet by remember { mutableStateOf(false) }
+    var openBottomSheet by rememberSaveable(id) { mutableStateOf(false) }
+    val replyListState = rememberLazyListState()
     var viewReply by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var refreshingSort by rememberSaveable(id) { mutableStateOf(false) }
@@ -204,6 +205,7 @@ fun FeedScreen(
         viewModel.frid = frid
         viewModel.resetReplyState()
         viewModel.fetchTotalReply()
+        scope.launch { replyListState.scrollToItem(0) }
     }
 
     fun setReplyType(index: Int) {
@@ -742,6 +744,7 @@ fun FeedScreen(
             // 该界面没有横向手势语义，正文把拖拽交还给父级，斜向滑动同样能滚动
             CompositionLocalProvider(LocalDragHandoffToParent provides true) {
                 LazyColumn(
+                    state = replyListState,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     ItemCard(
@@ -749,7 +752,6 @@ fun FeedScreen(
                         loadMore = viewModel::loadMoreReply,
                         isEnd = viewModel.isEndReply,
                         onViewUser = { uid ->
-                            resetBottomSheet()
                             onViewUser(uid)
                         },
                         onViewFeed = { id, isViewReply ->
@@ -757,7 +759,6 @@ fun FeedScreen(
                             onViewFeed(id, isViewReply)
                         },
                         onOpenLink = { url, title ->
-                            resetBottomSheet()
                             onOpenLink(url, title)
                         },
                         onCopyText = {

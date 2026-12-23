@@ -50,8 +50,9 @@ internal fun MiuixSettingsContent(
         Modifier.padding(horizontal = 26.dp), fontSize = 13.sp, maxLines = 1,
         overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
 
+    top.yukonga.miuix.kmp.basic.SmallTitle("界面风格")
+    UiStyleSelector(prefs.uiStyle, viewModel::setUiStyle)
     PreferenceGroup("主题") {
-        UiStyleSelector(prefs.uiStyle, viewModel::setUiStyle)
         PreferenceLink("主题设置", "配色、深浅模式与界面缩放", onClick = onThemeSettings)
         PreferenceLink(stringResource(R.string.app_icon), stringResource(viewModel.launcherIcon.labelRes),
             onClick = onIcon, trailing = { LauncherIconImage(Modifier.size(32.dp), viewModel.launcherIcon) })

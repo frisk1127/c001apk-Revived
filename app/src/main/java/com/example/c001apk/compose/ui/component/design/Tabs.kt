@@ -1,17 +1,39 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,11 +102,11 @@ fun FilledTabs(
     val backdrop = activeGlassBackdrop()
     val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
     if (scrollable) {
-        GlassScrollableTabRow(
+        AutoTrackingScrollableTabs(
             tabs = tabs,
             selectedIndex = safeIndex,
             onSelect = onTabSelected,
-            backdrop = backdrop,
+            surfaceAlpha = 1f,
             modifier = modifier.fillMaxWidth(),
         )
     } else {
@@ -95,6 +117,89 @@ fun FilledTabs(
             backdrop = backdrop,
             modifier = modifier.fillMaxWidth(),
         )
+    }
+}
+
+@Composable
+internal fun AutoTrackingScrollableTabs(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    surfaceAlpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    val safeIndex = selectedIndex.coerceIn(tabs.indices)
+    val listState = rememberLazyListState()
+    LaunchedEffect(safeIndex, tabs.size) {
+        if (tabs.isEmpty()) return@LaunchedEffect
+        val info = listState.layoutInfo
+        val visible = info.visibleItemsInfo.firstOrNull { it.index == safeIndex }
+        val viewportWidth = info.viewportEndOffset - info.viewportStartOffset
+        if (visible != null && viewportWidth > 0) {
+            val itemCenter = visible.offset + visible.size / 2
+            val delta = (itemCenter - viewportWidth / 2).toFloat()
+            if (abs(delta) > 8f) {
+                listState.animateScrollBy(delta)
+            }
+        } else {
+            listState.animateScrollToItem(safeIndex)
+        }
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        itemsIndexed(tabs) { index, label ->
+            val selected = index == safeIndex
+            val containerColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (surfaceAlpha > 0.5f) 0.78f else 0.55f)
+                },
+                animationSpec = tween(180),
+                label = "tab-pill-bg",
+            )
+            val contentColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MiuixTheme.colorScheme.onPrimary
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
+                animationSpec = tween(180),
+                label = "tab-pill-fg",
+            )
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .contentPress(enabled = true)
+                    .clip(CircleShape)
+                    .background(containerColor)
+                    .then(
+                        if (!selected) {
+                            Modifier.border(
+                                width = 0.75.dp,
+                                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                shape = CircleShape,
+                            )
+                        } else Modifier
+                    )
+                    .clickable(role = Role.Tab) { onSelect(index) }
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                top.yukonga.miuix.kmp.basic.Text(
+                    text = label,
+                    color = contentColor,
+                    fontSize = 14.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

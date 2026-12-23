@@ -112,7 +112,10 @@ fun MessageScreen(
                     backdrop = activeGlassBackdrop(),
                     bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
                     actions = {
-                        GlassIconButton(onClick = rememberHapticClick { showAccounts = true }) {
+                        GlassIconButton(
+                            onClick = rememberHapticClick { showAccounts = true },
+                            surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                        ) {
                             Icon(
                                 MiuixSymbols.Contacts,
                                 contentDescription = "账号管理",
