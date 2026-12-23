@@ -36,10 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.RowScope
+import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -51,6 +55,9 @@ fun FavoriteSearchHeader(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     hint: String,
+    miuixTitle: String? = null,
+    miuixOnBack: (() -> Unit)? = null,
+    miuixActions: @Composable RowScope.() -> Unit = {},
     titleBar: @Composable () -> Unit,
 ) {
     if (!enabled) {
@@ -69,12 +76,12 @@ fun FavoriteSearchHeader(
             onExpandedChange(it)
             if (!it) keyboard?.hide()
         }
-        Column(Modifier.fillMaxWidth()) {
-            titleBar()
+        val searchContent: @Composable () -> Unit = {
             SearchBar(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 10.dp),
                 expanded = expanded,
                 onExpandedChange = setExpanded,
                 inputField = {
@@ -103,6 +110,26 @@ fun FavoriteSearchHeader(
                     }
                 },
             ) {}
+        }
+        if (miuixTitle != null && miuixOnBack != null) {
+            val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
+            val surfaceColor = MiuixTheme.colorScheme.surface
+            GlassTopAppBar(
+                title = miuixTitle,
+                isContentScrolled = scrolled,
+                expandable = false,
+                progressiveBlur = true,
+                backdrop = activeGlassBackdrop(),
+                bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
+                navigationIcon = { BackButton(onBackClick = miuixOnBack) },
+                actions = miuixActions,
+                bottomContent = searchContent,
+            )
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                titleBar()
+                searchContent()
+            }
         }
     } else {
         val focusRequester = remember { FocusRequester() }

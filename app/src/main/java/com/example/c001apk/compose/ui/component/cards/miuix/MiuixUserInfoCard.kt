@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -33,27 +34,61 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun MiuixUserInfoCard(data: HomeFeedResponse.Data, onFollow: (String, Int) -> Unit,
-    onPMUser: (String, String) -> Unit, onViewFFFList: (String, String) -> Unit,
-    headerTopInset: Dp = 0.dp) {
+fun MiuixUserInfoCard(
+    data: HomeFeedResponse.Data,
+    onFollow: (String, Int) -> Unit,
+    onPMUser: (String, String) -> Unit,
+    onViewFFFList: (String, String) -> Unit,
+    headerTopInset: Dp = 0.dp,
+    externalCoverBackdrop: Boolean = false,
+    onCoverHeightMeasured: ((Int) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val preferences = LocalUserPreferences.current
     val ownProfile = preferences.isLogin && data.uid == preferences.uid
     val coverButtonColors = ButtonDefaults.textButtonColors(
         color = Color.Black.copy(alpha = .24f), textColor = Color.White)
     Column(Modifier.fillMaxWidth().testTag("miuix-user-profile")) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 180.dp + headerTopInset)
-            .background(MiuixTheme.colorScheme.surfaceContainer)) {
-            CoilLoader(url = data.cover, modifier = Modifier.matchParentSize()
-                .testTag("miuix-user-cover").semantics { contentDescription = "查看主页背景图" }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-                    enabled = !data.cover.isNullOrBlank()) {
-                    ImageShowUtil.startBigImgViewSimple(context, listOf(data.cover.orEmpty()),
-                        userAgent = preferences.userAgent)
-                })
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                listOf(Color.Black.copy(alpha = .12f), Color.Black.copy(alpha = .64f))
-            )))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 180.dp + headerTopInset)
+                .onSizeChanged { onCoverHeightMeasured?.invoke(it.height) }
+                .then(
+                    if (externalCoverBackdrop) Modifier
+                    else Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
+                )
+        ) {
+            if (!externalCoverBackdrop) {
+                CoilLoader(url = data.cover, modifier = Modifier.matchParentSize()
+                    .testTag("miuix-user-cover").semantics { contentDescription = "查看主页背景图" }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        enabled = !data.cover.isNullOrBlank()) {
+                        ImageShowUtil.startBigImgViewSimple(context, listOf(data.cover.orEmpty()),
+                            userAgent = preferences.userAgent)
+                    })
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = .12f), Color.Black.copy(alpha = .64f))
+                )))
+            } else {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .testTag("miuix-user-cover")
+                        .semantics { contentDescription = "查看主页背景图" }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = !data.cover.isNullOrBlank(),
+                        ) {
+                            ImageShowUtil.startBigImgViewSimple(
+                                context,
+                                listOf(data.cover.orEmpty()),
+                                userAgent = preferences.userAgent,
+                            )
+                        }
+                )
+            }
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp,
                 top = 20.dp + headerTopInset, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

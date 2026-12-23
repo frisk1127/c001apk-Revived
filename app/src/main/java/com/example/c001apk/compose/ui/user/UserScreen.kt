@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.user
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -16,6 +18,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import com.example.c001apk.compose.ui.component.CoilLoader
+import com.example.c001apk.compose.ui.component.design.LocalRefreshContentOffset
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import com.example.c001apk.compose.ui.component.design.AlertDialog
@@ -98,12 +109,16 @@ fun UserScreen(
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     val lazyListState = rememberLazyListState()
     val firstVisibleItemIndex by remember { derivedStateOf { lazyListState.firstVisibleItemIndex } }
+    val firstVisibleScrollOffset by remember { derivedStateOf { lazyListState.firstVisibleItemScrollOffset } }
     val userData = (viewModel.userState as? LoadingState.Success)?.response
-    val extendCover = blur && !userData?.cover.isNullOrBlank()
+    val extendCover = miuix && !userData?.cover.isNullOrBlank()
     val topBarSurfaceAlpha by animateFloatAsState(
         targetValue = if (extendCover && firstVisibleItemIndex == 0) .65f else .82f,
         animationSpec = tween(180), label = "profile-cover-scrim",
     )
+    val density = LocalDensity.current
+    var coverHeightPx by remember { mutableStateOf(0) }
+    var pullOffsetDp by remember { mutableStateOf(0.dp) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -225,100 +240,148 @@ fun UserScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (miuix && !blur) MiuixTheme.colorScheme.surface else Color.Transparent),
+                    containerColor = if (miuix && !extendCover) MiuixTheme.colorScheme.surface else Color.Transparent),
                 scrollBehavior = scrollBehavior
             )
         }
     ) { paddingValues ->
+        ReportHeaderScroll(firstVisibleItemIndex > 0 || (!extendCover && lazyListState.canScrollBackward))
 
-        RefreshContainer(
-            modifier = Modifier.padding(
-                start = paddingValues.calculateLeftPadding(layoutDirection),
-                end = paddingValues.calculateRightPadding(layoutDirection),
-                top = if (miuix && !blur) paddingValues.calculateTopPadding() else 0.dp,
-            ),
-            indicatorTopInset = if (miuix) {
-                12.dp + if (blur) paddingValues.calculateTopPadding() else 0.dp
-            } else 0.dp,
-            isRefreshing = viewModel.isRefreshing,
-            onRefresh = {
-                viewModel.isPull = true
-                viewModel.refresh()
-            },
+        Box(Modifier.fillMaxSize()) {
+            if (extendCover && firstVisibleItemIndex == 0) {
+                val baseHeightDp = if (coverHeightPx > 0) with(density) { coverHeightPx.toDp() }
+                else 180.dp + paddingValues.calculateTopPadding()
+                val stretchedHeight = (baseHeightDp + pullOffsetDp).coerceAtLeast(0.dp)
+                val scrollShiftPx = if (pullOffsetDp > 0.dp) 0f else firstVisibleScrollOffset.toFloat()
+                val stretchScale = 1f + (pullOffsetDp / baseHeightDp.coerceAtLeast(1.dp)).coerceIn(0f, 0.35f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(stretchedHeight)
+                        .graphicsLayer {
+                            translationY = -scrollShiftPx
+                        }
+                        .clipToBounds()
+                ) {
+                    CoilLoader(
+                        url = userData?.cover,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = stretchScale
+                                scaleY = stretchScale
+                                transformOrigin = TransformOrigin(0.5f, 0f)
+                            },
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.22f),
+                                        Color.Black.copy(alpha = 0.64f),
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
 
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    top = if (blur && !extendCover) paddingValues.calculateTopPadding() else 0.dp,
-                    bottom = 10.dp + paddingValues.calculateBottomPadding(),
+            RefreshContainer(
+                modifier = Modifier.padding(
+                    start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
+                    top = if (miuix && !extendCover && !blur) paddingValues.calculateTopPadding() else 0.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                state = lazyListState
+                indicatorTopInset = if (miuix) {
+                    12.dp + if (extendCover || blur) paddingValues.calculateTopPadding() else 0.dp
+                } else 0.dp,
+                isRefreshing = viewModel.isRefreshing,
+                onRefresh = {
+                    viewModel.isPull = true
+                    viewModel.refresh()
+                },
             ) {
+                val currentPullOffset = LocalRefreshContentOffset.current
+                LaunchedEffect(currentPullOffset) {
+                    pullOffsetDp = currentPullOffset
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        top = if (miuix && !extendCover) paddingValues.calculateTopPadding() else 0.dp,
+                        bottom = 10.dp + paddingValues.calculateBottomPadding(),
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    state = lazyListState
+                ) {
 
-                when (viewModel.userState) {
-                    LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
-                        item(key = "userState") {
-                            Box(modifier = Modifier.fillParentMaxSize()) {
-                                LoadingCard(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .padding(horizontal = 10.dp),
-                                    state = viewModel.userState,
-                                    onClick = if (viewModel.userState is LoadingState.Loading) null
-                                    else viewModel::refresh
+                    when (viewModel.userState) {
+                        LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
+                            item(key = "userState") {
+                                Box(modifier = Modifier.fillParentMaxSize()) {
+                                    LoadingCard(
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .padding(horizontal = 10.dp),
+                                        state = viewModel.userState,
+                                        onClick = if (viewModel.userState is LoadingState.Loading) null
+                                        else viewModel::refresh
+                                    )
+                                }
+                            }
+                        }
+
+                        is LoadingState.Success -> {
+                            item(key = "userInfo") {
+                                UserInfoCard(
+                                    data = (viewModel.userState as LoadingState.Success).response,
+                                    onFollow = viewModel::onFollowUser,
+                                    onPMUser = onPMUser,
+                                    onViewFFFList = onViewFFFList,
+                                    headerTopInset = if (extendCover) paddingValues.calculateTopPadding() else 0.dp,
+                                    externalCoverBackdrop = extendCover,
+                                    onCoverHeightMeasured = { coverHeightPx = it },
                                 )
                             }
                         }
                     }
 
-                    is LoadingState.Success -> {
-                        item(key = "userInfo") {
-                            UserInfoCard(
-                                data = (viewModel.userState as LoadingState.Success).response,
-                                onFollow = viewModel::onFollowUser,
-                                onPMUser = onPMUser,
-                                onViewFFFList = onViewFFFList,
-                                headerTopInset = if (extendCover) paddingValues.calculateTopPadding() else 0.dp,
-                            )
-                        }
+                    if (viewModel.userState is LoadingState.Success) {
+
+                        ItemCard(
+                            loadingState = viewModel.loadingState,
+                            loadMore = viewModel::loadMore,
+                            isEnd = viewModel.isEnd,
+                            onViewUser = { uid ->
+                                if (uid != viewModel.uid) {
+                                    onViewUser(uid)
+                                }
+                            },
+                            onViewFeed = onViewFeed,
+                            onOpenLink = onOpenLink,
+                            onCopyText = onCopyText,
+                            onReport = onReport,
+                            onLike = viewModel::onLike,
+                            onDelete = { id, deleteType, _ ->
+                                viewModel.onDelete(id, deleteType)
+                            },
+                            onBlockUser = { uid, _ ->
+                                viewModel.onBlockUser(uid)
+                            },
+                        )
+
+                        FooterCard(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            footerState = viewModel.footerState,
+                            loadMore = viewModel::loadMore,
+                        )
                     }
+
                 }
-
-                if (viewModel.userState is LoadingState.Success) {
-
-                    ItemCard(
-                        loadingState = viewModel.loadingState,
-                        loadMore = viewModel::loadMore,
-                        isEnd = viewModel.isEnd,
-                        onViewUser = { uid ->
-                            if (uid != viewModel.uid) {
-                                onViewUser(uid)
-                            }
-                        },
-                        onViewFeed = onViewFeed,
-                        onOpenLink = onOpenLink,
-                        onCopyText = onCopyText,
-                        onReport = onReport,
-                        onLike = viewModel::onLike,
-                        onDelete = { id, deleteType, _ ->
-                            viewModel.onDelete(id, deleteType)
-                        },
-                        onBlockUser = { uid, _ ->
-                            viewModel.onBlockUser(uid)
-                        },
-                    )
-
-                    FooterCard(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        footerState = viewModel.footerState,
-                        loadMore = viewModel::loadMore,
-                    )
-                }
-
             }
         }
 

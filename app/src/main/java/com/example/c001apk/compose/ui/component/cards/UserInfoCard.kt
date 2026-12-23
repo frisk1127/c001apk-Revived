@@ -48,10 +48,20 @@ fun UserInfoCard(
     onPMUser: (String, String) -> Unit,
     onViewFFFList: (String, String) -> Unit,
     headerTopInset: Dp = 0.dp,
+    externalCoverBackdrop: Boolean = false,
+    onCoverHeightMeasured: ((Int) -> Unit)? = null,
 ) {
 
     if (com.example.c001apk.compose.ui.theme.isMiuix()) {
-        com.example.c001apk.compose.ui.component.cards.miuix.MiuixUserInfoCard(data, onFollow, onPMUser, onViewFFFList, headerTopInset)
+        com.example.c001apk.compose.ui.component.cards.miuix.MiuixUserInfoCard(
+            data = data,
+            onFollow = onFollow,
+            onPMUser = onPMUser,
+            onViewFFFList = onViewFFFList,
+            headerTopInset = headerTopInset,
+            externalCoverBackdrop = externalCoverBackdrop,
+            onCoverHeightMeasured = onCoverHeightMeasured,
+        )
         return
     }
     val context = LocalContext.current

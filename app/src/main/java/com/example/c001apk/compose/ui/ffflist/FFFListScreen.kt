@@ -125,6 +125,8 @@ fun FFFListScreen(
                 query = searchQuery, onQueryChange = { searchQuery = it },
                 expanded = searchMode, onExpandedChange = { searchMode = it },
                 hint = "搜索收藏正文",
+                miuixTitle = resolvedTitle,
+                miuixOnBack = onBackClick,
             ) {
                 PreferenceTopBar(
                     scrollBehavior = pageScroll,

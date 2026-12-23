@@ -15,10 +15,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
@@ -29,9 +37,27 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.squircle.squircleClip
+
+private class WindowSnapshotBackdrop(
+    private val snapshot: ImageBitmap,
+    private val windowSize: IntSize,
+) : Backdrop {
+    override val isCoordinatesDependent: Boolean = true
+
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+        extraPaddingPx: Float,
+    ) {
+        val pos = coordinates?.positionInWindow() ?: Offset.Zero
+        translate(left = -pos.x, top = -pos.y) {
+            drawImage(image = snapshot, dstSize = windowSize)
+        }
+    }
+}
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -134,12 +160,11 @@ fun showAppDialog(
                         }
                     }
                     if (isMiuix()) {
-                        val dialogBackdrop = if (isMiuixBlurEnabled() && imageSnapshot != null) {
-                            rememberLayerBackdrop(onDrawUnderlay = { drawImage(imageSnapshot) })
-                        } else null
-                        if (dialogBackdrop != null) {
-                            // Records only the captured window pixels for glass sampling without painting over the activity.
-                            Box(Modifier.fillMaxSize().layerBackdrop(dialogBackdrop))
+                        val blurEnabled = isMiuixBlurEnabled()
+                        val dialogBackdrop = remember(imageSnapshot, blurEnabled, root.width, root.height) {
+                            if (blurEnabled && imageSnapshot != null && root.width > 0 && root.height > 0) {
+                                WindowSnapshotBackdrop(imageSnapshot, IntSize(root.width, root.height))
+                            } else null
                         }
                         top.yukonga.miuix.kmp.glass.GlassDialog(
                             show = visible.value,

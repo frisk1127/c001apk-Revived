@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,20 +56,26 @@ fun TopAppBar(
         val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
         val barBackdrop = if (scrolled) LocalPageBackdrop.current else null
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
-        BlurredBar(barBackdrop, modifier = modifier) {
+        val gradientMask = Brush.verticalGradient(
+            0.0f to surfaceColor,
+            0.70f to surfaceColor.copy(alpha = 0.94f),
+            0.88f to surfaceColor.copy(alpha = 0.50f),
+            1.0f to Color.Transparent,
+        )
+        BlurredBar(barBackdrop, bottomFadeHeight = 14.dp, modifier = modifier) {
             val useGradientMask = scrolled && barBackdrop == null
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
-                        if (useGradientMask) Modifier.background(GlassTopAppBarDefaults.bandBrush(surfaceColor))
+                        if (useGradientMask) Modifier.background(gradientMask)
                         else Modifier
                     )
             ) {
                 CompositionLocalProvider(LocalCustomTopBarScrolled provides scrolled) {
                     Row(
                         Modifier.fillMaxWidth().windowInsetsPadding(windowInsets).height(64.dp)
-                            .padding(horizontal = 12.dp),
+                            .padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         navigationIcon()
