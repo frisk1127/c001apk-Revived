@@ -99,7 +99,7 @@ fun FFFContentScreen(
     } else CommonScreen(
         lazyListState = folderListState,
         topAppBarScrollBehavior = topAppBarScrollBehavior,
-        needTopPadding = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled(),
+        needTopPadding = com.example.c001apk.compose.ui.theme.isMiuix(),
         viewModel = viewModel,
         refreshState = refreshState,
         resetRefreshState = resetRefreshState,

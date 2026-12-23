@@ -35,6 +35,7 @@ fun DyhContentScreen(
         refreshState = refreshState,
         resetRefreshState = resetRefreshState,
         paddingValues = paddingValues,
+        needTopPadding = com.example.c001apk.compose.ui.theme.isMiuix(),
         onViewUser = onViewUser,
         onViewFeed = onViewFeed,
         onOpenLink = onOpenLink,

@@ -54,8 +54,11 @@ import com.example.c001apk.compose.util.decode
 import com.example.c001apk.compose.util.noRippleClickable
 import kotlinx.coroutines.launch
 import com.example.c001apk.compose.ui.component.MoreMenuButton
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
 import com.example.c001apk.compose.ui.component.design.MiuixCascadingMenuButton
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
 import com.example.c001apk.compose.ui.theme.isMiuix
+import androidx.compose.runtime.CompositionLocalProvider
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 
@@ -147,10 +150,41 @@ fun SearchResultScreen(
         ))
     }
 
+    val miuix = isMiuix()
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            if (miuix) {
+                MiuixTabTopAppBar(
+                    title = keyword.decode,
+                    subtitle = if (!title.isNullOrEmpty()) "${pageTypeTitle(pageType)}: $title" else null,
+                    tabs = if (pageType.isNullOrEmpty()) tabList.map { searchTypeTitle(it) } else emptyList(),
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = true,
+                    navigationIcon = { BackButton { onBackClick() } },
+                    actions = {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = pagerState.currentPage == 0,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            MiuixCascadingMenuButton(
+                                entry = filterEntry,
+                                contentDescription = "搜索类型与排序",
+                                icon = com.example.c001apk.compose.ui.component.design.MiuixSymbols.Sort,
+                            )
+                        }
+                    },
+                )
+            } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
                     .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
                 navigationIcon = {
@@ -186,7 +220,11 @@ fun SearchResultScreen(
                         exit = fadeOut()
                     ) {
                         if (isMiuix()) {
-                            MiuixCascadingMenuButton(filterEntry, contentDescription = "搜索类型与排序")
+                            MiuixCascadingMenuButton(
+                                entry = filterEntry,
+                                contentDescription = "搜索类型与排序",
+                                icon = com.example.c001apk.compose.ui.component.design.MiuixSymbols.Sort,
+                            )
                         } else Box {
                             MoreMenuButton { dropdownMenuExpanded = true }
                             DropdownMenu(
@@ -284,16 +322,10 @@ fun SearchResultScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding())
         ) {
 
-            if (pageType.isNullOrEmpty()) {
-                val onTabSelected: (Int) -> Unit = { index ->
-                    if (pagerState.currentPage == index) {
-                        refreshState = true
-                    }
-                    scope.launch { pagerState.animateScrollToPage(index) }
-                }
+            if (!miuix && pageType.isNullOrEmpty()) {
                 SecondaryScrollableTabRow(
                     labels = tabList.map { searchTypeTitle(it) },
                     onTabSelected = onTabSelected,
@@ -325,35 +357,38 @@ fun SearchResultScreen(
                 }
             }
 
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
+            if (!miuix) HorizontalDivider()
 
             HorizontalPager(
                 state = pagerState
             ) { index ->
-                SearchContentScreen(
-                    searchType = SearchType.valueOf(SearchType.entries[index].name),
-                    keyword = keyword.decode,
-                    pageType = pageType,
-                    pageParam = pageParam,
-                    refreshState = refreshState,
-                    resetRefreshState = {
-                        refreshState = false
-                    },
-                    feedType = feedType,
-                    orderType = orderType,
-                    paddingValues = PaddingValues(
-                        start = paddingValues.calculateLeftPadding(layoutDirection),
-                        bottom = paddingValues.calculateBottomPadding(),
-                    ),
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    updateInitPage = {
-                        updateInitPage(pagerState.currentPage)
-                    },
-                    onReport = onReport,
-                )
+                CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
+                    SearchContentScreen(
+                        searchType = SearchType.valueOf(SearchType.entries[index].name),
+                        keyword = keyword.decode,
+                        pageType = pageType,
+                        pageParam = pageParam,
+                        refreshState = refreshState,
+                        resetRefreshState = {
+                            refreshState = false
+                        },
+                        feedType = feedType,
+                        orderType = orderType,
+                        paddingValues = PaddingValues(
+                            top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
+                            start = paddingValues.calculateLeftPadding(layoutDirection),
+                            bottom = paddingValues.calculateBottomPadding(),
+                        ),
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        updateInitPage = {
+                            updateInitPage(pagerState.currentPage)
+                        },
+                        onReport = onReport,
+                    )
+                }
             }
         }
 

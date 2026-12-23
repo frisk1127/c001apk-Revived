@@ -15,6 +15,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.SecondaryScrollableTabRow
 import com.example.c001apk.compose.ui.component.design.Tab
@@ -22,7 +24,9 @@ import androidx.compose.material3.TabRowDefaults
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TopAppBar
 import com.example.c001apk.compose.ui.component.rememberHapticClick
+import com.example.c001apk.compose.ui.theme.isMiuix
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,9 +73,21 @@ fun CarouselScreen(
 
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
+    val miuix = isMiuix()
     var refreshState by remember { mutableStateOf(false) }
 
-    var pagerState: PagerState
+    val successList = (viewModel.loadingState as? LoadingState.Success<List<HomeFeedResponse.Data>>)?.response
+    val iconTabCard = successList?.find { it.entityTemplate == "iconTabLinkGridCard" }
+    val tabList = remember(iconTabCard) {
+        iconTabCard?.entities?.map { TopicBean(it.url.orEmpty(), it.title.orEmpty()) }.orEmpty()
+    }
+    val pagerState = rememberPagerState(pageCount = { tabList.size })
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
 
     val context = LocalContext.current
     viewModel.toastText?.let {
@@ -82,7 +98,16 @@ fun CarouselScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            if (miuix) {
+                MiuixTabTopAppBar(
+                    title = viewModel.pageTitle,
+                    tabs = tabList.map { it.title },
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = true,
+                    navigationIcon = { BackButton { onBackClick() } },
+                )
+            } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
                     .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
                 navigationIcon = {
@@ -93,10 +118,10 @@ fun CarouselScreen(
         }
     ) { paddingValues ->
 
-        Column(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+        Column(modifier = Modifier.padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding())) {
             when (viewModel.loadingState) {
                 LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.fillMaxSize().padding(top = if (miuix) paddingValues.calculateTopPadding() else 0.dp)) {
                         LoadingCard(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -109,18 +134,15 @@ fun CarouselScreen(
                 }
 
                 is LoadingState.Success -> {
-                    val dataList =
-                        (viewModel.loadingState as LoadingState.Success<List<HomeFeedResponse.Data>>).response
-
-                    val isIconTabLinkGridCard =
-                        dataList.find { it.entityTemplate == "iconTabLinkGridCard" }
-                    if (isIconTabLinkGridCard == null) {
-                        HorizontalDivider()
+                    if (tabList.isEmpty()) {
+                        if (!miuix) HorizontalDivider()
                         CommonScreen(
                             viewModel = viewModel,
                             refreshState = null,
                             resetRefreshState = {},
+                            needTopPadding = miuix,
                             paddingValues = PaddingValues(
+                                top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                                 start = paddingValues.calculateLeftPadding(layoutDirection),
                                 bottom = paddingValues.calculateBottomPadding(),
                             ),
@@ -131,16 +153,7 @@ fun CarouselScreen(
                             onReport = onReport,
                         )
                     } else {
-                        isIconTabLinkGridCard.entities?.map {
-                            TopicBean(it.url.orEmpty(), it.title.orEmpty())
-                        }?.let { tabList ->
-                            pagerState = rememberPagerState(pageCount = { tabList.size })
-                            val onTabSelected: (Int) -> Unit = { index ->
-                                if (pagerState.currentPage == index) {
-                                    refreshState = true
-                                }
-                                scope.launch { pagerState.animateScrollToPage(index) }
-                            }
+                        if (!miuix) {
                             SecondaryScrollableTabRow(
                                 labels = tabList.map { it.title },
                                 onTabSelected = onTabSelected,
@@ -172,17 +185,21 @@ fun CarouselScreen(
                             }
 
                             HorizontalDivider()
+                        }
 
-                            HorizontalPager(
-                                state = pagerState,
-                            ) { index ->
+                        HorizontalPager(
+                            state = pagerState,
+                        ) { index ->
+                            CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
                                 CarouselContentScreen(
                                     url = tabList[index].url,
                                     title = tabList[index].title,
                                     paddingValues = PaddingValues(
+                                        top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                                         start = paddingValues.calculateLeftPadding(layoutDirection),
                                         bottom = paddingValues.calculateBottomPadding(),
                                     ),
+                                    needTopPadding = miuix,
                                     refreshState = refreshState,
                                     resetRefreshState = { refreshState = false },
                                     onViewUser = onViewUser,

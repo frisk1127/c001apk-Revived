@@ -13,7 +13,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
 import com.example.c001apk.compose.ui.component.design.Scaffold
+import com.example.c001apk.compose.ui.theme.isMiuix
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.c001apk.compose.ui.component.design.SecondaryTabRow
 import com.example.c001apk.compose.ui.component.design.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -58,10 +62,27 @@ fun CoolPicScreen(
     val scope = rememberCoroutineScope()
     var refreshState by remember { mutableStateOf(false) }
 
+    val miuix = isMiuix()
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            if (miuix) {
+                MiuixTabTopAppBar(
+                    title = title,
+                    tabs = tabList,
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = false,
+                    navigationIcon = { BackButton { onBackClick() } },
+                )
+            } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
                     .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
                 navigationIcon = {
@@ -75,58 +96,57 @@ fun CoolPicScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding())
         ) {
-            val onTabSelected: (Int) -> Unit = { index ->
-                if (pagerState.currentPage == index) {
-                    refreshState = true
+            if (!miuix) {
+                SecondaryTabRow(
+                    labels = tabList,
+                    onTabSelected = onTabSelected,
+                    modifier = Modifier
+                        .padding(
+                            start = paddingValues.calculateLeftPadding(layoutDirection),
+                        ),
+                    selectedTabIndex = pagerState.currentPage,
+                    indicator = {
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier
+                                .tabIndicatorOffset(pagerState.currentPage, matchContentSize = true)
+                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                        )
+                    },
+                    divider = {}
+                ) {
+                    tabList.forEachIndexed { index, tab ->
+                        Tab(
+                            selected = pagerState.currentPage == index,
+                            onClick = rememberHapticClick { onTabSelected(index) },
+                            text = { Text(text = tab) }
+                        )
+                    }
                 }
-                scope.launch { pagerState.animateScrollToPage(index) }
-            }
-            SecondaryTabRow(
-                labels = tabList,
-                onTabSelected = onTabSelected,
-                modifier = Modifier
-                    .padding(
-                        start = paddingValues.calculateLeftPadding(layoutDirection),
-                    ),
-                selectedTabIndex = pagerState.currentPage,
-                indicator = {
-                    TabRowDefaults.SecondaryIndicator(
-                        Modifier
-                            .tabIndicatorOffset(pagerState.currentPage, matchContentSize = true)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                    )
-                },
-                divider = {}
-            ) {
-                tabList.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = pagerState.currentPage == index,
-                        onClick = rememberHapticClick { onTabSelected(index) },
-                        text = { Text(text = tab) }
-                    )
-                }
-            }
 
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
+                HorizontalDivider()
+            }
 
             HorizontalPager(state = pagerState) { index ->
-                CoolPicContentScreen(
-                    title = title,
-                    type = typeList[index],
-                    refreshState = refreshState,
-                    resetRefreshState = { refreshState = false },
-                    paddingValues = PaddingValues(
-                        start = paddingValues.calculateLeftPadding(layoutDirection),
-                        bottom = paddingValues.calculateBottomPadding(),
-                    ),
-                    onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
-                    onReport = onReport,
-                )
+                CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
+                    CoolPicContentScreen(
+                        title = title,
+                        type = typeList[index],
+                        refreshState = refreshState,
+                        resetRefreshState = { refreshState = false },
+                        paddingValues = PaddingValues(
+                            top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
+                            start = paddingValues.calculateLeftPadding(layoutDirection),
+                            bottom = paddingValues.calculateBottomPadding(),
+                        ),
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        onReport = onReport,
+                    )
+                }
             }
         }
 

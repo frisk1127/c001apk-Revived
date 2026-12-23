@@ -1,13 +1,17 @@
 package com.example.c001apk.compose.ui.home
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.platform.LocalConfiguration
-import top.yukonga.miuix.kmp.icon.extended.Close
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -135,6 +139,21 @@ internal fun HomeTabEditorDialog(
     val returnOffset = remember { Animatable(0f) }
     var returningTab by remember { mutableStateOf<TabType?>(null) }
     var returnJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val md3Visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    var md3Finish by remember { mutableStateOf<Boolean?>(null) }
+
+    fun finishMd3(save: Boolean) {
+        if (md3Finish == null) {
+            md3Finish = save
+            md3Visible.targetState = false
+        }
+    }
+
+    LaunchedEffect(miuix, md3Finish, md3Visible.isIdle, md3Visible.currentState) {
+        if (!miuix && md3Finish != null && md3Visible.isIdle && !md3Visible.currentState) {
+            if (md3Finish == true) onConfirm(tabs.toList(), selectedTabs) else onDismiss()
+        }
+    }
 
     fun finishNativeDrag() {
         val released = tabs.getOrNull(draggedItemIndex)
@@ -170,181 +189,181 @@ internal fun HomeTabEditorDialog(
 
 
     val editorContent: @Composable (Modifier) -> Unit = { panelModifier ->
-        Surface(modifier = panelModifier) {
+        val listBody: @Composable (Modifier) -> Unit = { contentModifier ->
+            Column(modifier = contentModifier) {
+                if (miuix) top.yukonga.miuix.kmp.basic.SmallTitle("已启用 ${selectedTabs.size} / ${tabs.size} · 长按调整顺序")
+                else Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                text = "首页板块",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = "已启用 ${selectedTabs.size} / ${tabs.size}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
+                            )
+                        }
+                    }
+                }
+
+                LazyColumn(
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 8.dp)
+                        .pointerInput(miuix, tabs) {
+                        if (!miuix) detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                draggedItemIndex = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { item ->
+                                        offset.y.toInt() in item.offset..(item.offset + item.size)
+                                    }
+                                    ?.index
+                                    ?: -1
+                                draggedItemOffset = 0f
+                            },
+                            onDragCancel = {
+                                draggedItemIndex = -1
+                                draggedItemOffset = 0f
+                            },
+                            onDragEnd = {
+                                draggedItemIndex = -1
+                                draggedItemOffset = 0f
+                            },
+                            onDrag = ::moveDraggedTab,
+                        )
+                        },
+                ) {
+                    itemsIndexed(tabs, key = { _, type -> type.name }) { index, type ->
+                        val checked = type in selectedTabs
+                        val canToggle = !checked || selectedTabs.size > 1
+                        if (miuix) {
+                            val feedback = rememberHapticClick {}
+                            val dragging = index == draggedItemIndex
+                            val settling = returningTab == type
+                            val scale by animateFloatAsState(if (dragging) 1.02f else 1f,
+                                spring(dampingRatio = .85f, stiffness = 400f, visibilityThreshold = .0001f), label = "tab-drag-scale")
+                            top.yukonga.miuix.kmp.glass.GlassCard(
+                                modifier = Modifier.animateItem(placementSpec = if (dragging || settling) null else spring(dampingRatio = 1f, stiffness = 450f))
+                                    .padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+                                    .zIndex(if (dragging || settling) 1f else 0f)
+                                    .graphicsLayer {
+                                        translationY = if (dragging) draggedItemOffset else if (settling) returnOffset.value else 0f
+                                        scaleX = scale
+                                        scaleY = scale
+                                    },
+                                pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
+                            ) {
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    androidx.compose.ui.platform.LocalHapticFeedback provides com.example.c001apk.compose.ui.component.design.NoNativeHaptics
+                                ) {
+                                    top.yukonga.miuix.kmp.preference.SwitchPreference(
+                                        title = tabTitle(type), checked = checked, enabled = canToggle,
+                                        startAction = {
+                                            Box(Modifier.size(40.dp).pointerInput(type) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = {
+                                                        returnJob?.cancel()
+                                                        returningTab = null
+                                                        feedback()
+                                                        draggedItemIndex = tabs.indexOf(type)
+                                                        draggedItemOffset = 0f
+                                                    },
+                                                    onDragCancel = ::finishNativeDrag,
+                                                    onDragEnd = ::finishNativeDrag,
+                                                    onDrag = ::moveDraggedTab,
+                                                )
+                                            }, contentAlignment = Alignment.Center) {
+                                                Icon(com.example.c001apk.compose.ui.component.design.AppGlyphs.DragGrip, "长按拖动排序")
+                                            }
+                                        },
+                                        onCheckedChange = { enabled ->
+                                            feedback()
+                                            selectedTabs = if (enabled) selectedTabs + type else selectedTabs - type
+                                        },
+                                    )
+                                }
+                            }
+                        } else {
+                            ListItem(
+                                leadingContent = {
+                                    Icon(
+                                        imageVector = Icons.Default.DragHandle,
+                                        contentDescription = "长按拖动排序",
+                                        tint = MaterialTheme.colorScheme.outline,
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        translationY = if (index == draggedItemIndex) draggedItemOffset else 0f
+                                    }
+                                    .clickable(enabled = canToggle) {
+                                        selectedTabs = if (checked) {
+                                            selectedTabs - type
+                                        } else {
+                                            selectedTabs + type
+                                        }
+                                    },
+                                headlineContent = { Text(tabTitle(type)) },
+                                supportingContent = {
+                                    Text(
+                                        text = if (checked) "已显示" else "已隐藏",
+                                        color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
+                                    )
+                                },
+                                trailingContent = {
+                                    Switch(
+                                        checked = checked,
+                                        enabled = canToggle,
+                                        onCheckedChange = { enabled ->
+                                            selectedTabs = if (enabled) {
+                                                selectedTabs + type
+                                            } else {
+                                                selectedTabs - type
+                                            }
+                                        },
+                                    )
+                                },
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 56.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (miuix) {
+            listBody(panelModifier)
+        } else Surface(modifier = panelModifier) {
             Scaffold(
                 modifier = Modifier,
-                contentWindowInsets = if (miuix) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+                contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
                 topBar = {
-                    if (!miuix) PreferenceTopBar(
-                        title = "编辑首页板块", scrollBehavior = pageScroll, onBack = onDismiss,
+                    PreferenceTopBar(
+                        title = "编辑首页板块", scrollBehavior = pageScroll, onBack = { finishMd3(false) },
                         actions = {
-                            if (miuix) IconButton(onClick = rememberHapticClick { onConfirm(tabs.toList(), selectedTabs) }) {
-                                Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.Ok, contentDescription = "完成")
-                            } else TextButton(onClick = { onConfirm(tabs.toList(), selectedTabs) }) {
+                            TextButton(onClick = { finishMd3(true) }) {
                                 Text("完成")
                             }
                         },
                     )
                 },
             ) { paddingValues ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                ) {
-                    if (miuix) top.yukonga.miuix.kmp.basic.SmallTitle("已启用 ${selectedTabs.size} / ${tabs.size} · 长按调整顺序")
-                    else Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        tonalElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text(
-                                    text = "首页板块",
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    text = "已启用 ${selectedTabs.size} / ${tabs.size}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
-                                )
-                            }
-                        }
-                    }
-
-                    LazyColumn(
-                        state = listState,
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 8.dp)
-                            .pointerInput(miuix, tabs) {
-                            if (!miuix) detectDragGesturesAfterLongPress(
-                                onDragStart = { offset ->
-                                    draggedItemIndex = listState.layoutInfo.visibleItemsInfo
-                                        .firstOrNull { item ->
-                                            offset.y.toInt() in item.offset..(item.offset + item.size)
-                                        }
-                                        ?.index
-                                        ?: -1
-                                    draggedItemOffset = 0f
-                                },
-                                onDragCancel = {
-                                    draggedItemIndex = -1
-                                    draggedItemOffset = 0f
-                                },
-                                onDragEnd = {
-                                    draggedItemIndex = -1
-                                    draggedItemOffset = 0f
-                                },
-                                onDrag = ::moveDraggedTab,
-                            )
-                            },
-                    ) {
-                        itemsIndexed(tabs, key = { _, type -> type.name }) { index, type ->
-                            val checked = type in selectedTabs
-                            val canToggle = !checked || selectedTabs.size > 1
-                            if (miuix) {
-                                val feedback = rememberHapticClick {}
-                                val dragging = index == draggedItemIndex
-                                val settling = returningTab == type
-                                val scale by animateFloatAsState(if (dragging) 1.02f else 1f,
-                                    spring(dampingRatio = .85f, stiffness = 400f, visibilityThreshold = .0001f), label = "tab-drag-scale")
-                                top.yukonga.miuix.kmp.basic.Card(
-                                    Modifier.animateItem(placementSpec = if (dragging || settling) null else spring(dampingRatio = 1f, stiffness = 450f))
-                                        .padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
-                                        .zIndex(if (dragging || settling) 1f else 0f)
-                                        .graphicsLayer {
-                                            translationY = if (dragging) draggedItemOffset else if (settling) returnOffset.value else 0f
-                                            scaleX = scale
-                                            scaleY = scale
-                                        },
-                                    pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
-                                ) {
-                                    androidx.compose.runtime.CompositionLocalProvider(
-                                        androidx.compose.ui.platform.LocalHapticFeedback provides com.example.c001apk.compose.ui.component.design.NoNativeHaptics
-                                    ) {
-                                        top.yukonga.miuix.kmp.preference.SwitchPreference(
-                                            title = tabTitle(type), checked = checked, enabled = canToggle,
-                                            startAction = {
-                                                Box(Modifier.size(40.dp).pointerInput(type) {
-                                                    detectDragGesturesAfterLongPress(
-                                                        onDragStart = {
-                                                            returnJob?.cancel()
-                                                            returningTab = null
-                                                            feedback()
-                                                            draggedItemIndex = tabs.indexOf(type)
-                                                            draggedItemOffset = 0f
-                                                        },
-                                                        onDragCancel = ::finishNativeDrag,
-                                                        onDragEnd = ::finishNativeDrag,
-                                                        onDrag = ::moveDraggedTab,
-                                                    )
-                                                }, contentAlignment = Alignment.Center) {
-                                                    Icon(com.example.c001apk.compose.ui.component.design.AppGlyphs.DragGrip, "长按拖动排序")
-                                                }
-                                            },
-                                            onCheckedChange = { enabled ->
-                                                feedback()
-                                                selectedTabs = if (enabled) selectedTabs + type else selectedTabs - type
-                                            },
-                                        )
-                                    }
-                                }
-                            } else {
-                                ListItem(
-                                    leadingContent = {
-                                        Icon(
-                                            imageVector = Icons.Default.DragHandle,
-                                            contentDescription = "长按拖动排序",
-                                            tint = MaterialTheme.colorScheme.outline,
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .graphicsLayer {
-                                            translationY = if (index == draggedItemIndex) draggedItemOffset else 0f
-                                        }
-                                        .clickable(enabled = canToggle) {
-                                            selectedTabs = if (checked) {
-                                                selectedTabs - type
-                                            } else {
-                                                selectedTabs + type
-                                            }
-                                        },
-                                    headlineContent = { Text(tabTitle(type)) },
-                                    supportingContent = {
-                                        Text(
-                                            text = if (checked) "已显示" else "已隐藏",
-                                            color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Switch(
-                                            checked = checked,
-                                            enabled = canToggle,
-                                            onCheckedChange = { enabled ->
-                                                selectedTabs = if (enabled) {
-                                                    selectedTabs + type
-                                                } else {
-                                                    selectedTabs - type
-                                                }
-                                            },
-                                        )
-                                    },
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 56.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                )
-                            }
-                        }
-                    }
-                }
+                listBody(Modifier.fillMaxSize().padding(paddingValues))
             }
         }
     }
@@ -353,26 +372,42 @@ internal fun HomeTabEditorDialog(
         var save by remember { mutableStateOf(false) }
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .78f
         com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)
-        top.yukonga.miuix.kmp.window.WindowBottomSheet(
-            show = visible, title = "编辑首页板块",
+        top.yukonga.miuix.kmp.glass.GlassBottomSheet(
+            show = visible,
+            title = "编辑首页板块",
+            backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
             onDismissRequest = { visible = false },
             onDismissFinished = { if (save) onConfirm(tabs.toList(), selectedTabs) else onDismiss() },
             insideMargin = DpSize(0.dp, 0.dp),
             allowDismiss = draggedItemIndex == -1,
             enableNestedScroll = draggedItemIndex == -1,
             startAction = {
-                IconButton(modifier = Modifier.padding(start = 16.dp), onClick = rememberHapticClick { visible = false }) {
-                    Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.Close, "关闭", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
+                IconButton(
+                    modifier = Modifier.padding(start = 12.dp),
+                    onClick = rememberHapticClick { visible = false },
+                ) {
+                    Icon(MiuixSymbols.Close, "关闭", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
                 }
             },
             endAction = {
-                IconButton(modifier = Modifier.padding(end = 16.dp), onClick = rememberHapticClick { save = true; visible = false }) {
-                    Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Medium.Ok, "完成", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary)
+                IconButton(
+                    modifier = Modifier.padding(end = 12.dp),
+                    onClick = rememberHapticClick { save = true; visible = false },
+                ) {
+                    Icon(MiuixSymbols.Ok, "完成", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary)
                 }
             },
-        ) { editorContent(Modifier.fillMaxWidth().heightIn(max = maxHeight)) }
-    } else Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        editorContent(Modifier.fillMaxSize())
+        ) { innerPadding ->
+            editorContent(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
+        }
+    } else Dialog(onDismissRequest = { finishMd3(false) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        AnimatedVisibility(
+            visibleState = md3Visible,
+            enter = fadeIn(tween(260)),
+            exit = fadeOut(tween(180)),
+        ) {
+            editorContent(Modifier.fillMaxSize())
+        }
     }
 
 }
@@ -562,7 +597,9 @@ fun HomeScreen(
                 state = pagerState,
                 key = { tabList[it].name },
             ) { index ->
-
+                CompositionLocalProvider(
+                    com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive provides (pagerState.currentPage == index)
+                ) {
                 when (val type = tabList[index]) {
                     TabType.FOLLOW, TabType.FEED, TabType.HOT, TabType.COOLPIC ->
                         HomeFeedScreen(
@@ -593,7 +630,7 @@ fun HomeScreen(
                         onCopyText = onCopyText
                     )
                 }
-
+                }
             }
             }
 

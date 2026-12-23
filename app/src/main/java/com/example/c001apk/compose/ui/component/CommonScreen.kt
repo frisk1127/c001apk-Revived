@@ -71,6 +71,7 @@ fun CommonScreen(
 
     val view = LocalView.current
     val layoutDirection = LocalLayoutDirection.current
+    com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollBackward)
     val query = searchQuery.trim()
     val sourceState = viewModel.loadingState
     val displayState = remember(sourceState, query) {
@@ -107,15 +108,15 @@ fun CommonScreen(
         it(lazyListState.isScrollingUp())
     }
 
-    val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()
+    val overlayTop = needTopPadding && com.example.c001apk.compose.ui.theme.isMiuix()
     val navigationPadding = com.example.c001apk.compose.ui.component.design.LocalNavigationPadding.current
     RefreshContainer(
         modifier = Modifier.padding(
             start = paddingValues.calculateLeftPadding(layoutDirection),
             end = paddingValues.calculateRightPadding(layoutDirection),
-            top = if (needTopPadding && !blur) paddingValues.calculateTopPadding() else 0.dp
+            top = if (needTopPadding && !overlayTop) paddingValues.calculateTopPadding() else 0.dp
         ),
-        indicatorTopInset = if (needTopPadding && blur) paddingValues.calculateTopPadding() else 0.dp,
+        indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
         isRefreshing = viewModel.isRefreshing,
         onRefresh = viewModel::refresh,
         onPullProgress = onPullProgress,
@@ -127,7 +128,7 @@ fun CommonScreen(
                 .fillMaxSize()
                 .then(beforeRefreshScrollConnection?.let { Modifier.nestedScroll(it) } ?: Modifier),
             contentPadding = PaddingValues(
-                top = 10.dp + if (needTopPadding && blur) paddingValues.calculateTopPadding() else 0.dp,
+                top = 10.dp + if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
                 bottom = 10.dp + maxOf(paddingValues.calculateBottomPadding(), navigationPadding)
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),

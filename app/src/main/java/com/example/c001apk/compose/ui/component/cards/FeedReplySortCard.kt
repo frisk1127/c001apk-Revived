@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.example.c001apk.compose.ui.component.design.Text
@@ -39,11 +42,27 @@ fun FeedReplySortCard(
     updateSortReply: (Int) -> Unit,
 ) {
     if (isMiuix()) {
-        com.example.c001apk.compose.ui.component.design.TabBarSurface(modifier.fillMaxWidth(), estimatedHeight = 100.dp,
-            pinnedTopInset = pinnedTopInset) {
-            Column(Modifier.fillMaxWidth().background(com.example.c001apk.compose.ui.component.design.barBackground(MiuixTheme.colorScheme.surface))) {
+        val surfaceColor = MiuixTheme.colorScheme.surface
+        val gradientMask = Brush.verticalGradient(
+            0.0f to surfaceColor,
+            0.66f to surfaceColor.copy(alpha = 0.94f),
+            0.84f to surfaceColor.copy(alpha = 0.56f),
+            1.0f to Color.Transparent,
+        )
+        com.example.c001apk.compose.ui.component.design.TabBarSurface(
+            modifier = modifier.fillMaxWidth(),
+            estimatedHeight = 116.dp,
+            pinnedTopInset = pinnedTopInset,
+            bottomFadeHeight = 22.dp,
+        ) {
+            val blurred = com.example.c001apk.compose.ui.component.design.LocalBlurredBar.current
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (blurred) Modifier else Modifier.background(gradientMask))
+            ) {
                 Column(Modifier.fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp).testTag("miuix-comment-sort"),
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp).testTag("miuix-comment-sort"),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         top.yukonga.miuix.kmp.basic.Text("评论", Modifier.weight(1f), fontSize = 18.sp,
@@ -62,12 +81,14 @@ fun FeedReplySortCard(
                 top.yukonga.miuix.kmp.basic.PullToRefresh(
                     isRefreshing = isRefreshing,
                     onRefresh = {},
-                    modifier = Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surface)
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (isRefreshing) Modifier.background(surfaceColor.copy(alpha = 0.85f)) else Modifier)
                         .testTag("comment-sort-refresh"),
                     color = MiuixTheme.colorScheme.primary,
                     refreshTexts = listOf("下拉刷新", "松开刷新", "正在刷新", "刷新完成"),
                     refreshTextStyle = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
                 ) {}
+                Spacer(Modifier.height(14.dp))
             }
         }
         return

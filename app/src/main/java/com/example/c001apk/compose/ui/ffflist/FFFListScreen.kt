@@ -16,7 +16,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import com.example.c001apk.compose.ui.component.BackButton
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
 import com.example.c001apk.compose.ui.component.design.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.c001apk.compose.ui.component.design.SecondaryScrollableTabRow
 import com.example.c001apk.compose.ui.component.design.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -80,15 +84,43 @@ fun FFFListScreen(
     var refreshState by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    val miuix = isMiuix()
+    val hasTabs = type == FFFListType.FOLLOW.name || type == FFFListType.REPLY.name
+    val resolvedTitle = title ?: when (type) {
+        FFFListType.FEED.name -> "我的动态"
+        FFFListType.FOLLOW.name -> "我的关注"
+        FFFListType.USER_FOLLOW.name -> if (isMe) "我关注的人" else "TA关注的人"
+        FFFListType.FAN.name -> if (isMe) "关注我的人" else "TA的粉丝"
+        FFFListType.RECENT.name -> "我的常去"
+        FFFListType.LIKE.name -> "我的赞"
+        FFFListType.REPLY.name -> "我的回复"
+        FFFListType.COLLECTION.name -> "云端收藏"
+        else -> EMPTY_STRING
+    }
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
     val searchable = type == FFFListType.COLLECTION.name
-    val coordinatedRefresh = isMiuix() && (searchable || type == FFFListType.COLLECTION_ITEM.name)
+    val coordinatedRefresh = miuix && (searchable || type == FFFListType.COLLECTION_ITEM.name)
     var searchMode by rememberSaveable(type, id) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(type, id) { mutableStateOf("") }
     val pageScroll = MiuixScrollBehavior()
     Scaffold(
-        modifier = Modifier.fillMaxSize().then(if (isMiuix() && !coordinatedRefresh) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
+        modifier = Modifier.fillMaxSize().then(if (miuix && !coordinatedRefresh && !hasTabs) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
         topBar = {
-            FavoriteSearchHeader(
+            if (miuix && hasTabs) {
+                MiuixTabTopAppBar(
+                    title = resolvedTitle,
+                    tabs = tabList,
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = false,
+                    navigationIcon = { BackButton { onBackClick() } },
+                )
+            } else FavoriteSearchHeader(
                 enabled = searchable,
                 query = searchQuery, onQueryChange = { searchQuery = it },
                 expanded = searchMode, onExpandedChange = { searchMode = it },
@@ -97,37 +129,9 @@ fun FFFListScreen(
                 PreferenceTopBar(
                     scrollBehavior = pageScroll,
                     onBack = onBackClick,
-                    title = title ?: when (type) {
-                                FFFListType.FEED.name -> "我的动态"
-
-                                FFFListType.FOLLOW.name -> "我的关注"
-
-                                FFFListType.USER_FOLLOW.name -> {
-                                    if (isMe)
-                                        "我关注的人"
-                                    else
-                                        "TA关注的人"
-                                }
-
-                                FFFListType.FAN.name -> {
-                                    if (isMe)
-                                        "关注我的人"
-                                    else
-                                        "TA的粉丝"
-                                }
-
-                                FFFListType.RECENT.name -> "我的常去"
-
-                                FFFListType.LIKE.name -> "我的赞"
-
-                                FFFListType.REPLY.name -> "我的回复"
-
-                                FFFListType.COLLECTION.name -> "云端收藏"
-
-                                else -> EMPTY_STRING
-                            },
+                    title = resolvedTitle,
                     actions = {
-                        if (searchable && !isMiuix()) IconButton(onClick = { searchMode = true }) {
+                        if (searchable && !miuix) IconButton(onClick = { searchMode = true }) {
                             Icon(Icons.Default.Search, "搜索云端收藏")
                         }
                     },
@@ -135,65 +139,95 @@ fun FFFListScreen(
             }
         }
     ) { paddingValues ->
-        val blurList = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled() &&
-            type != FFFListType.FOLLOW.name && type != FFFListType.REPLY.name
+        val overlayTop = miuix
 
         Column(
-            modifier = Modifier.padding(top = if (blurList) 0.dp else paddingValues.calculateTopPadding())
+            modifier = Modifier.padding(top = if (overlayTop) 0.dp else paddingValues.calculateTopPadding())
         ) {
             when (type) {
                 FFFListType.FOLLOW.name, FFFListType.REPLY.name -> {
-                    val onTabSelected: (Int) -> Unit = { index ->
-                        if (pagerState.currentPage == index) {
-                            refreshState = true
+                    if (!miuix) {
+                        SecondaryScrollableTabRow(
+                            labels = tabList,
+                            onTabSelected = onTabSelected,
+                            modifier = Modifier.padding(
+                                start = paddingValues.calculateLeftPadding(layoutDirection),
+                                end = paddingValues.calculateRightPadding(layoutDirection),
+                            ),
+                            selectedTabIndex = pagerState.currentPage,
+                            indicator = {
+                                TabRowDefaults.SecondaryIndicator(
+                                    Modifier
+                                        .tabIndicatorOffset(
+                                            pagerState.currentPage,
+                                            matchContentSize = true
+                                        )
+                                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                )
+                            },
+                            divider = {}
+                        ) {
+                            tabList.forEachIndexed { index, tab ->
+                                Tab(
+                                    selected = pagerState.currentPage == index,
+                                    onClick = rememberHapticClick { onTabSelected(index) },
+                                    text = { Text(text = tab) }
+                                )
+                            }
                         }
-                        scope.launch { pagerState.animateScrollToPage(index) }
-                    }
-                    SecondaryScrollableTabRow(
-                        labels = tabList,
-                        onTabSelected = onTabSelected,
-                        modifier = Modifier.padding(
-                            start = paddingValues.calculateLeftPadding(layoutDirection),
-                            end = paddingValues.calculateRightPadding(layoutDirection),
-                        ),
-                        selectedTabIndex = pagerState.currentPage,
-                        indicator = {
-                            TabRowDefaults.SecondaryIndicator(
-                                Modifier
-                                    .tabIndicatorOffset(
-                                        pagerState.currentPage,
-                                        matchContentSize = true
-                                    )
-                                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            )
-                        },
-                        divider = {}
-                    ) {
-                        tabList.forEachIndexed { index, tab ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = rememberHapticClick { onTabSelected(index) },
-                                text = { Text(text = tab) }
-                            )
-                        }
-                    }
 
-                    if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
+                        HorizontalDivider()
+                    }
 
                     HorizontalPager(
                         state = pagerState
                     ) { index ->
-                        if (type == FFFListType.FOLLOW.name) {
-                            when (index) {
-                                0, 3 -> FFFContentScreen(
+                        CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
+                            val pagePadding = PaddingValues(
+                                top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
+                                start = paddingValues.calculateLeftPadding(layoutDirection),
+                                bottom = paddingValues.calculateBottomPadding(),
+                            )
+                            if (type == FFFListType.FOLLOW.name) {
+                                when (index) {
+                                    0, 3 -> FFFContentScreen(
+                                        id = id,
+                                        uid = uid,
+                                        type = if (index == 0) FFFListType.FOLLOW.name
+                                        else FFFListType.APK.name,
+                                        paddingValues = pagePadding,
+                                        refreshState = refreshState,
+                                        resetRefreshState = { refreshState = false },
+                                        onViewUser = onViewUser,
+                                        onViewFeed = onViewFeed,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                        onViewFFFList = onViewFFFList,
+                                    )
+
+                                    1, 2 -> CarouselContentScreen(
+                                        url = if (index == 1) "#/topic/userFollowTagList"
+                                        else "#/product/followProductList",
+                                        title = if (index == 1) "我关注的话题"
+                                        else "我关注的数码吧",
+                                        paddingValues = pagePadding,
+                                        needTopPadding = overlayTop,
+                                        refreshState = refreshState,
+                                        resetRefreshState = { refreshState = false },
+                                        onViewUser = onViewUser,
+                                        onViewFeed = onViewFeed,
+                                        onOpenLink = onOpenLink,
+                                        onCopyText = onCopyText,
+                                        onReport = onReport,
+                                    )
+                                }
+                            } else if (type == FFFListType.REPLY.name) {
+                                FFFContentScreen(
                                     id = id,
                                     uid = uid,
-                                    type = if (index == 0) FFFListType.FOLLOW.name
-                                    else FFFListType.APK.name,
-                                    paddingValues = PaddingValues(
-                                        start = paddingValues.calculateLeftPadding(layoutDirection),
-                                        bottom = paddingValues.calculateBottomPadding(),
-                                    ),
+                                    type = if (index == 0) FFFListType.REPLY.name else FFFListType.REPLYME.name,
+                                    paddingValues = pagePadding,
                                     refreshState = refreshState,
                                     resetRefreshState = { refreshState = false },
                                     onViewUser = onViewUser,
@@ -204,47 +238,14 @@ fun FFFListScreen(
                                     onViewFFFList = onViewFFFList,
                                 )
 
-                                1, 2 -> CarouselContentScreen(
-                                    url = if (index == 1) "#/topic/userFollowTagList"
-                                    else "#/product/followProductList",
-                                    title = if (index == 1) "我关注的话题"
-                                    else "我关注的数码吧",
-                                    paddingValues = paddingValues,
-                                    refreshState = refreshState,
-                                    resetRefreshState = { refreshState = false },
-                                    onViewUser = onViewUser,
-                                    onViewFeed = onViewFeed,
-                                    onOpenLink = onOpenLink,
-                                    onCopyText = onCopyText,
-                                    onReport = onReport,
-                                )
                             }
-                        } else if (type == FFFListType.REPLY.name) {
-                            FFFContentScreen(
-                                id = id,
-                                uid = uid,
-                                type = if (index == 0) FFFListType.REPLY.name else FFFListType.REPLYME.name,
-                                paddingValues = PaddingValues(
-                                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                                    bottom = paddingValues.calculateBottomPadding(),
-                                ),
-                                refreshState = refreshState,
-                                resetRefreshState = { refreshState = false },
-                                onViewUser = onViewUser,
-                                onViewFeed = onViewFeed,
-                                onOpenLink = onOpenLink,
-                                onCopyText = onCopyText,
-                                onReport = onReport,
-                                onViewFFFList = onViewFFFList,
-                            )
-
                         }
                     }
 
                 }
 
                 else -> {
-                    if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
+                    if (!miuix) HorizontalDivider()
                     FFFContentScreen(
                         searchQuery = if (searchable) searchQuery else "",
                         topAppBarScrollBehavior = if (coordinatedRefresh) pageScroll else null,
@@ -252,7 +253,7 @@ fun FFFListScreen(
                         uid = uid,
                         type = type,
                         paddingValues = PaddingValues(
-                            top = if (blurList) paddingValues.calculateTopPadding() else 0.dp,
+                            top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
                             start = paddingValues.calculateLeftPadding(layoutDirection),
                             bottom = paddingValues.calculateBottomPadding(),
                         ),

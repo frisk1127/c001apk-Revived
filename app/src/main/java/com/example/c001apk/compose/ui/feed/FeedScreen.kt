@@ -239,7 +239,7 @@ fun FeedScreen(
         FeedReplySortCard(
             replyCount = viewModel.replyCount,
             selected = selected,
-            pinnedTopInset = if (blur) topInset else null,
+            pinnedTopInset = if (miuix) topInset else null,
             isRefreshing = showSortRefresh,
             updateSortReply = { index ->
                 if (!viewModel.isRefreshing && !viewModel.isLoadMore) {
@@ -307,70 +307,114 @@ fun FeedScreen(
                 },
                 actions = {
                     if (viewModel.feedState is LoadingState.Success) {
-                        FeedExportButton((viewModel.feedState as LoadingState.Success).response)
-                        Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            MoreMenuButton { dropdownMenuExpanded = true }
-                            DropdownMenu(
-                                expanded = dropdownMenuExpanded,
-                                onDismissRequest = { dropdownMenuExpanded = false }
+                        val feed = (viewModel.feedState as LoadingState.Success).response
+                        if (miuix) {
+                            androidx.compose.foundation.layout.Row(
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                listOf("复制", "分享")
-                                    .forEachIndexed { index, menu ->
-                                        DropdownMenuItem(
-                                            text = { Text(menu) },
-                                            onClick = {
-                                                dropdownMenuExpanded = false
-                                                when (index) {
-                                                    0 -> context.copyText(
-                                                        getShareText(ShareType.FEED, id)
-                                                    )
-
-                                                    1 -> context.shareText(
-                                                        getShareText(ShareType.FEED, id)
-                                                    )
-                                                }
-                                            }
-                                        )
-                                    }
-                                DropdownMenuItem(
-                                    text = { Text(if (viewModel.isFav) "取消本地收藏" else "本地收藏") },
-                                    onClick = {
-                                        dropdownMenuExpanded = false
-                                        viewModel.onFav()
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端") },
-                                    enabled = isLogin,
-                                    onClick = {
-                                        dropdownMenuExpanded = false
-                                        collectionViewModel.load()
-                                        showCollectionSheet = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            if (viewModel.isBlocked) {
-                                                stringResource(id = R.string.menu_unblock)
-                                            } else {
-                                                "拉黑"
-                                            }
-                                        )
+                                FeedExportButton(feed)
+                                com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                    contentDescription = "动态操作",
+                                    inTopBar = true,
+                                    actions = buildList {
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
+                                        ) { context.copyText(getShareText(ShareType.FEED, id)) })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            "分享", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share
+                                        ) { context.shareText(getShareText(ShareType.FEED, id)) })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            if (viewModel.isFav) "取消本地收藏" else "本地收藏",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Folder,
+                                        ) { viewModel.onFav() })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                            enabled = isLogin,
+                                        ) {
+                                            collectionViewModel.load()
+                                            showCollectionSheet = true
+                                        })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            if (viewModel.isBlocked) context.getString(R.string.menu_unblock) else "拉黑",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                        ) { viewModel.blockUser() })
+                                        if (isLogin) {
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                context.getString(R.string.menu_report),
+                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Report,
+                                            ) { onReport(id, ReportType.FEED) })
+                                        }
                                     },
-                                    onClick = {
-                                        dropdownMenuExpanded = false
-                                        viewModel.blockUser()
-                                    }
                                 )
-                                if (isLogin) {
+                            }
+                        } else {
+                            FeedExportButton(feed)
+                            Box(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                MoreMenuButton { dropdownMenuExpanded = true }
+                                DropdownMenu(
+                                    expanded = dropdownMenuExpanded,
+                                    onDismissRequest = { dropdownMenuExpanded = false }
+                                ) {
+                                    listOf("复制", "分享")
+                                        .forEachIndexed { index, menu ->
+                                            DropdownMenuItem(
+                                                text = { Text(menu) },
+                                                onClick = {
+                                                    dropdownMenuExpanded = false
+                                                    when (index) {
+                                                        0 -> context.copyText(
+                                                            getShareText(ShareType.FEED, id)
+                                                        )
+
+                                                        1 -> context.shareText(
+                                                            getShareText(ShareType.FEED, id)
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(id = R.string.menu_report)) },
+                                        text = { Text(if (viewModel.isFav) "取消本地收藏" else "本地收藏") },
                                         onClick = {
                                             dropdownMenuExpanded = false
-                                            onReport(id, ReportType.FEED)
+                                            viewModel.onFav()
                                         }
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端") },
+                                        enabled = isLogin,
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            collectionViewModel.load()
+                                            showCollectionSheet = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (viewModel.isBlocked) {
+                                                    stringResource(id = R.string.menu_unblock)
+                                                } else {
+                                                    "拉黑"
+                                                }
+                                            )
+                                        },
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            viewModel.blockUser()
+                                        }
+                                    )
+                                    if (isLogin) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(id = R.string.menu_report)) },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                onReport(id, ReportType.FEED)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -404,8 +448,10 @@ fun FeedScreen(
             }
         },
     ) { paddingValues ->
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollBackward)
+        val overlayTop = miuix
         val commentTopInset = with(LocalDensity.current) {
-            if (blur) paddingValues.calculateTopPadding().roundToPx() else 0
+            if (overlayTop) paddingValues.calculateTopPadding().roundToPx() else 0
         }
         LaunchedEffect(id, viewModel.feedState, viewModel.isViewReply, commentStartIndex) {
             if (viewModel.isViewReply && viewModel.feedState is LoadingState.Success) {
@@ -422,9 +468,9 @@ fun FeedScreen(
         }
 
         RefreshContainer(
-            indicatorTopInset = if (blur) paddingValues.calculateTopPadding() else 0.dp,
+            indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
             modifier = Modifier.padding(
-                top = if (blur) 0.dp else paddingValues.calculateTopPadding(),
+                top = if (overlayTop) 0.dp else paddingValues.calculateTopPadding(),
                 end = paddingValues.calculateEndPadding(layoutDirection),
                 start = paddingValues.calculateStartPadding(layoutDirection)
             ),
@@ -440,7 +486,7 @@ fun FeedScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = if (blur) paddingValues.calculateTopPadding() else 0.dp, bottom = paddingValues.calculateBottomPadding()),
+                contentPadding = PaddingValues(top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp, bottom = paddingValues.calculateBottomPadding()),
                 state = lazyListState
             ) {
                 when (viewModel.feedState) {

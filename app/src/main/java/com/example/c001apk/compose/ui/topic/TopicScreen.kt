@@ -72,6 +72,19 @@ import com.example.c001apk.compose.util.makeToast
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.launch
 import com.example.c001apk.compose.ui.component.MoreMenuButton
+import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive
+import com.example.c001apk.compose.ui.component.design.MiuixCascadingMenuButton
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
+import com.example.c001apk.compose.ui.component.design.MiuixTabTopAppBar
+import com.example.c001apk.compose.ui.theme.isMiuix
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/9
@@ -108,27 +121,147 @@ fun TopicScreen(
         }
 
     val context = LocalContext.current
+    val miuix = isMiuix()
     val layoutDirection = LocalLayoutDirection.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    var pagerState: PagerState = rememberPagerState(pageCount = { 0 })
+    val tabList = (viewModel.topicState as? LoadingState.Success)?.let { viewModel.tabList }.orEmpty()
+    val initialPage = remember(tabList, viewModel.selectedTab) {
+        tabList.map { it.pageName }.indexOf(viewModel.selectedTab).coerceAtLeast(0)
+    }
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { tabList.size })
+    var initializedTab by remember(id, tag) { mutableStateOf(false) }
+    LaunchedEffect(tabList, initialPage) {
+        if (tabList.isNotEmpty() && !initializedTab) {
+            initializedTab = true
+            if (pagerState.currentPage != initialPage) {
+                pagerState.scrollToPage(initialPage)
+            }
+        }
+    }
     val scope = rememberCoroutineScope()
     var refreshState by remember { mutableStateOf(false) }
     var sortType by rememberSaveable { mutableStateOf(ProductSortType.REPLY) }
     var isScrollingUp by remember { mutableStateOf(false) }
+    val onTabSelected: (Int) -> Unit = { index ->
+        if (pagerState.currentPage == index) {
+            refreshState = true
+        }
+        scope.launch { pagerState.animateScrollToPage(index) }
+    }
+    val topTitle = (viewModel.topicState as? LoadingState.Success)?.response?.title ?: EMPTY_STRING
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            if (miuix) {
+                MiuixTabTopAppBar(
+                    title = topTitle,
+                    tabs = tabList.map { it.title.orEmpty() },
+                    selectedTabIndex = pagerState.currentPage,
+                    onTabSelected = onTabSelected,
+                    scrollableTabs = true,
+                    navigationIcon = { BackButton { onBackClick() } },
+                    actions = {
+                        if (viewModel.topicState is LoadingState.Success) {
+                            val menuEntry = remember(
+                                viewModel.entityType,
+                                tabList,
+                                pagerState.currentPage,
+                                sortType,
+                                viewModel.isFollowed,
+                                viewModel.isBlocked,
+                                isLogin,
+                            ) {
+                                DropdownEntry(buildList {
+                                    if (viewModel.entityType == "product" &&
+                                        tabList.getOrNull(pagerState.currentPage)?.title == "讨论"
+                                    ) {
+                                        add(
+                                            DropdownItem(
+                                                text = context.getString(R.string.menu_sort),
+                                                summary = context.getString(
+                                                    when (sortType) {
+                                                        ProductSortType.REPLY -> R.string.sort_reply
+                                                        ProductSortType.HOT -> R.string.sort_hot
+                                                        ProductSortType.DATELINE -> R.string.sort_dateline
+                                                    }
+                                                ),
+                                                children = ProductSortType.entries.map { sort ->
+                                                    DropdownItem(
+                                                        text = context.getString(
+                                                            when (sort) {
+                                                                ProductSortType.REPLY -> R.string.sort_reply
+                                                                ProductSortType.HOT -> R.string.sort_hot
+                                                                ProductSortType.DATELINE -> R.string.sort_dateline
+                                                            }
+                                                        ),
+                                                        selected = sort == sortType,
+                                                        onClick = { sortType = sort },
+                                                    )
+                                                },
+                                            )
+                                        )
+                                    }
+                                    if (isLogin) {
+                                        add(
+                                            DropdownItem(
+                                                text = context.getString(
+                                                    if (viewModel.isFollowed) R.string.menu_unfollow else R.string.menu_follow
+                                                ),
+                                                onClick = {
+                                                    if (viewModel.entityType == "topic") viewModel.onGetFollow()
+                                                    else viewModel.onPostFollow()
+                                                },
+                                            )
+                                        )
+                                    }
+                                    add(
+                                        DropdownItem(
+                                            text = context.getString(
+                                                if (viewModel.isBlocked) R.string.menu_unblock else R.string.menu_block
+                                            ),
+                                            onClick = { viewModel.blockTopic() },
+                                        )
+                                    )
+                                })
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                GlassIconButton(
+                                    onClick = rememberHapticClick {
+                                        onSearch(
+                                            viewModel.title,
+                                            if (viewModel.entityType == "topic") "tag" else "product_phone",
+                                            if (viewModel.entityType == "topic") viewModel.title else viewModel.id.orEmpty()
+                                        )
+                                    }
+                                ) {
+                                    top.yukonga.miuix.kmp.basic.Icon(
+                                        MiuixSymbols.Search,
+                                        contentDescription = "搜索",
+                                        modifier = Modifier.size(22.dp),
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                MiuixCascadingMenuButton(
+                                    entry = menuEntry,
+                                    contentDescription = "更多操作",
+                                )
+                            }
+                        }
+                    },
+                )
+            } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
                     .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
-                title = (viewModel.topicState as? LoadingState.Success)?.response?.title
-                            ?: EMPTY_STRING,
+                title = topTitle,
                 actions = {
                     if (viewModel.topicState is LoadingState.Success) {
                         Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
@@ -289,10 +422,10 @@ fun TopicScreen(
         }
     ) { paddingValues ->
 
-        Column(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+        Column(modifier = Modifier.padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding())) {
             when (viewModel.topicState) {
                 LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.fillMaxSize().padding(top = if (miuix) paddingValues.calculateTopPadding() else 0.dp)) {
                         LoadingCard(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -305,84 +438,72 @@ fun TopicScreen(
                 }
 
                 is LoadingState.Success -> {
-
-                    viewModel.tabList?.let { tabList ->
-                        val initialPage =
-                            with(tabList.map { it.pageName }.indexOf(viewModel.selectedTab)) {
-                                if (this == -1) 0 else this
+                    if (tabList.isNotEmpty()) {
+                        if (!miuix) {
+                            SecondaryScrollableTabRow(
+                                labels = tabList.map { it.title.orEmpty() },
+                                onTabSelected = onTabSelected,
+                                modifier = Modifier.padding(
+                                    start = paddingValues.calculateLeftPadding(layoutDirection),
+                                ),
+                                selectedTabIndex = pagerState.currentPage,
+                                indicator = {
+                                    TabRowDefaults.SecondaryIndicator(
+                                        Modifier
+                                            .tabIndicatorOffset(
+                                                pagerState.currentPage,
+                                                matchContentSize = true
+                                            )
+                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                    )
+                                },
+                                divider = {}
+                            ) {
+                                tabList.forEachIndexed { index, tab ->
+                                    Tab(
+                                        selected = pagerState.currentPage == index,
+                                        onClick = rememberHapticClick { onTabSelected(index) },
+                                        text = { Text(text = tab.title.orEmpty()) }
+                                    )
+                                }
                             }
 
-                        pagerState = rememberPagerState(
-                            initialPage = if (initialPage == -1) 0 else initialPage,
-                            pageCount = { tabList.size }
-                        )
-
-                        val onTabSelected: (Int) -> Unit = { index ->
-                            if (pagerState.currentPage == index) {
-                                refreshState = true
-                            }
-                            scope.launch { pagerState.animateScrollToPage(index) }
+                            HorizontalDivider()
                         }
-                        SecondaryScrollableTabRow(
-                            labels = tabList.map { it.title.orEmpty() },
-                            onTabSelected = onTabSelected,
-                            modifier = Modifier.padding(
-                                start = paddingValues.calculateLeftPadding(layoutDirection),
-                            ),
-                            selectedTabIndex = pagerState.currentPage,
-                            indicator = {
-                                TabRowDefaults.SecondaryIndicator(
-                                    Modifier
-                                        .tabIndicatorOffset(
-                                            pagerState.currentPage,
-                                            matchContentSize = true
-                                        )
-                                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                )
-                            },
-                            divider = {}
-                        ) {
-                            tabList.forEachIndexed { index, tab ->
-                                Tab(
-                                    selected = pagerState.currentPage == index,
-                                    onClick = rememberHapticClick { onTabSelected(index) },
-                                    text = { Text(text = tab.title.orEmpty()) }
-                                )
-                            }
-                        }
-
-                        HorizontalDivider()
 
                         HorizontalPager(
                             state = pagerState
                         ) { index ->
-                            TopicContentScreen(
-                                refreshState = refreshState,
-                                resetRefreshState = {
-                                    refreshState = false
-                                },
-                                paddingValues = PaddingValues(
-                                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                                    bottom = paddingValues.calculateBottomPadding(),
-                                ),
-                                entityType = viewModel.entityType,
-                                id = viewModel.id,
-                                url = tabList[index].url.orEmpty(),
-                                title = tabList[index].title.orEmpty(),
-                                productTitle = viewModel.title,
-                                productLogo = viewModel.productLogo,
-                                productConfigRows = viewModel.productConfigRows,
-                                productSheetTopPadding = paddingValues.calculateTopPadding(),
-                                sortType = sortType,
-                                onViewUser = onViewUser,
-                                onViewFeed = onViewFeed,
-                                onOpenLink = onOpenLink,
-                                onCopyText = onCopyText,
-                                onReport = onReport,
-                                isScrollingUp = {
-                                    isScrollingUp = it
-                                }
-                            )
+                            CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
+                                TopicContentScreen(
+                                    refreshState = refreshState,
+                                    resetRefreshState = {
+                                        refreshState = false
+                                    },
+                                    paddingValues = PaddingValues(
+                                        top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
+                                        start = paddingValues.calculateLeftPadding(layoutDirection),
+                                        bottom = paddingValues.calculateBottomPadding(),
+                                    ),
+                                    entityType = viewModel.entityType,
+                                    id = viewModel.id,
+                                    url = tabList[index].url.orEmpty(),
+                                    title = tabList[index].title.orEmpty(),
+                                    productTitle = viewModel.title,
+                                    productLogo = viewModel.productLogo,
+                                    productConfigRows = viewModel.productConfigRows,
+                                    productSheetTopPadding = paddingValues.calculateTopPadding(),
+                                    sortType = sortType,
+                                    onViewUser = onViewUser,
+                                    onViewFeed = onViewFeed,
+                                    onOpenLink = onOpenLink,
+                                    onCopyText = onCopyText,
+                                    onReport = onReport,
+                                    isScrollingUp = {
+                                        isScrollingUp = it
+                                    }
+                                )
+                            }
                         }
 
                     }
