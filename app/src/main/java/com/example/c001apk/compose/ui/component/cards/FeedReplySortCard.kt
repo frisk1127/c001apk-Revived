@@ -38,32 +38,21 @@ fun FeedReplySortCard(
     replyCount: String,
     selected: Int = 0,
     pinnedTopInset: Dp? = null,
+    mergedInTopBar: Boolean = false,
     isRefreshing: Boolean = false,
     updateSortReply: (Int) -> Unit,
 ) {
     if (isMiuix()) {
         val surfaceColor = MiuixTheme.colorScheme.surface
-        val gradientMask = Brush.verticalGradient(
-            0.0f to surfaceColor,
-            0.66f to surfaceColor.copy(alpha = 0.94f),
-            0.84f to surfaceColor.copy(alpha = 0.56f),
-            1.0f to Color.Transparent,
-        )
-        com.example.c001apk.compose.ui.component.design.TabBarSurface(
-            modifier = modifier.fillMaxWidth(),
-            estimatedHeight = 116.dp,
-            pinnedTopInset = pinnedTopInset,
-            bottomFadeHeight = 22.dp,
-        ) {
-            val blurred = com.example.c001apk.compose.ui.component.design.LocalBlurredBar.current
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .then(if (blurred) Modifier else Modifier.background(gradientMask))
-            ) {
-                Column(Modifier.fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp).testTag("miuix-comment-sort"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val bodyContent: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = if (mergedInTopBar) 4.dp else 8.dp, bottom = 4.dp)
+                        .testTag("miuix-comment-sort"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         top.yukonga.miuix.kmp.basic.Text("评论", Modifier.weight(1f), fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface)
@@ -88,8 +77,15 @@ fun FeedReplySortCard(
                     refreshTexts = listOf("下拉刷新", "松开刷新", "正在刷新", "刷新完成"),
                     refreshTextStyle = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
                 ) {}
-                Spacer(Modifier.height(14.dp))
+                if (mergedInTopBar) {
+                    Spacer(Modifier.height(14.dp))
+                }
             }
+        }
+        if (mergedInTopBar) {
+            Column(modifier.fillMaxWidth()) { bodyContent() }
+        } else {
+            Column(modifier.fillMaxWidth()) { bodyContent() }
         }
         return
     }

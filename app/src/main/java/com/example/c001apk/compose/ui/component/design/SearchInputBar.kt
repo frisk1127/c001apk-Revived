@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -58,62 +59,75 @@ fun SearchInputBar(query: String, onQueryChange: (String) -> Unit, onSearch: (St
         )
         return
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        InputField(
-            query = query,
-            onQueryChange = onQueryChange,
-            onSearch = onSearch,
-            expanded = true,
-            onExpandedChange = {},
-            label = hint,
-            leadingIcon = {
-                top.yukonga.miuix.kmp.basic.Icon(
-                    imageVector = MiuixSymbols.Search,
-                    contentDescription = "搜索",
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    modifier = Modifier.padding(start = 12.dp, end = 6.dp).size(20.dp),
-                )
-            },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    top.yukonga.miuix.kmp.basic.IconButton(
-                        onClick = rememberHapticClick { onQueryChange("") },
-                        minWidth = 36.dp,
-                        minHeight = 36.dp,
-                    ) {
-                        top.yukonga.miuix.kmp.basic.Icon(
-                            imageVector = MiuixSymbols.Close,
-                            contentDescription = "清空搜索词",
-                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            },
-            modifier = Modifier.weight(1f).focusRequester(focusRequester),
-        )
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .contentPress(pressedScale = 0.92f)
-                .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.surfaceContainer)
-                .clickable(onClick = rememberHapticClick(onClick = onBack)),
-            contentAlignment = Alignment.Center,
+    val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
+    val barBackdrop = if (scrolled) LocalPageBackdrop.current else null
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val gradientMask = Brush.verticalGradient(
+        0.0f to surfaceColor,
+        0.72f to surfaceColor.copy(alpha = 0.94f),
+        0.90f to surfaceColor.copy(alpha = 0.50f),
+        1.0f to Color.Transparent,
+    )
+    BlurredBar(barBackdrop, bottomFadeHeight = 16.dp) {
+        val useGradientMask = scrolled && barBackdrop == null
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (useGradientMask) Modifier.background(gradientMask) else Modifier)
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            top.yukonga.miuix.kmp.basic.Icon(
-                imageVector = MiuixSymbols.Close,
-                contentDescription = "关闭搜索",
-                tint = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
+            InputField(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearch = onSearch,
+                expanded = true,
+                onExpandedChange = {},
+                label = hint,
+                leadingIcon = {
+                    top.yukonga.miuix.kmp.basic.Icon(
+                        imageVector = MiuixSymbols.Search,
+                        contentDescription = "搜索",
+                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        modifier = Modifier.padding(start = 12.dp, end = 6.dp).size(20.dp),
+                    )
+                },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        top.yukonga.miuix.kmp.basic.IconButton(
+                            onClick = rememberHapticClick { onQueryChange("") },
+                            minWidth = 36.dp,
+                            minHeight = 36.dp,
+                        ) {
+                            top.yukonga.miuix.kmp.basic.Icon(
+                                imageVector = MiuixSymbols.Close,
+                                contentDescription = "清空搜索词",
+                                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
             )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .contentPress(pressedScale = 0.92f)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.surfaceContainer)
+                    .clickable(onClick = rememberHapticClick(onClick = onBack)),
+                contentAlignment = Alignment.Center,
+            ) {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    imageVector = MiuixSymbols.Close,
+                    contentDescription = "关闭搜索",
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

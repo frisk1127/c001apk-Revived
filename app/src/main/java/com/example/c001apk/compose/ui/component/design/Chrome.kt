@@ -45,6 +45,7 @@ fun TopAppBar(
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     colors: TopAppBarColors? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     if (isMiuix()) {
         SideEffect {
@@ -53,18 +54,19 @@ fun TopAppBar(
                 it.heightOffset = 0f
             }
         }
-        val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
+        val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: true) || bottomContent != null
         val barBackdrop = if (scrolled) LocalPageBackdrop.current else null
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
+        val hasBottom = bottomContent != null
         val gradientMask = Brush.verticalGradient(
             0.0f to surfaceColor,
-            0.70f to surfaceColor.copy(alpha = 0.94f),
-            0.88f to surfaceColor.copy(alpha = 0.50f),
+            (if (hasBottom) 0.78f else 0.68f) to surfaceColor.copy(alpha = 0.94f),
+            (if (hasBottom) 0.91f else 0.87f) to surfaceColor.copy(alpha = 0.52f),
             1.0f to Color.Transparent,
         )
-        BlurredBar(barBackdrop, bottomFadeHeight = 14.dp, modifier = modifier) {
+        BlurredBar(barBackdrop, bottomFadeHeight = if (hasBottom) 22.dp else 16.dp, modifier = modifier) {
             val useGradientMask = scrolled && barBackdrop == null
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
@@ -75,7 +77,7 @@ fun TopAppBar(
                 CompositionLocalProvider(LocalCustomTopBarScrolled provides scrolled) {
                     Row(
                         Modifier.fillMaxWidth().windowInsetsPadding(windowInsets).height(64.dp)
-                            .padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+                            .padding(start = 12.dp, end = 12.dp, bottom = if (hasBottom) 0.dp else 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         navigationIcon()
@@ -88,6 +90,9 @@ fun TopAppBar(
                         }
                         actions()
                     }
+                }
+                if (bottomContent != null) {
+                    bottomContent()
                 }
             }
         }
@@ -295,7 +300,12 @@ fun ModalBottomSheet(
                 }
             },
         ) { innerPadding ->
-            Column(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight), content = content)
+            CompositionLocalProvider(
+                LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight), content = content)
+            }
         }
         return
     }

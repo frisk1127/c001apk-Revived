@@ -17,13 +17,14 @@ import top.yukonga.miuix.kmp.basic.*
 import com.example.c001apk.compose.ui.component.design.AppGlyphs
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.contentPress
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun MiuixAccountHeader(modifier: Modifier, loggedIn: Boolean, avatar: String, name: String,
     level: String, experience: String, nextLevel: String, onLogin: () -> Unit,
     onAccounts: () -> Unit, onUser: (String) -> Unit) {
-    Card(modifier.fillMaxWidth().padding(16.dp).contentPress(enabled = loggedIn), insideMargin = PaddingValues(16.dp)) {
+    Card(modifier.fillMaxWidth().padding(horizontal = 16.dp).contentPress(enabled = loggedIn), insideMargin = PaddingValues(16.dp)) {
         if (!loggedIn) {
             BasicComponent(title = "登录酷安", summary = "查看关注、私信和互动消息",
                 insideMargin = PaddingValues(0.dp), endActions = {
@@ -53,14 +54,22 @@ fun MiuixAccountHeader(modifier: Modifier, loggedIn: Boolean, avatar: String, na
 @Composable
 fun MiuixAccountStats(modifier: Modifier, values: List<String>, onOpen: (String, String) -> Unit) {
     val destinations = listOf("动态" to FFFListType.FEED, "关注" to FFFListType.FOLLOW, "粉丝" to FFFListType.FAN)
-    Card(modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth(), insideMargin = PaddingValues(6.dp)) {
         Row(Modifier.fillMaxWidth()) {
             destinations.forEachIndexed { index, (label, type) ->
-                Column(Modifier.weight(1f).contentPress(enabled = CookieUtil.isLogin, pressedScale = .96f)
-                    .clickable(enabled = CookieUtil.isLogin, role = Role.Button) {
-                    onOpen(CookieUtil.uid, type.name)
-                }.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .contentPress(enabled = CookieUtil.isLogin, pressedScale = .96f)
+                        .squircleClip(14.dp)
+                        .clickable(enabled = CookieUtil.isLogin, role = Role.Button) {
+                            onOpen(CookieUtil.uid, type.name)
+                        }
+                        .padding(vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Text(values.getOrNull(index) ?: "—", style = MiuixTheme.textStyles.title3)
                     Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
@@ -76,7 +85,7 @@ fun MiuixAccountShortcuts(modifier: Modifier, onOpen: (String?, String) -> Unit,
         MiuixSymbols.Folder, MiuixSymbols.RecentRegular,
         MiuixSymbols.Pin, MiuixSymbols.Favorites, AppGlyphs.Like, MiuixSymbols.Reply,
     )
-    Card(modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth(), insideMargin = PaddingValues(6.dp)) {
         repeat((labels.size + 2) / 3) { row ->
             Row(Modifier.fillMaxWidth()) {
                 repeat(3) { col ->
@@ -86,18 +95,26 @@ fun MiuixAccountShortcuts(modifier: Modifier, onOpen: (String?, String) -> Unit,
                         return@repeat
                     }
                     val enabled = index < 2 || CookieUtil.isLogin
-                    Column(Modifier.weight(1f).contentPress(enabled = enabled, pressedScale = .96f)
-                        .clickable(enabled = enabled, role = Role.Button) {
-                        when (index) {
-                            0 -> onHistory(HistoryType.FAV.name)
-                            1 -> onHistory(HistoryType.HISTORY.name)
-                            2 -> onOpen(CookieUtil.uid, FFFListType.RECENT.name)
-                            3 -> onOpen(null, FFFListType.COLLECTION.name)
-                            4 -> onOpen(CookieUtil.uid, FFFListType.LIKE.name)
-                            5 -> onOpen(CookieUtil.uid, FFFListType.REPLY.name)
-                        }
-                    }.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .padding(2.dp)
+                            .contentPress(enabled = enabled, pressedScale = .96f)
+                            .squircleClip(14.dp)
+                            .clickable(enabled = enabled, role = Role.Button) {
+                                when (index) {
+                                    0 -> onHistory(HistoryType.FAV.name)
+                                    1 -> onHistory(HistoryType.HISTORY.name)
+                                    2 -> onOpen(CookieUtil.uid, FFFListType.RECENT.name)
+                                    3 -> onOpen(null, FFFListType.COLLECTION.name)
+                                    4 -> onOpen(CookieUtil.uid, FFFListType.LIKE.name)
+                                    5 -> onOpen(CookieUtil.uid, FFFListType.REPLY.name)
+                                }
+                            }
+                            .padding(vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         val color = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant
                         Icon(icons[index], null, tint = color)
                         Text(labels[index], style = MiuixTheme.textStyles.body2,

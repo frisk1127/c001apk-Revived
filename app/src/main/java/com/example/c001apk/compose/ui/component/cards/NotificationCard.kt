@@ -24,10 +24,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.c001apk.compose.ui.component.design.MenuAction
+import com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.contentCard
 import com.example.c001apk.compose.ui.component.design.contentPress
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +65,7 @@ fun NotificationCard(
 
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val context = LocalContext.current
     val isFollow by lazy { data.type == "contacts_follow" }
 
     ConstraintLayout(
@@ -68,6 +74,7 @@ fun NotificationCard(
             .padding(horizontal = if (miuix) 16.dp else 10.dp)
             .contentPress(enabled = miuix)
             .contentCard()
+            .then(if (miuix) Modifier.squircleClip(CardDefaults.CornerRadius) else Modifier)
             .combinedClickable(
                 onClick = {
                     if (isFollow) {
@@ -159,35 +166,46 @@ fun NotificationCard(
                     end.linkTo(parent.end)
                 }) {
 
-            IconButton(
-                modifier = Modifier.contentPress(enabled = miuix, pressedScale = .92f),
-                onClick = com.example.c001apk.compose.ui.component.rememberHapticClick {
-                    dropdownMenuExpanded = true
-                }
-            ) {
-                Icon(
-                    imageVector = if (miuix) MiuixSymbols.More else Icons.Default.ExpandMore,
+            if (miuix) {
+                MiuixActionMenuButton(
                     contentDescription = "更多选项",
-                    tint = MaterialTheme.colorScheme.outline
+                    actions = buildList {
+                        add(MenuAction("拉黑", MiuixSymbols.Blocklist) {})
+                        add(MenuAction(context.getString(R.string.menu_report), MiuixSymbols.Report) {
+                            onReport?.invoke(data.fromuid.orEmpty(), ReportType.USER)
+                        })
+                    },
                 )
-            }
-
-            DropdownMenu(
-                expanded = dropdownMenuExpanded,
-                onDismissRequest = {
-                    dropdownMenuExpanded = false
-                },
-            ) {
-                listOf("拉黑", stringResource(id = R.string.menu_report)).forEachIndexed { index, menu ->
-                    DropdownMenuItem(
-                        text = { Text(menu) },
-                        onClick = {
-                            dropdownMenuExpanded = false
-                            when (index) {
-                                1 -> onReport?.let { it(data.fromuid.orEmpty(), ReportType.USER) }
-                            }
-                        }
+            } else {
+                IconButton(
+                    onClick = com.example.c001apk.compose.ui.component.rememberHapticClick {
+                        dropdownMenuExpanded = true
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ExpandMore,
+                        contentDescription = "更多选项",
+                        tint = MaterialTheme.colorScheme.outline
                     )
+                }
+
+                DropdownMenu(
+                    expanded = dropdownMenuExpanded,
+                    onDismissRequest = {
+                        dropdownMenuExpanded = false
+                    },
+                ) {
+                    listOf("拉黑", stringResource(id = R.string.menu_report)).forEachIndexed { index, menu ->
+                        DropdownMenuItem(
+                            text = { Text(menu) },
+                            onClick = {
+                                dropdownMenuExpanded = false
+                                when (index) {
+                                    1 -> onReport?.let { it(data.fromuid.orEmpty(), ReportType.USER) }
+                                }
+                            }
+                        )
+                    }
                 }
             }
 

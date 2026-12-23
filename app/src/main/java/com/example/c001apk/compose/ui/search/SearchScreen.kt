@@ -1,7 +1,8 @@
 package com.example.c001apk.compose.ui.search
 
-import com.example.c001apk.compose.ui.component.design.pageScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -188,10 +189,12 @@ fun SearchScreen(
     ) { paddingValues ->
 
         val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+        val scrollState = rememberScrollState()
+        ReportHeaderScroll(scrollState.canScrollBackward)
         Column(
-            modifier = if (com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled())
-                Modifier.fillMaxSize().pageScroll(rememberScrollState(), paddingValues)
-            else Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())
+            modifier = if (miuix)
+                Modifier.fillMaxSize().verticalScroll(scrollState).padding(paddingValues)
+            else Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()).verticalScroll(scrollState)
         ) {
             if (!miuix) HorizontalDivider()
 

@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -624,7 +625,9 @@ fun ListItemDialogItem(
         ) {
             top.yukonga.miuix.kmp.basic.BasicComponent(
                 title = title,
-                modifier = Modifier.semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.RadioButton },
+                modifier = Modifier
+                    .squircleClip(12.dp)
+                    .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.RadioButton },
                 onClick = hapticClick,
                 endActions = { com.example.c001apk.compose.ui.component.design.ChoiceIndicator(selected) },
             )

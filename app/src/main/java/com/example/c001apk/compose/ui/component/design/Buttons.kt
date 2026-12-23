@@ -126,6 +126,11 @@ fun StyleButton(
     if (isMiuix()) {
         if (LocalDialogAction.current) {
             val role = if (primary) GlassDialogButtonRole.Primary else GlassDialogButtonRole.Normal
+            val foreground = if (primary) {
+                if (enabled) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
+            } else {
+                if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSurface
+            }
             GlassDialogButton(
                 onClick = onClick,
                 modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -133,7 +138,9 @@ fun StyleButton(
                 role = role,
             ) {
                 CompositionLocalProvider(
-                    LocalTextStyle provides MiuixTheme.textStyles.button,
+                    LocalContentColor provides foreground,
+                    top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
+                    LocalTextStyle provides MiuixTheme.textStyles.button.copy(color = foreground),
                 ) { content() }
             }
         } else {

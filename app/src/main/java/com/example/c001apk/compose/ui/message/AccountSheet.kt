@@ -18,7 +18,10 @@ import com.example.c001apk.compose.SavedAccount
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.design.*
+import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.util.decode
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +34,9 @@ fun AccountSheet(onDismiss: () -> Unit, onLogin: () -> Unit) {
             if (!com.example.c001apk.compose.ui.theme.isMiuix()) Text("账号管理", style = MaterialTheme.typography.titleLarge)
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(prefs.accounts, key = { it.uid }) { account ->
-                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    val miuix = isMiuix()
+                    Row(Modifier.fillMaxWidth()
+                        .then(if (miuix) Modifier.squircleClip(14.dp) else Modifier.clip(MaterialTheme.shapes.large))
                         .clickable(enabled = !viewModel.busy) {
                             if (account.encryptedToken.isEmpty()) { onDismiss(); onLogin() }
                             else viewModel.switchTo(account.uid)
@@ -39,9 +44,17 @@ fun AccountSheet(onDismiss: () -> Unit, onLogin: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CoilLoader(url = account.avatar, modifier = Modifier.size(44.dp).clip(CircleShape))
                         Column(Modifier.weight(1f)) {
-                            Text(runCatching { account.username.decode }.getOrDefault(account.username), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (prefs.isLogin && prefs.uid == account.uid) "当前账号" else if (account.encryptedToken.isEmpty()) "登录已失效，点击重新登录" else "UID: ${account.uid}",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = runCatching { account.username.decode }.getOrDefault(account.username),
+                                color = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (prefs.isLogin && prefs.uid == account.uid) "当前账号" else if (account.encryptedToken.isEmpty()) "登录已失效，点击重新登录" else "UID: ${account.uid}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         TextButton(onClick = { removing = account }, enabled = !viewModel.busy) { Text("移除") }
                     }

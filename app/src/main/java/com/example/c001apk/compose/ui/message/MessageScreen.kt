@@ -6,14 +6,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.c001apk.compose.ui.component.design.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TextButton
 import com.example.c001apk.compose.ui.component.design.RefreshContainer
+import com.example.c001apk.compose.ui.component.design.activeGlassBackdrop
+import com.example.c001apk.compose.ui.component.rememberHapticClick
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -38,8 +45,15 @@ import com.example.c001apk.compose.ui.component.cards.iconList
 import com.example.c001apk.compose.ui.component.cards.titleList
 import com.example.c001apk.compose.ui.notification.NoticeType
 import com.example.c001apk.compose.util.ReportType
+import com.example.c001apk.compose.util.decode
 import com.example.c001apk.compose.util.makeToast
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/2
@@ -75,47 +89,106 @@ fun MessageScreen(
     }
 
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val lazyListState = rememberLazyListState()
+    val pageScroll = MiuixScrollBehavior()
+    val accountTitle = if (prefs.isLogin) {
+        runCatching { prefs.username.decode }.getOrDefault(prefs.username).ifBlank { "我的" }
+    } else {
+        "我的"
+    }
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (miuix) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
+        topBar = {
+            if (miuix) {
+                val scrolled = com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState.current?.effectiveScrolled ?: false
+                GlassTopAppBar(
+                    title = accountTitle,
+                    isContentScrolled = scrolled,
+                    expandable = true,
+                    progressiveBlur = true,
+                    scrollBehavior = pageScroll,
+                    backdrop = activeGlassBackdrop(),
+                    bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
+                    actions = {
+                        GlassIconButton(onClick = rememberHapticClick { showAccounts = true }) {
+                            Icon(
+                                MiuixSymbols.Contacts,
+                                contentDescription = "账号管理",
+                                modifier = Modifier.size(22.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                    },
+                )
+            }
+        },
     ) { paddingValues ->
+        if (miuix) {
+            ReportHeaderScroll(lazyListState.canScrollBackward)
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding())
         ) {
-            MessageHeaderCard(
-                modifier = Modifier.padding(
-                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                ),
-                isLogin = prefs.isLogin,
-                userAvatar = prefs.userAvatar,
-                userName = prefs.username,
-                level = prefs.level,
-                experience = prefs.experience,
-                nextLevelExperience = prefs.nextLevelExperience,
-                onLogin = { showAccounts = true },
-                onAccounts = {
-                    showAccounts = true
-                },
-                onViewUser = onViewUser
-            )
+            if (!miuix) {
+                MessageHeaderCard(
+                    modifier = Modifier.padding(
+                        start = paddingValues.calculateLeftPadding(layoutDirection),
+                    ),
+                    isLogin = prefs.isLogin,
+                    userAvatar = prefs.userAvatar,
+                    userName = prefs.username,
+                    level = prefs.level,
+                    experience = prefs.experience,
+                    nextLevelExperience = prefs.nextLevelExperience,
+                    onLogin = { showAccounts = true },
+                    onAccounts = {
+                        showAccounts = true
+                    },
+                    onViewUser = onViewUser
+                )
 
-            if (!miuix) HorizontalDivider()
+                HorizontalDivider()
+            }
 
             RefreshContainer(
                 modifier = Modifier.padding(
                     start = paddingValues.calculateLeftPadding(layoutDirection),
                 ),
-                indicatorTopInset = if (miuix) 12.dp else 0.dp,
+                indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
+                topAppBarScrollBehavior = if (miuix) pageScroll else null,
                 isRefreshing = viewModel.isRefreshing,
                 onRefresh = viewModel::refresh,
 
             ) {
                 LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp + paddingValues.calculateBottomPadding()),
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = (if (miuix) paddingValues.calculateTopPadding() else 0.dp) + 8.dp,
+                        bottom = 10.dp + paddingValues.calculateBottomPadding(),
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (miuix) {
+                        item(key = "accountHeader") {
+                            MessageHeaderCard(
+                                modifier = Modifier,
+                                isLogin = prefs.isLogin,
+                                userAvatar = prefs.userAvatar,
+                                userName = prefs.username,
+                                level = prefs.level,
+                                experience = prefs.experience,
+                                nextLevelExperience = prefs.nextLevelExperience,
+                                onLogin = { showAccounts = true },
+                                onAccounts = { showAccounts = true },
+                                onViewUser = onViewUser,
+                            )
+                        }
+                    }
                     item(key = "fff") {
                         Column {
                             if (miuix) SmallTitle("账号概览")

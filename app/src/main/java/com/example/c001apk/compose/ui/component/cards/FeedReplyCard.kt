@@ -112,7 +112,12 @@ fun FeedReplyCard(
             .combinedClickable(
                 onClick = {
                     if (isLikeReply) {
-                        // no action
+                        val targetUrl = data.url?.takeIf { it.isNotBlank() }
+                            ?: data.feed?.url?.takeIf { it.isNotBlank() }
+                            ?: data.fid?.takeIf { it.isNotBlank() }?.let { "/feed/$it" }
+                        if (!targetUrl.isNullOrBlank()) {
+                            onOpenLink(targetUrl, null)
+                        }
                     } else if (isFeedReply) {
                         if (isLogin) {
                             performHapticClick()

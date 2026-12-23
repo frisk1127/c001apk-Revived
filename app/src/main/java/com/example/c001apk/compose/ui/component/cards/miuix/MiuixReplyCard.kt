@@ -85,12 +85,16 @@ fun MiuixReplyCard(
             data.userInfo?.userAvatar ?: data.userAvatar)
         else context.makeToast("请先登录")
     }
+    val likeTargetUrl = data.url?.takeIf { it.isNotBlank() }
+        ?: data.feed?.url?.takeIf { it.isNotBlank() }
+        ?: data.fid?.takeIf { it.isNotBlank() }?.let { "/feed/$it" }
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (feedReply) 5.dp else 0.dp)
             .testTag("miuix-comment-${data.id}").contentPress(),
         cornerRadius = 20.dp, insideMargin = PaddingValues(16.dp),
         pressFeedbackType = PressFeedbackType.None,
-        onClick = if (likeNotice) null else if (feedReply) reply else ({ onOpenLink(data.url.orEmpty(), null) }),
+        onClick = if (likeNotice) (likeTargetUrl?.let { target -> { onOpenLink(target, null) } })
+            else if (feedReply) reply else ({ onOpenLink(data.url.orEmpty(), null) }),
         onLongPress = { onCopyText(data.message) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -145,7 +149,7 @@ fun MiuixReplyCard(
         val body = message.withoutImagePlaceholder(!likeNotice && !data.picArr.isNullOrEmpty())
         ContentRichText(body, onOpenLink, Modifier.fillMaxWidth())
         if (likeNotice) {
-            ReplySource(data.username, data.message, data.pic, null, onOpenLink)
+            ReplySource(data.username, data.message, data.pic, likeTargetUrl, onOpenLink)
         } else {
             if (!data.picArr.isNullOrEmpty()) NineImageView(
                 modifier = Modifier.fillMaxWidth().padding(top = if (body.isBlank()) 0.dp else 12.dp).squircleClip(12.dp),

@@ -55,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -174,9 +175,20 @@ fun FeedScreen(
     LaunchedEffect(viewModel.isRefreshing, refreshingSort) {
         if (!viewModel.isRefreshing) refreshingSort = false
     }
-    val shouldShowSortCard by remember(commentStartIndex) {
-        derivedStateOf { lazyListState.firstVisibleItemIndex >= commentStartIndex }
+    var baseTopPadding by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val baseTopPaddingPx = with(density) { baseTopPadding.roundToPx() }
+    val shouldShowSortCard by remember(commentStartIndex, baseTopPaddingPx) {
+        derivedStateOf {
+            if (lazyListState.firstVisibleItemIndex > commentStartIndex) {
+                true
+            } else {
+                val sortItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "sort" }
+                sortItem != null && sortItem.offset <= baseTopPaddingPx
+            }
+        }
     }
+    val pinSortInTopBar = miuix && viewModel.feedState is LoadingState.Success && shouldShowSortCard
     val shouldShowTopCard by remember {
         derivedStateOf { lazyListState.firstVisibleItemIndex > 0 }
     }
@@ -235,20 +247,22 @@ fun FeedScreen(
         replyLauncher.launch(intent, options)
     }
 
-    val commentHeader: @Composable (Dp) -> Unit = { topInset ->
+    val onSelectReplySort: (Int) -> Unit = { index ->
+        if (!viewModel.isRefreshing && !viewModel.isLoadMore) {
+            setReplyType(index)
+            refreshingSort = miuix
+            if (shouldShowSortCard) viewModel.isViewReply = true
+            viewModel.refresh()
+        }
+    }
+
+    val commentHeader: @Composable (Boolean) -> Unit = { mergedInTopBar ->
         FeedReplySortCard(
             replyCount = viewModel.replyCount,
             selected = selected,
-            pinnedTopInset = if (miuix) topInset else null,
+            mergedInTopBar = mergedInTopBar,
             isRefreshing = showSortRefresh,
-            updateSortReply = { index ->
-                if (!viewModel.isRefreshing && !viewModel.isLoadMore) {
-                    setReplyType(index)
-                    refreshingSort = miuix
-                    if (shouldShowSortCard) viewModel.isViewReply = true
-                    viewModel.refresh()
-                }
-            },
+            updateSortReply = onSelectReplySort,
         )
         if (!miuix) HorizontalDivider()
     }
@@ -257,6 +271,9 @@ fun FeedScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
+                bottomContent = if (pinSortInTopBar) ({
+                    commentHeader(true)
+                }) else null,
                 navigationIcon = {
                     BackButton(
                         onBackClick = onBackClick,
@@ -450,8 +467,12 @@ fun FeedScreen(
     ) { paddingValues ->
         com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollBackward)
         val overlayTop = miuix
+        if (!pinSortInTopBar && paddingValues.calculateTopPadding() > 0.dp) {
+            baseTopPadding = paddingValues.calculateTopPadding()
+        }
+        val effectiveTopPadding = if (baseTopPadding > 0.dp) baseTopPadding else paddingValues.calculateTopPadding()
         val commentTopInset = with(LocalDensity.current) {
-            if (overlayTop) paddingValues.calculateTopPadding().roundToPx() else 0
+            if (overlayTop) effectiveTopPadding.roundToPx() else 0
         }
         LaunchedEffect(id, viewModel.feedState, viewModel.isViewReply, commentStartIndex) {
             if (viewModel.isViewReply && viewModel.feedState is LoadingState.Success) {
@@ -468,9 +489,9 @@ fun FeedScreen(
         }
 
         RefreshContainer(
-            indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
+            indicatorTopInset = if (overlayTop) effectiveTopPadding else 0.dp,
             modifier = Modifier.padding(
-                top = if (overlayTop) 0.dp else paddingValues.calculateTopPadding(),
+                top = if (overlayTop) 0.dp else effectiveTopPadding,
                 end = paddingValues.calculateEndPadding(layoutDirection),
                 start = paddingValues.calculateStartPadding(layoutDirection)
             ),
@@ -486,7 +507,7 @@ fun FeedScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp, bottom = paddingValues.calculateBottomPadding()),
+                contentPadding = PaddingValues(top = if (overlayTop) effectiveTopPadding else 0.dp, bottom = paddingValues.calculateBottomPadding()),
                 state = lazyListState
             ) {
                 when (viewModel.feedState) {
@@ -553,8 +574,15 @@ fun FeedScreen(
                             }
                         }
 
-                        if (miuix) stickyHeader(key = "sort") { commentHeader(paddingValues.calculateTopPadding()) }
-                        else item(key = "sort") { commentHeader(0.dp) }
+                        item(key = "sort") {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().then(
+                                    if (pinSortInTopBar) Modifier.graphicsLayer { alpha = 0f } else Modifier
+                                )
+                            ) {
+                                commentHeader(false)
+                            }
+                        }
 
                         if (viewModel.listType == "lastupdate_desc") {
                             if (!response.topReplyRows.isNullOrEmpty()) {
