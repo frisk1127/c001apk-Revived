@@ -35,6 +35,7 @@ class SketchContentLoaderImpl : ContentLoader, LifecycleObserver {
     private lateinit var frameLayout: FrameLayout
     private var isLongHeightImage = false
     private var isLongWidthImage = false
+    private var animFinished = false
     private var screenHeight = 0
     private var screenWidth = 0
     private var longImageHeightOrWidth = 0
@@ -162,6 +163,7 @@ class SketchContentLoaderImpl : ContentLoader, LifecycleObserver {
     }
 
     override fun loadAnimFinish() {
+        animFinished = true
         if (isLongHeightImage || isLongWidthImage) {
 
         } else {
@@ -189,8 +191,10 @@ class SketchContentLoaderImpl : ContentLoader, LifecycleObserver {
         }
         if (isLongHeightImage || isLongWidthImage) {
 
-        } else {
+        } else if (!animFinished) {
             sketchImageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        } else {
+            sketchImageView.scaleType = ImageView.ScaleType.FIT_CENTER
         }
         return isLongHeightImage || isLongWidthImage
     }

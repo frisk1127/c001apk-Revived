@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.util.Log
 import android.util.TypedValue
@@ -77,6 +78,8 @@ internal class MediaContentLoader(
     private var videoWidth = 0
     private var videoHeight = 0
     private var videoRotationDegrees = 0
+    private var videoContainerRotationDegrees = 0
+    private var staticOrientationFixDegrees = 0
     private var pixelWidthHeightRatio = 1f
     private var bindGeneration = 0
     private var disposed = false
@@ -297,9 +300,15 @@ internal class MediaContentLoader(
         executor.execute {
             val video = info.embeddedVideoLength?.let { extractVideo(file, it) }
                 ?: resolveExternalVideo()
+            val containerRotation = video?.let(::readVideoContainerRotation) ?: 0
+            val staticHasExifRotation = hasStaticExifRotation(file)
             root.post {
                 if (generation == bindGeneration && video != null) {
                     extractedVideo = video
+                    videoContainerRotationDegrees = containerRotation
+                    if (!staticHasExifRotation && (containerRotation == 90 || containerRotation == 270)) {
+                        alignStaticOrientationWithVideo(containerRotation)
+                    }
                     logState("video ready")
                     setControlsVisible(true)
                     positionControls()
@@ -610,8 +619,56 @@ internal class MediaContentLoader(
         videoHeight = height
         videoRotationDegrees = ((unappliedRotationDegrees % 360) + 360) % 360
         this.pixelWidthHeightRatio = pixelWidthHeightRatio
+        if (videoContainerRotationDegrees == 90 || videoContainerRotationDegrees == 270) {
+            alignStaticOrientationWithVideo(videoContainerRotationDegrees)
+        }
         positionVideoLayer()
         updateVideoTransform()
+    }
+
+    private fun readVideoContainerRotation(video: File): Int = runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(video.absolutePath)
+            val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+            ((rot % 360) + 360) % 360
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0)
+
+    private fun hasStaticExifRotation(file: File): Boolean = runCatching {
+        val orientation = ExifInterface(file.absolutePath).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_UNDEFINED,
+        )
+        orientation != ExifInterface.ORIENTATION_UNDEFINED && orientation != ExifInterface.ORIENTATION_NORMAL
+    }.getOrDefault(false)
+
+    private fun alignStaticOrientationWithVideo(containerRotation: Int) {
+        if (staticOrientationFixDegrees != 0) return
+        val zoomer = imageZoomer ?: return
+        val rect = delegate.displayRect
+        if (rect.isEmpty) return
+        val staticLandscape = rect.width() > rect.height()
+        // Check if video display dimensions (after rotation) have the opposite orientation from the static image.
+        val rawW = videoWidth * pixelWidthHeightRatio
+        val rawH = videoHeight.toFloat()
+        val swapped = videoRotationDegrees == 90 || videoRotationDegrees == 270
+        val vidDisplayW = if (swapped) rawH else rawW
+        val vidDisplayH = if (swapped) rawW else rawH
+        val videoIndicatesOpposite = if (vidDisplayW > 0f && vidDisplayH > 0f && kotlin.math.abs(vidDisplayW - vidDisplayH) > 4f) {
+            (vidDisplayW > vidDisplayH) != staticLandscape
+        } else {
+            // Before ExoPlayer reports size, still images stripped of EXIF by CDN are usually stored landscape while 90/270 video is portrait.
+            staticLandscape
+        }
+        if (videoIndicatesOpposite && zoomer.isWorking) {
+            staticOrientationFixDegrees = containerRotation
+            zoomer.rotateTo(containerRotation)
+            boundImage?.let(::bindExitPreview)
+        }
     }
 
     override fun onPlaybackEnded() {
@@ -1058,6 +1115,12 @@ internal class MediaContentLoader(
         bitmap: Bitmap,
     ): Bitmap {
         if (!BitmapUtil.shouldApplyExifRotation(bounds.outMimeType, file.absolutePath, bounds.outWidth, bounds.outHeight)) {
+            if (staticOrientationFixDegrees != 0) {
+                val matrix = Matrix().apply { setRotate(staticOrientationFixDegrees.toFloat()) }
+                val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+                if (rotated !== bitmap) bitmap.recycle()
+                return rotated
+            }
             return bitmap
         }
         val orientation = runCatching {
@@ -1067,11 +1130,23 @@ internal class MediaContentLoader(
             )
         }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
         if (orientation == ExifInterface.ORIENTATION_UNDEFINED || orientation == ExifInterface.ORIENTATION_NORMAL) {
+            if (staticOrientationFixDegrees != 0) {
+                val matrix = Matrix().apply { setRotate(staticOrientationFixDegrees.toFloat()) }
+                val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+                if (rotated !== bitmap) bitmap.recycle()
+                return rotated
+            }
             return bitmap
         }
         val matrix = Matrix()
         ImageOrientationCorrector.initializeMatrixForExifRotation(orientation, matrix)
-        if (matrix.isIdentity) return bitmap
+        if (matrix.isIdentity) {
+            if (staticOrientationFixDegrees != 0) {
+                matrix.setRotate(staticOrientationFixDegrees.toFloat())
+            } else {
+                return bitmap
+            }
+        }
         val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         if (rotated !== bitmap) {
             bitmap.recycle()

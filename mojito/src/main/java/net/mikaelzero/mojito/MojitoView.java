@@ -295,8 +295,10 @@ public class MojitoView extends FrameLayout {
         isAnimating = false;
         setContentCornerRadius(0f);
         setImageDataOfAnimatorEnd();
-        changeContentViewToFullscreen();
+        // Switch scaleType to FIT_CENTER before expanding layout to fullscreen so onSizeChanged
+        // never triggers an intermediate CENTER_CROP zoom frame.
         contentLoader.loadAnimFinish();
+        changeContentViewToFullscreen();
         if (onMojitoViewCallback != null) {
             onMojitoViewCallback.showFinish(MojitoView.this, false);
         }
