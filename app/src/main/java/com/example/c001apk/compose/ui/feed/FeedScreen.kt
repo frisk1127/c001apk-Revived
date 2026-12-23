@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.Reply
 import com.example.c001apk.compose.ui.component.design.DropdownMenu
 import com.example.c001apk.compose.ui.component.design.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
 import com.example.c001apk.compose.ui.component.design.FloatingActionButton
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
@@ -175,7 +177,6 @@ fun FeedScreen(
     LaunchedEffect(viewModel.isRefreshing, refreshingSort) {
         if (!viewModel.isRefreshing) refreshingSort = false
     }
-    var baseTopPadding by remember { mutableStateOf(0.dp) }
     val shouldShowSortCard by remember(commentStartIndex) {
         derivedStateOf {
             val visible = lazyListState.layoutInfo.visibleItemsInfo
@@ -471,12 +472,12 @@ fun FeedScreen(
     ) { paddingValues ->
         com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollBackward)
         val overlayTop = miuix
-        if (!pinSortInTopBar && paddingValues.calculateTopPadding() > 0.dp) {
-            baseTopPadding = paddingValues.calculateTopPadding()
-        }
-        val effectiveTopPadding = if (baseTopPadding > 0.dp) baseTopPadding else paddingValues.calculateTopPadding()
-        val commentTopInset = with(LocalDensity.current) {
-            if (overlayTop) effectiveTopPadding.roundToPx() else 0
+        // Keep LazyColumn's top contentPadding strictly constant (statusBar + 64.dp) in Miuix mode
+        // so docking/undocking the pinned sort bar in TopAppBar never feeds back into scroll offsets.
+        val effectiveTopPadding = if (overlayTop) {
+            TopAppBarDefaults.windowInsets.asPaddingValues().calculateTopPadding() + 64.dp
+        } else {
+            paddingValues.calculateTopPadding()
         }
         LaunchedEffect(id, viewModel.feedState, viewModel.isViewReply, commentStartIndex) {
             if (viewModel.isViewReply && viewModel.feedState is LoadingState.Success) {
@@ -485,8 +486,7 @@ fun FeedScreen(
                 withFrameNanos { }
                 val layout = lazyListState.layoutInfo
                 layout.visibleItemsInfo.firstOrNull { it.key == "sort" }?.let { header ->
-                    val safeTop = layout.viewportStartOffset + commentTopInset
-                    lazyListState.scrollBy((header.offset - safeTop).toFloat())
+                    lazyListState.scrollBy(header.offset.toFloat())
                 }
                 viewModel.isViewReply = false
             }

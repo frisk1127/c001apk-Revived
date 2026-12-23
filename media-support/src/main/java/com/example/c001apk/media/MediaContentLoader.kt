@@ -262,6 +262,11 @@ internal class MediaContentLoader(
 
         imageZoomer = (delegate.providerRealView() as? SketchImageView)?.zoomer
         imageZoomer?.addOnMatrixChangeListener(matrixChangeListener)
+        if (mediaHint == RichMediaHint.LIVE_PHOTO) {
+            LivePhotoOrientationCache.get(context, imageUrl)?.let { cachedDegrees ->
+                requiredStaticRotationDegrees = cachedDegrees
+            }
+        }
         (context as? LifecycleOwner)?.lifecycle?.addObserver(this)
     }
 
@@ -304,15 +309,16 @@ internal class MediaContentLoader(
             val video = info.embeddedVideoLength?.let { extractVideo(file, it) }
                 ?: resolveExternalVideo()
             val containerRotation = video?.let(::readVideoContainerRotation) ?: 0
-            val computedFixDegrees = if (video != null) {
-                computeRequiredStaticRotation(
+            val cachedFix = LivePhotoOrientationCache.get(context, imageUrl)
+            val computedFixDegrees = when {
+                cachedFix != null -> cachedFix
+                video != null -> computeRequiredStaticRotation(
                     imageFile = file,
                     videoFile = video,
                     containerRotation = containerRotation,
                     presentationTimestampUs = info.presentationTimestampUs,
-                )
-            } else {
-                0
+                ).also { LivePhotoOrientationCache.put(context, imageUrl, it) }
+                else -> 0
             }
             root.post {
                 if (generation == bindGeneration && video != null) {
@@ -809,7 +815,7 @@ internal class MediaContentLoader(
 
     private fun applyRequiredStaticRotationIfReady() {
         val targetDegrees = requiredStaticRotationDegrees
-        if (targetDegrees == 0) return
+        if (targetDegrees == 0 || !loadAnimationFinished) return
         val zoomer = imageZoomer ?: return
         if (!zoomer.isWorking) return
         val normalizedCurrent = ((zoomer.rotateDegrees % 360) + 360) % 360
@@ -1365,11 +1371,42 @@ internal class MediaContentLoader(
         const val TAG = "MojitoMedia"
         const val MAX_EXTERNAL_VIDEO_BYTES = 128L * 1024 * 1024
         const val MAX_VIDEO_CACHE_BYTES = 30L * 1024 * 1024
-        const val LAYER_CROSSFADE_DURATION_MS = 250L
+        const val LAYER_CROSSFADE_DURATION_MS = 120L
         const val MENU_ANIMATION_DURATION_MS = 160L
         const val MENU_INITIAL_SCALE = 0.88f
         const val EXIT_CONTROL_FADE_DURATION_MS = 120L
         const val EXIT_CONTROL_FADE_SCALE_RANGE = 0.08f
         val LAYER_CROSSFADE_INTERPOLATOR = PathInterpolator(0.4f, 0f, 0.2f, 1f)
     }
+}
+
+private object LivePhotoOrientationCache {
+    private const val PREFS_NAME = "live_photo_orientation_cache"
+    private const val MAX_ENTRIES = 256
+    private val memory = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    fun get(context: Context, url: String): Int? {
+        val key = keyOf(url)
+        memory[key]?.let { return it }
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.contains(key)) return null
+        val value = prefs.getInt(key, 0)
+        memory[key] = value
+        return value
+    }
+
+    fun put(context: Context, url: String, degrees: Int) {
+        val normalized = ((degrees % 360) + 360) % 360
+        val key = keyOf(url)
+        memory[key] = normalized
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.all.size >= MAX_ENTRIES) {
+            prefs.edit().clear().putInt(key, normalized).apply()
+        } else {
+            prefs.edit().putInt(key, normalized).apply()
+        }
+    }
+
+    private fun keyOf(url: String): String =
+        url.substringBefore('?').substringBefore('#')
 }
