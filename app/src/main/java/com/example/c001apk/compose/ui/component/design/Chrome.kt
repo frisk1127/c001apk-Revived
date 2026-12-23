@@ -190,6 +190,7 @@ fun MiuixTabTopAppBar(
                         tabs = tabs,
                         selectedIndex = safeIndex,
                         onSelect = { haptic(); onTabSelected(it) },
+                        backdrop = backdrop,
                         surfaceAlpha = tabSurfaceAlpha,
                         modifier = tabModifier,
                     )

@@ -79,6 +79,7 @@ fun HomeTopicScreen(
         else -> throw IllegalArgumentException("invalid type: $type")
     }
     val listState = rememberLazyListState()
+    com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(listState.canScrollBackward)
     var pageState: PagerState
     var tabList: List<TopicBean>?
 

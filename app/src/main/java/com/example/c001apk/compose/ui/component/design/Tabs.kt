@@ -31,7 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -106,6 +109,7 @@ fun FilledTabs(
             tabs = tabs,
             selectedIndex = safeIndex,
             onSelect = onTabSelected,
+            backdrop = backdrop,
             surfaceAlpha = 1f,
             modifier = modifier.fillMaxWidth(),
         )
@@ -125,11 +129,13 @@ internal fun AutoTrackingScrollableTabs(
     tabs: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    surfaceAlpha: Float,
+    backdrop: Backdrop? = null,
+    surfaceAlpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val safeIndex = selectedIndex.coerceIn(tabs.indices)
     val listState = rememberLazyListState()
+    val pillGlassVisuals = GlassPopupDefaults.visuals()
     LaunchedEffect(safeIndex, tabs.size) {
         if (tabs.isEmpty()) return@LaunchedEffect
         val info = listState.layoutInfo
@@ -172,14 +178,20 @@ internal fun AutoTrackingScrollableTabs(
                 animationSpec = tween(180),
                 label = "tab-pill-fg",
             )
+            val useGlass = !selected && backdrop != null
+            val glassModifier = if (useGlass) {
+                glassSurface(backdrop = backdrop, visuals = pillGlassVisuals)(CircleShape)
+            } else {
+                Modifier.background(containerColor)
+            }
             Box(
                 modifier = Modifier
                     .height(38.dp)
                     .contentPress(enabled = true)
                     .clip(CircleShape)
-                    .background(containerColor)
+                    .then(glassModifier)
                     .then(
-                        if (!selected) {
+                        if (!selected && !useGlass) {
                             Modifier.border(
                                 width = 0.75.dp,
                                 color = MiuixTheme.colorScheme.outline.copy(alpha = 0.35f),

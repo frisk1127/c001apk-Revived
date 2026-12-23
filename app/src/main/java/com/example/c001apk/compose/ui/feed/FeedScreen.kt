@@ -727,7 +727,19 @@ fun FeedScreen(
         viewModel.resetReplyState()
     }
 
-    if (openBottomSheet) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var isFeedResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
+            isFeedResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (openBottomSheet && isFeedResumed) {
         val topInsetPx = WindowInsets.systemBars.getTop(LocalDensity.current)
         val topInset = with(LocalDensity.current) { topInsetPx.toDp() }
 

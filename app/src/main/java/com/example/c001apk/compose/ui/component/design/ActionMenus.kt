@@ -58,9 +58,8 @@ internal fun GlassOverlayHostLayer(host: GlassOverlayHost, modifier: Modifier = 
     Box(modifier) {
         host.entries.forEach { entry ->
             key(entry) {
-                CompositionLocalProvider(entry.locals.value) {
-                    entry.content.value(this)
-                }
+                // 不重放来自 GlassTopAppBar 的局部 CompositionLocal，避免弹窗继承顶栏未滚动时的 0f 透明上下文。
+                entry.content.value(this)
             }
         }
     }
