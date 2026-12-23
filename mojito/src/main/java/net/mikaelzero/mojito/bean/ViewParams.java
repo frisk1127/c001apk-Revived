@@ -8,6 +8,7 @@ public class ViewParams implements Parcelable {
     public int top;
     public int width;
     public int height;
+    public float cornerRadius;
 
     public int getLeft() {
         return left;
@@ -41,6 +42,14 @@ public class ViewParams implements Parcelable {
         this.height = height;
     }
 
+    public float getCornerRadius() {
+        return cornerRadius;
+    }
+
+    public void setCornerRadius(float cornerRadius) {
+        this.cornerRadius = cornerRadius;
+    }
+
     @Override
     public int describeContents() {
         return 0;
@@ -52,6 +61,7 @@ public class ViewParams implements Parcelable {
         dest.writeInt(this.top);
         dest.writeInt(this.width);
         dest.writeInt(this.height);
+        dest.writeFloat(this.cornerRadius);
     }
 
     public ViewParams() {
@@ -62,6 +72,7 @@ public class ViewParams implements Parcelable {
         this.top = in.readInt();
         this.width = in.readInt();
         this.height = in.readInt();
+        this.cornerRadius = in.readFloat();
     }
 
     public static final Creator<ViewParams> CREATOR = new Creator<ViewParams>() {

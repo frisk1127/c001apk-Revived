@@ -1,11 +1,13 @@
 package net.mikaelzero.mojito.ui
 
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
-import android.view.KeyEvent
+import android.view.View
 import android.view.Window
+import android.view.animation.PathInterpolator
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -48,11 +50,17 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
     private var isStatusBarHidden = false
     private var finishPosted = false
     private var isFinishingPreview = false
+    private var backStartTouchY = 0f
+    private var hasPredictiveProgress = false
     private val updateStatusBarRunnable = Runnable { updateStatusBarForCurrentImage() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (BuildConfig.DEBUG) {
             Log.d("MojitoStatusBar", "onCreate")
@@ -146,28 +154,97 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
         binding.viewPager.setCurrentItem(currentPosition, false)
         binding.viewPager.post(updateStatusBarRunnable)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            private val cancelInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            private var startBgAlpha = 1f
+
             override fun handleOnBackStarted(backEvent: BackEventCompat) {
-                if (activityConfig.predictiveBackPreview) binding.root.animate().cancel()
+                if (!activityConfig.predictiveBackPreview || backHandled) return
+                binding.viewPager.animate().cancel()
+                binding.activityBackgroundView.animate().cancel()
+                binding.indicatorLayout.animate().cancel()
+                binding.userCustomLayout.animate().cancel()
+                backStartTouchY = backEvent.touchY
+                hasPredictiveProgress = false
+                setViewPagerLock(true)
+                val mojitoView = currentMojitoView()
+                startBgAlpha = (mojitoView?.backgroundAlpha ?: 1f).coerceIn(0f, 1f)
+                binding.activityBackgroundView.visibility = View.VISIBLE
+                binding.activityBackgroundView.alpha = startBgAlpha
+                mojitoView?.setPredictiveBackActive(true)
             }
+
             override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-                if (!activityConfig.predictiveBackPreview) return
-                val progress = backEvent.progress.coerceIn(0f, 1f)
+                if (!activityConfig.predictiveBackPreview || backHandled) return
+                val rawProgress = backEvent.progress.coerceIn(0f, 1f)
+                val eased = 1f - (1f - rawProgress) * (1f - rawProgress)
+                hasPredictiveProgress = eased > 0.001f
                 val direction = if (backEvent.swipeEdge == BackEventCompat.EDGE_LEFT) 1f else -1f
-                binding.root.scaleX = 1f - progress * 0.12f
-                binding.root.scaleY = 1f - progress * 0.12f
-                binding.root.translationX = direction * binding.root.width * progress * 0.12f
+                val scale = 1f - eased * 0.16f
+                binding.viewPager.scaleX = scale
+                binding.viewPager.scaleY = scale
+                binding.viewPager.translationX = direction * binding.viewPager.width * eased * 0.10f
+                val dy = (backEvent.touchY - backStartTouchY) * 0.14f
+                val maxTy = binding.viewPager.height * 0.08f
+                binding.viewPager.translationY = dy.coerceIn(-maxTy, maxTy)
+                val overlayAlpha = (1f - eased * 1.4f).coerceIn(0f, 1f)
+                binding.indicatorLayout.alpha = overlayAlpha
+                binding.userCustomLayout.alpha = overlayAlpha
+                // Fade full-screen background smoothly in place so no scaled dark rectangle mask appears.
+                binding.activityBackgroundView.alpha = (startBgAlpha * (1f - eased * 0.78f)).coerceAtLeast(0f)
+                currentMojitoView()?.setPredictiveBackCornerProgress(eased)
             }
-            override fun handleOnBackCancelled() = restorePreview()
+
+            override fun handleOnBackCancelled() {
+                if (!activityConfig.predictiveBackPreview) return
+                hasPredictiveProgress = false
+                setViewPagerLock(false)
+                binding.viewPager.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .translationX(0f)
+                    .translationY(0f)
+                    .setDuration(220L)
+                    .setInterpolator(cancelInterpolator)
+                    .start()
+                binding.indicatorLayout.animate().alpha(1f).setDuration(180L).start()
+                binding.userCustomLayout.animate().alpha(1f).setDuration(180L).start()
+                binding.activityBackgroundView.animate()
+                    .alpha(startBgAlpha)
+                    .setDuration(220L)
+                    .setInterpolator(cancelInterpolator)
+                    .withEndAction {
+                        if (!hasPredictiveProgress && !backHandled) {
+                            currentMojitoView()?.restoreBackgroundAfterPredictiveCancel()
+                            binding.activityBackgroundView.visibility = View.GONE
+                            binding.activityBackgroundView.alpha = 0f
+                        }
+                    }
+                    .start()
+            }
+
             override fun handleOnBackPressed() {
                 if (backHandled) return
-                restorePreview()
                 backHandled = true
-                backToMin()
-            }
-            private fun restorePreview() {
-                if (!activityConfig.predictiveBackPreview) return
-                binding.root.animate().scaleX(1f).scaleY(1f).translationX(0f)
-                    .setDuration(180L).start()
+                binding.viewPager.animate().cancel()
+                binding.activityBackgroundView.animate().cancel()
+                setViewPagerLock(true)
+                if (activityConfig.predictiveBackPreview && hasPredictiveProgress) {
+                    hasPredictiveProgress = false
+                    binding.indicatorLayout.alpha = 0f
+                    binding.userCustomLayout.alpha = 0f
+                    beginExitIfNeeded()
+                    val mojitoView = currentMojitoView()
+                    if (mojitoView != null) {
+                        mojitoView.backToMinFromPredictiveBack(binding.viewPager, binding.activityBackgroundView)
+                    } else {
+                        backToMin()
+                    }
+                } else {
+                    currentMojitoView()?.restoreBackgroundAfterPredictiveCancel()
+                    binding.activityBackgroundView.visibility = View.GONE
+                    binding.activityBackgroundView.alpha = 0f
+                    backToMin()
+                }
             }
         })
 
@@ -233,8 +310,15 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
         fragmentMap.clear()
         Mojito.clean()
         finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    private fun currentMojitoView(): MojitoView? {
+        val fragment = getCurrentFragment() as? ImageMojitoFragment ?: return null
+        return fragment.view?.findViewById(net.mikaelzero.mojito.R.id.mojitoView)
     }
 
     fun backToMin() {
@@ -269,13 +353,6 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
         isStatusBarHidden = shouldHide
     }
 
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        return if (keyCode == KeyEvent.KEYCODE_BACK) {
-            (imageViewPagerAdapter.getItem(binding.viewPager.currentItem) as ImageMojitoFragment).backToMin()
-            true
-        } else super.onKeyDown(keyCode, event)
-    }
 
     companion object {
         var hasShowedAnimMap = hashMapOf<Int, Boolean>()

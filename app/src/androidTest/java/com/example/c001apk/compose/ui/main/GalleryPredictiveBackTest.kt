@@ -43,7 +43,7 @@ class GalleryPredictiveBackTest {
                 val activity = checkNotNull(gallery)
                 lateinit var root: android.view.View
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                    root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+                    root = activity.findViewById(net.mikaelzero.mojito.R.id.viewPager)
                     activity.onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_LEFT))
                     activity.onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(100f, 100f, .5f, BackEventCompat.EDGE_LEFT))
                     if (enabled) assertTrue(root.scaleX < 1f) else assertEquals(1f, root.scaleX, 0f)

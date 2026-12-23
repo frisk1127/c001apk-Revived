@@ -112,6 +112,7 @@ class MojitoMediaPlaybackSession : DefaultLifecycleObserver {
                 activeTarget?.onVideoSizeChanged(
                     videoSize.width,
                     videoSize.height,
+                    videoSize.unappliedRotationDegrees,
                     videoSize.pixelWidthHeightRatio,
                 )
             }
@@ -145,7 +146,7 @@ internal interface PlaybackTarget {
     val pagePosition: Int
     fun onPageSelectionChanged(selected: Boolean)
     fun onVideoFrameAvailable()
-    fun onVideoSizeChanged(width: Int, height: Int, pixelWidthHeightRatio: Float)
+    fun onVideoSizeChanged(width: Int, height: Int, unappliedRotationDegrees: Int, pixelWidthHeightRatio: Float)
     fun onPlaybackEnded()
     fun onPlaybackFailed(error: PlaybackException)
     fun onPlaybackDetached()

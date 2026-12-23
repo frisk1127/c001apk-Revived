@@ -67,9 +67,11 @@ class Mojito {
         }
 
         fun start(context: Context?, builder: MojitoBuilder.() -> Unit = {}) {
-            val configBean = MojitoBuilder().apply(builder).build()
+            val mojitoBuilder = MojitoBuilder().apply(builder)
+            val configBean = mojitoBuilder.build()
             ImageMojitoActivity.hasShowedAnimMap[configBean.position] = false
             DataWrapUtil.put(configBean)
+            DataWrapUtil.putPreviewBitmaps(mojitoBuilder.previewBitmaps())
             val activity = scanForActivity(context)
             val intent = Intent(activity, ImageMojitoActivity::class.java)
             activity?.startActivity(intent)

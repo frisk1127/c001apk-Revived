@@ -91,7 +91,7 @@ object ImageShowUtil {
                         nineGridView.getImageViewAt(position)?.apply {
                             postDelayed({
                                 this.isVisible = false
-                            }, 200)
+                            }, 32)
                         }
                     }
 
@@ -429,7 +429,7 @@ object ImageShowUtil {
         urls: List<String>,
         previewUrls: List<String>? = null,
     ): MutableMap<Int, MojitoMediaImageFactory> {
-        predictiveBackPreview(CookieUtil.uiStyle == com.example.c001apk.compose.UiStyle.MIUIX)
+        predictiveBackPreview(true)
         val mediaFactories = mutableMapOf<Int, MojitoMediaImageFactory>()
         val mediaHints = urls.map(String::coolApkRichMediaHint)
         val richMediaPositions = urls.indices
@@ -448,6 +448,7 @@ object ImageShowUtil {
                         MojitoMediaImageFactory(
                             delegate = defaultFactory,
                             imageUrl = urls[position],
+                            previewUrl = previewUrls?.getOrNull(position),
                             videoUrlResolver = livePhotoVideoUrlResolver,
                             mediaHint = mediaHints[position],
                             playbackSession = playbackSession,

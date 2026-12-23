@@ -1,6 +1,11 @@
 package net.mikaelzero.mojito
 
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.TransitionDrawable
 import android.view.View
+import android.widget.ImageView
 import androidx.annotation.IdRes
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.GridLayoutManager
@@ -30,8 +35,11 @@ class MojitoBuilder {
     private var footerSize: Int = 0
     private var autoLoadTarget: Boolean = true
     private var predictiveBackPreview: Boolean = false
+    private val previewBitmaps = hashMapOf<Int, Bitmap>()
 
     fun predictiveBackPreview(enabled: Boolean) = apply { predictiveBackPreview = enabled }
+
+    internal fun previewBitmaps(): Map<Int, Bitmap> = previewBitmaps
 
     fun originImageUrls(data: List<String>) = apply {
         this.originImageUrls = data
@@ -99,13 +107,15 @@ class MojitoBuilder {
 
     fun views(views: Array<View?>) = apply {
         val list = mutableListOf<ViewParams>()
-        for (imageView in views) {
+        previewBitmaps.clear()
+        for ((index, imageView) in views.withIndex()) {
             val imageBean = ViewParams()
             if (imageView == null) {
                 imageBean.left = 0
                 imageBean.top = 0
                 imageBean.width = 0
                 imageBean.height = 0
+                imageBean.cornerRadius = 0f
             } else {
                 val location = IntArray(2)
                 imageView.getLocationInWindow(location)
@@ -113,10 +123,27 @@ class MojitoBuilder {
                 imageBean.top = location[1]
                 imageBean.width = imageView.width
                 imageBean.height = imageView.height
+                imageBean.cornerRadius = if (imageView is CornerRadiusProvider) {
+                    imageView.getTransitionCornerRadiusPx().coerceAtLeast(0f)
+                } else {
+                    0f
+                }
+                if (imageView is ImageView) {
+                    extractBitmap(imageView.drawable)?.let { bmp ->
+                        previewBitmaps[index] = bmp
+                    }
+                }
             }
             list.add(imageBean)
         }
         this.viewParams = list
+    }
+
+    private fun extractBitmap(drawable: Drawable?): Bitmap? = when (drawable) {
+        is BitmapDrawable -> drawable.bitmap?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+        is TransitionDrawable -> (drawable.numberOfLayers - 1 downTo 0)
+            .firstNotNullOfOrNull { extractBitmap(drawable.getDrawable(it)) }
+        else -> null
     }
 
     fun views(recyclerView: RecyclerView, @IdRes viewId: Int) = apply {

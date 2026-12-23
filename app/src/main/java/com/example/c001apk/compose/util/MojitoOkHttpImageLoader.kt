@@ -32,7 +32,6 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
         val scheme = uri.scheme?.lowercase()
         val isNetwork = scheme == "http" || scheme == "https"
         val cacheFile = resolveCacheFile(uri)
-        callback.onStart()
 
         if (!isNetwork) {
             val localFile = if (scheme == "file") File(uri.path ?: "") else cacheFile
@@ -46,7 +45,7 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
         }
 
         if (onlyRetrieveFromCache) {
-            if (cacheFile.exists()) {
+            if (cacheFile.exists() && cacheFile.length() > 0L) {
                 callback.onSuccess(cacheFile)
             } else {
                 callback.onFail(IOException("cache miss"))
@@ -56,7 +55,7 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
         }
 
         if (cacheFile.exists()) {
-            if (cacheFile.length() > 0) {
+            if (cacheFile.length() > 0L) {
                 callback.onSuccess(cacheFile)
                 callback.onFinish()
                 return
@@ -69,6 +68,8 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
             cacheDir.mkdirs()
         }
 
+        // Only notify loading start when a network fetch is actually required.
+        callback.onStart()
         val request = Request.Builder().url(uri.toString()).build()
         val call = client.newCall(request)
         callMap[requestId] = call
@@ -83,6 +84,8 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
                     val total = body.contentLength().coerceAtLeast(0L)
                     tempFile = File.createTempFile("${cacheFile.name}.", ".tmp", cacheDir)
                     var current = 0L
+                    var lastReportedProgress = -1
+                    var lastEmitTimeMs = 0L
                     body.byteStream().use { input ->
                         FileOutputStream(tempFile).use { output ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -91,8 +94,13 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
                                 output.write(buffer, 0, read)
                                 current += read
                                 if (total > 0L) {
-                                    val progress = ((current * 100) / total).toInt()
-                                    callback.onProgress(progress)
+                                    val progress = ((current * 100L) / total).toInt().coerceIn(0, 100)
+                                    val now = android.os.SystemClock.uptimeMillis()
+                                    if (progress != lastReportedProgress && (progress >= 100 || now - lastEmitTimeMs >= 32L)) {
+                                        lastReportedProgress = progress
+                                        lastEmitTimeMs = now
+                                        callback.onProgress(progress)
+                                    }
                                 }
                             }
                             output.flush()

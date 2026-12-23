@@ -12,7 +12,9 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.annotation.ColorInt
 import androidx.annotation.IntRange
 import androidx.annotation.Px
+import net.mikaelzero.mojito.interfaces.CornerRadiusProvider
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * 圆角view
@@ -23,7 +25,7 @@ open class RoundedImageView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) :
-    AppCompatImageView(context, attrs, defStyleAttr) {
+    AppCompatImageView(context, attrs, defStyleAttr), CornerRadiusProvider {
     private var radii: FloatArray? = null
     private val radiusPath = Path()
     private val radiusPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -228,5 +230,12 @@ open class RoundedImageView @JvmOverloads constructor(
         this.isOval = isOval
         newRadiusBorderPath()
         invalidate()
+    }
+
+    override fun getTransitionCornerRadiusPx(): Float {
+        if (isOval) {
+            return min(width - paddingStart - paddingEnd, height - paddingTop - paddingBottom) / 2f
+        }
+        return radii?.getOrNull(0) ?: 0f
     }
 }

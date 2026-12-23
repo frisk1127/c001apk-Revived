@@ -18,6 +18,7 @@ import net.mikaelzero.mojito.interfaces.ImageViewLoadFactory
 import net.mikaelzero.mojito.loader.ContentLoader
 import net.mikaelzero.mojito.view.sketch.core.SketchImageView
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -40,12 +41,17 @@ fun String.mayContainCoolApkRichMedia(): Boolean =
 class MojitoMediaImageFactory(
     private val delegate: ImageViewLoadFactory,
     private val imageUrl: String,
+    private val previewUrl: String? = null,
     private val videoUrlResolver: LivePhotoVideoUrlResolver? = null,
     private val mediaHint: RichMediaHint = imageUrl.coolApkRichMediaHint(),
     private val playbackSession: MojitoMediaPlaybackSession = MojitoMediaPlaybackSession(),
     private val pagePosition: Int = 0,
     private val deferMediaBindingUntilTarget: Boolean = false,
 ) : ImageViewLoadFactory {
+
+    private val previewCachePrefix: String? = previewUrl
+        ?.takeIf { it != imageUrl }
+        ?.let(::md5Hex)
 
     private var contentLoader: MediaContentLoader? = null
     private var lastBoundFileKey: String? = null
@@ -56,7 +62,7 @@ class MojitoMediaImageFactory(
     override fun loadSillContent(view: View, uri: Uri) {
         val file = uri.path?.let(::File)
         val fileKey = file?.let { "${it.absolutePath}:${it.length()}" }
-        if (isPreviewLoad(fileKey)) {
+        if (isPreviewLoad(file, fileKey)) {
             delegate.loadSillContent(view, uri)
             file?.let { contentLoader?.bindExitPreview(it) }
             return
@@ -136,14 +142,25 @@ class MojitoMediaImageFactory(
         else -> null
     }
 
-    private fun isPreviewLoad(fileKey: String?): Boolean {
+    private fun isPreviewLoad(file: File?, fileKey: String?): Boolean {
         if (!deferMediaBindingUntilTarget || fileKey == null) return false
+        val prefix = previewCachePrefix
+        if (prefix != null && file != null) {
+            return file.nameWithoutExtension.equals(prefix, ignoreCase = true)
+        }
         val knownPreviewFileKey = previewFileKey
         if (knownPreviewFileKey == null) {
             previewFileKey = fileKey
             return true
         }
         return knownPreviewFileKey == fileKey
+    }
+
+    private fun md5Hex(value: String): String {
+        val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray())
+        val sb = StringBuilder(digest.size * 2)
+        for (b in digest) sb.append(String.format("%02x", b))
+        return sb.toString()
     }
 
     private fun bindParsedMedia(

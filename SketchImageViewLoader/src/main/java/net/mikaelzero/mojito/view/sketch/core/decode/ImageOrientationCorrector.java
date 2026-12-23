@@ -143,12 +143,20 @@ public class ImageOrientationCorrector {
     }
 
     /**
-     * 根据mimeType判断该类型的图片是否支持通过ExitInterface读取旋转角度
-     *
-     * @param mimeType 从图片文件中取出的图片的mimeTye
+     * 根据mimeType判断该类型的图片是否需要通过ExifInterface手动旋转。
+     * Android 9+ 上 BitmapFactory 对 HEIF/HEIC/AVIF 已内置应用 EXIF 旋转，不能再次手动旋转。
      */
     public boolean support(@Nullable String mimeType) {
-        return ImageType.JPEG.getMimeType().equalsIgnoreCase(mimeType);
+        if (mimeType == null) {
+            return true;
+        }
+        String lower = mimeType.toLowerCase(java.util.Locale.US);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                && (lower.equals("image/heif") || lower.equals("image/heic") || lower.equals("image/avif"))) {
+            return false;
+        }
+        return ImageType.JPEG.getMimeType().equalsIgnoreCase(lower)
+                || ImageType.WEBP.getMimeType().equalsIgnoreCase(lower);
     }
 
     /**
@@ -195,14 +203,53 @@ public class ImageOrientationCorrector {
      * @return exif 保存的原始方向
      */
     public int readExifOrientation(@Nullable String mimeType, @NonNull DataSource dataSource) {
-//        if (!support(mimeType)) {
-//            return ExifInterface.ORIENTATION_UNDEFINED;
-//        }
+        if (!support(mimeType)) {
+            return ExifInterface.ORIENTATION_UNDEFINED;
+        }
 
         InputStream inputStream = null;
         try {
             inputStream = dataSource.getInputStream();
-            return readExifOrientation(inputStream);
+            ExifInterface exifInterface = new ExifInterface(inputStream);
+            int orientation = exifInterface.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_UNDEFINED
+            );
+            if (!hasRotate(orientation)) {
+                return orientation;
+            }
+            // Android 10+ may auto-orient WebP in BitmapFactory; avoid double-rotating if bounds are already swapped.
+            if (ImageType.WEBP.getMimeType().equalsIgnoreCase(mimeType)
+                    && (orientation == ExifInterface.ORIENTATION_ROTATE_90
+                    || orientation == ExifInterface.ORIENTATION_ROTATE_270
+                    || orientation == ExifInterface.ORIENTATION_TRANSPOSE
+                    || orientation == ExifInterface.ORIENTATION_TRANSVERSE)) {
+                int exifW = exifInterface.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0);
+                int exifH = exifInterface.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0);
+                if (exifW <= 0 || exifH <= 0) {
+                    exifW = exifInterface.getAttributeInt(ExifInterface.TAG_PIXEL_X_DIMENSION, 0);
+                    exifH = exifInterface.getAttributeInt(ExifInterface.TAG_PIXEL_Y_DIMENSION, 0);
+                }
+                if (exifW > 0 && exifH > 0 && exifW != exifH) {
+                    InputStream boundStream = null;
+                    try {
+                        boundStream = dataSource.getInputStream();
+                        BitmapFactory.Options opts = new BitmapFactory.Options();
+                        opts.inJustDecodeBounds = true;
+                        BitmapFactory.decodeStream(boundStream, null, opts);
+                        if (opts.outWidth > 0 && opts.outHeight > 0 && opts.outWidth != opts.outHeight) {
+                            boolean exifLandscape = exifW > exifH;
+                            boolean decodedLandscape = opts.outWidth > opts.outHeight;
+                            if (exifLandscape != decodedLandscape) {
+                                return ExifInterface.ORIENTATION_UNDEFINED;
+                            }
+                        }
+                    } finally {
+                        SketchUtils.close(boundStream);
+                    }
+                }
+            }
+            return orientation;
         } catch (IOException e) {
             e.printStackTrace();
             return ExifInterface.ORIENTATION_UNDEFINED;

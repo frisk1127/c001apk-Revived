@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.PlaybackException
@@ -30,7 +31,9 @@ import net.mikaelzero.mojito.interfaces.OnMojitoViewCallback
 import net.mikaelzero.mojito.loader.ContentLoader
 import net.mikaelzero.mojito.loader.OnLongTapCallback
 import net.mikaelzero.mojito.loader.OnTapCallback
+import net.mikaelzero.mojito.tools.BitmapUtil
 import net.mikaelzero.mojito.view.sketch.core.SketchImageView
+import net.mikaelzero.mojito.view.sketch.core.decode.ImageOrientationCorrector
 import net.mikaelzero.mojito.view.sketch.core.zoom.ImageZoomer
 import java.io.File
 import java.io.FileOutputStream
@@ -73,6 +76,7 @@ internal class MediaContentLoader(
     private var loadAnimationFinished = false
     private var videoWidth = 0
     private var videoHeight = 0
+    private var videoRotationDegrees = 0
     private var pixelWidthHeightRatio = 1f
     private var bindGeneration = 0
     private var disposed = false
@@ -573,18 +577,33 @@ internal class MediaContentLoader(
             return
         }
         playing = true
+        positionVideoLayer()
+        updateVideoTransform()
         root.setBackgroundColor(Color.BLACK)
         textureView.animate()
             .alpha(1f)
             .setDuration(LAYER_CROSSFADE_DURATION_MS)
             .setInterpolator(LAYER_CROSSFADE_INTERPOLATOR)
+            .withEndAction {
+                if (playing && !playbackFinished) {
+                    // Hide static layer once video is fully opaque so slight aspect differences never peek out.
+                    delegate.providerView().alpha = 0f
+                }
+            }
             .start()
     }
 
-    override fun onVideoSizeChanged(width: Int, height: Int, pixelWidthHeightRatio: Float) {
+    override fun onVideoSizeChanged(
+        width: Int,
+        height: Int,
+        unappliedRotationDegrees: Int,
+        pixelWidthHeightRatio: Float,
+    ) {
         videoWidth = width
         videoHeight = height
+        videoRotationDegrees = ((unappliedRotationDegrees % 360) + 360) % 360
         this.pixelWidthHeightRatio = pixelWidthHeightRatio
+        positionVideoLayer()
         updateVideoTransform()
     }
 
@@ -663,16 +682,32 @@ internal class MediaContentLoader(
         if (!::textureView.isInitialized) return
         val viewWidth = textureView.width.toFloat()
         val viewHeight = textureView.height.toFloat()
-        val sourceWidth = videoWidth * pixelWidthHeightRatio
-        val sourceHeight = videoHeight.toFloat()
-        if (viewWidth <= 0f || viewHeight <= 0f || sourceWidth <= 0f || sourceHeight <= 0f) return
+        val rawWidth = videoWidth * pixelWidthHeightRatio
+        val rawHeight = videoHeight.toFloat()
+        if (viewWidth <= 0f || viewHeight <= 0f || rawWidth <= 0f || rawHeight <= 0f) return
 
-        val fitScale = minOf(viewWidth / sourceWidth, viewHeight / sourceHeight)
-        val scaleX = sourceWidth * fitScale / viewWidth
-        val scaleY = sourceHeight * fitScale / viewHeight
+        val swapped = videoRotationDegrees == 90 || videoRotationDegrees == 270
+        val displayWidth = if (swapped) rawHeight else rawWidth
+        val displayHeight = if (swapped) rawWidth else rawHeight
+        val viewAspect = viewWidth / viewHeight
+        val videoAspect = displayWidth / displayHeight
+        // Fill cleanly without gaps when video and static frame share orientation and close aspect ratio;
+        // otherwise fit completely inside bounds so nothing gets clipped.
+        val aspectRatioDiff = maxOf(viewAspect / videoAspect, videoAspect / viewAspect)
+        val fitScale = if (aspectRatioDiff <= 1.15f) {
+            maxOf(viewWidth / displayWidth, viewHeight / displayHeight)
+        } else {
+            minOf(viewWidth / displayWidth, viewHeight / displayHeight)
+        }
+        val cx = viewWidth / 2f
+        val cy = viewHeight / 2f
         textureView.setTransform(
             Matrix().apply {
-                setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f)
+                setScale(rawWidth / viewWidth, rawHeight / viewHeight, cx, cy)
+                if (videoRotationDegrees != 0) {
+                    postRotate(videoRotationDegrees.toFloat(), cx, cy)
+                }
+                postScale(fitScale, fitScale, cx, cy)
             },
         )
     }
@@ -681,16 +716,41 @@ internal class MediaContentLoader(
         if (!::textureView.isInitialized) return
         val rect = delegate.displayRect
         if (rect.isEmpty) return
-        val width = rect.width().toInt().coerceAtLeast(1)
-        val height = rect.height().toInt().coerceAtLeast(1)
+        val swapped = videoRotationDegrees == 90 || videoRotationDegrees == 270
+        val rawWidth = videoWidth * pixelWidthHeightRatio
+        val rawHeight = videoHeight.toFloat()
+        val displayWidth = if (swapped) rawHeight else rawWidth
+        val displayHeight = if (swapped) rawWidth else rawHeight
+        val orientationMismatch = displayWidth > 0f && displayHeight > 0f &&
+            (displayWidth > displayHeight) != (rect.width() > rect.height()) &&
+            kotlin.math.abs(displayWidth - displayHeight) > 4f &&
+            kotlin.math.abs(rect.width() - rect.height()) > 4f
+
+        val targetLeft: Float
+        val targetTop: Float
+        val targetWidth: Int
+        val targetHeight: Int
+        if (orientationMismatch && root.width > 0 && root.height > 0) {
+            // If video orientation disagrees with static image bounds, fit full root cleanly without side artifacts.
+            val scale = minOf(root.width / displayWidth, root.height / displayHeight)
+            targetWidth = (displayWidth * scale).toInt().coerceAtLeast(1)
+            targetHeight = (displayHeight * scale).toInt().coerceAtLeast(1)
+            targetLeft = (root.width - targetWidth) / 2f
+            targetTop = (root.height - targetHeight) / 2f
+        } else {
+            targetWidth = rect.width().toInt().coerceAtLeast(1)
+            targetHeight = rect.height().toInt().coerceAtLeast(1)
+            targetLeft = rect.left
+            targetTop = rect.top
+        }
         val params = textureView.layoutParams as FrameLayout.LayoutParams
-        if (params.width != width || params.height != height) {
-            params.width = width
-            params.height = height
+        if (params.width != targetWidth || params.height != targetHeight) {
+            params.width = targetWidth
+            params.height = targetHeight
             textureView.layoutParams = params
         }
-        textureView.x = rect.left
-        textureView.y = rect.top
+        textureView.x = targetLeft
+        textureView.y = targetTop
     }
 
     private fun setControlsVisible(visible: Boolean) {
@@ -962,16 +1022,55 @@ internal class MediaContentLoader(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && decoded.hasGainmap()) {
             decoded.gainmap = null
         }
-        if (decoded.width == targetWidth && decoded.height == targetHeight) {
-            decoded
+        val oriented = applyExifOrientationIfNeeded(file, bounds, decoded)
+        if (oriented.width == targetWidth && oriented.height == targetHeight) {
+            oriented
         } else {
-            Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true).also {
-                decoded.recycle()
+            val scale = minOf(
+                metrics.widthPixels / oriented.width.toFloat(),
+                metrics.heightPixels / oriented.height.toFloat(),
+                1f,
+            )
+            val finalW = (oriented.width * scale).toInt().coerceAtLeast(1)
+            val finalH = (oriented.height * scale).toInt().coerceAtLeast(1)
+            if (oriented.width == finalW && oriented.height == finalH) {
+                oriented
+            } else {
+                Bitmap.createScaledBitmap(oriented, finalW, finalH, true).also {
+                    oriented.recycle()
+                }
             }
         }
     }.onFailure {
         Log.w(TAG, "Unable to decode exit preview ${file.name}", it)
     }.getOrNull()
+
+    private fun applyExifOrientationIfNeeded(
+        file: File,
+        bounds: BitmapFactory.Options,
+        bitmap: Bitmap,
+    ): Bitmap {
+        if (!BitmapUtil.shouldApplyExifRotation(bounds.outMimeType, file.absolutePath, bounds.outWidth, bounds.outHeight)) {
+            return bitmap
+        }
+        val orientation = runCatching {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_UNDEFINED,
+            )
+        }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
+        if (orientation == ExifInterface.ORIENTATION_UNDEFINED || orientation == ExifInterface.ORIENTATION_NORMAL) {
+            return bitmap
+        }
+        val matrix = Matrix()
+        ImageOrientationCorrector.initializeMatrixForExifRotation(orientation, matrix)
+        if (matrix.isIdentity) return bitmap
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) {
+            bitmap.recycle()
+        }
+        return rotated
+    }
 
     private fun logState(event: String) {
         if (!BuildConfig.DEBUG) return

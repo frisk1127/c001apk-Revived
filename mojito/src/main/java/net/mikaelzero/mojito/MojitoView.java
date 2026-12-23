@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
@@ -21,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 import androidx.annotation.RequiresApi;
@@ -57,6 +59,8 @@ public class MojitoView extends FrameLayout {
     private int mOriginTop;
     private int mOriginHeight;
     private int mOriginWidth;
+    private float mOriginCornerRadius = 0f;
+    private float mCurrentCornerRadius = 0f;
 
     private int screenWidth;
     private int screenHeight;
@@ -84,6 +88,8 @@ public class MojitoView extends FrameLayout {
     boolean isDrag = false;
     boolean isAnimating = false;
     boolean isMultiFinger = false;
+    boolean isPredictiveBack = false;
+    private float predictiveBaseAlpha = 1f;
 
     ContentLoader contentLoader;
 
@@ -107,9 +113,42 @@ public class MojitoView extends FrameLayout {
         addView(LayoutInflater.from(getContext()).inflate(R.layout.layout_content, null), 0);
         contentLayout = findViewById(R.id.contentLayout);
         backgroundView = findViewById(R.id.backgroundView);
+        contentLayout.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                if (mCurrentCornerRadius > 0.5f) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), mCurrentCornerRadius);
+                } else {
+                    outline.setRect(0, 0, view.getWidth(), view.getHeight());
+                }
+            }
+        });
         mAlpha = 0f;
         backgroundView.setAlpha(mAlpha);
         imageWrapper = new MarginViewWrapper(contentLayout);
+    }
+
+    private float dpToPx(float dp) {
+        return dp * getResources().getDisplayMetrics().density;
+    }
+
+    private void setContentCornerRadius(float radiusPx) {
+        float clamped = radiusPx > 0.5f ? radiusPx : 0f;
+        boolean shouldClip = clamped > 0f;
+        if (Math.abs(mCurrentCornerRadius - clamped) < 0.25f && contentLayout.getClipToOutline() == shouldClip) {
+            return;
+        }
+        mCurrentCornerRadius = clamped;
+        contentLayout.setClipToOutline(shouldClip);
+        if (shouldClip) {
+            contentLayout.invalidateOutline();
+        }
+    }
+
+    public void setPredictiveBackCornerProgress(float progress) {
+        float clamped = Math.max(0f, Math.min(1f, progress));
+        float maxRadius = Math.max(mOriginCornerRadius, dpToPx(18f));
+        setContentCornerRadius(maxRadius * clamped);
     }
 
     @Override
@@ -156,19 +195,32 @@ public class MojitoView extends FrameLayout {
     }
 
     public void putData(int left, int top, int originWidth, int originHeight, int realWidth, int realHeight) {
+        putData(left, top, originWidth, originHeight, realWidth, realHeight, 0f);
+    }
+
+    public void putData(int left, int top, int originWidth, int originHeight, int realWidth, int realHeight, float cornerRadius) {
         this.realWidth = realWidth;
         this.realHeight = realHeight;
         mOriginLeft = left;
         mOriginTop = top;
         mOriginWidth = originWidth;
         mOriginHeight = originHeight;
+        mOriginCornerRadius = Math.max(0f, cornerRadius);
     }
 
     /**
      * 重新设置宽高  因为如果图片还未加载出来  默认宽高为全屏
      */
     public void resetSize(int w, int h) {
-        if (this.realWidth == w && this.realHeight == h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (Math.abs(this.realWidth - w) <= 2 && Math.abs(this.realHeight - h) <= 2) {
+            return;
+        }
+        if (!isAnimating && imageWrapper.getWidth() == screenWidth && imageWrapper.getHeight() == screenHeight) {
+            this.realWidth = w;
+            this.realHeight = h;
             return;
         }
         this.realWidth = w;
@@ -211,16 +263,21 @@ public class MojitoView extends FrameLayout {
         if (showImmediately) {
             mAlpha = 1f;
             backgroundView.setAlpha(mAlpha);
+            setContentCornerRadius(0f);
             min2NormalAndDrag2Min(targetImageTop, targetEndLeft, targetImageWidth, targetImageHeight);
             setShowEndParams();
         } else {
+            isAnimating = true;
+            setContentCornerRadius(mOriginCornerRadius);
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1);
+            valueAnimator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
             valueAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                 @Override
                 public void onAnimationUpdate(ValueAnimator animation) {
                     float value = (float) animation.getAnimatedValue();
                     min2NormalAndDrag2Min(value, mOriginTop, targetImageTop, mOriginLeft, targetEndLeft,
                             mOriginWidth, targetImageWidth, mOriginHeight, targetImageHeight);
+                    setContentCornerRadius(mOriginCornerRadius * (1f - value));
                 }
             });
             valueAnimator.addListener(new AnimatorListenerAdapter() {
@@ -236,6 +293,7 @@ public class MojitoView extends FrameLayout {
 
     private void setShowEndParams() {
         isAnimating = false;
+        setContentCornerRadius(0f);
         setImageDataOfAnimatorEnd();
         changeContentViewToFullscreen();
         contentLoader.loadAnimFinish();
@@ -261,6 +319,9 @@ public class MojitoView extends FrameLayout {
         contentLayout.setPivotY(mDownY);
         contentLayout.setScaleX(ratio);
         contentLayout.setScaleY(ratio);
+        float dragCornerProgress = Math.max(0f, Math.min(1f, (1f - ratio) / 0.16f));
+        float dragMaxCorner = Math.max(mOriginCornerRadius, dpToPx(16f));
+        setContentCornerRadius(dragMaxCorner * dragCornerProgress);
         if (!isDrag) {
             left = (currentY - targetImageTop) / (releaseY - targetImageTop) * releaseLeft;
         }
@@ -309,6 +370,7 @@ public class MojitoView extends FrameLayout {
         releaseY = imageWrapper.getMarginTop();
         if (immediately) {
             backgroundView.setAlpha(1f);
+            setContentCornerRadius(0f);
             setImageDataOfAnimatorEnd();
             changeContentViewToFullscreen();
         } else {
@@ -324,6 +386,7 @@ public class MojitoView extends FrameLayout {
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     isAnimating = false;
+                    setContentCornerRadius(0f);
                 }
             });
             valueAnimator.setDuration(animationDuration).start();
@@ -334,8 +397,126 @@ public class MojitoView extends FrameLayout {
         }
     }
 
+    public float getBackgroundAlpha() {
+        return mAlpha;
+    }
+
+    public void setPredictiveBackActive(boolean active) {
+        this.isPredictiveBack = active;
+        if (active) {
+            this.predictiveBaseAlpha = mAlpha > 0f ? mAlpha : 1f;
+            // Hand background dimming over to the unscaled full-screen activity backdrop.
+            backgroundView.setAlpha(0f);
+        }
+    }
+
+    public void restoreBackgroundAfterPredictiveCancel() {
+        this.isPredictiveBack = false;
+        mAlpha = predictiveBaseAlpha > 0f ? predictiveBaseAlpha : 1f;
+        backgroundView.setAlpha(mAlpha);
+        setContentCornerRadius(0f);
+    }
+
     public void backToMin() {
         backToMin(false);
+    }
+
+    public void backToMinFromPredictiveBack(View previewContainer, View fullScreenBg) {
+        this.isPredictiveBack = false;
+        if (isAnimating) {
+            return;
+        }
+        if (mOriginWidth == 0 || mOriginHeight == 0) {
+            backToMinWithoutViewFromPreview(previewContainer, fullScreenBg);
+            return;
+        }
+        final float startScaleX = previewContainer != null ? previewContainer.getScaleX() : 1f;
+        final float startScaleY = previewContainer != null ? previewContainer.getScaleY() : 1f;
+        final float startTx = previewContainer != null ? previewContainer.getTranslationX() : 0f;
+        final float startTy = previewContainer != null ? previewContainer.getTranslationY() : 0f;
+        final float startBgAlpha = fullScreenBg != null ? fullScreenBg.getAlpha() : mAlpha;
+
+        contentLoader.beginBackToMin(false);
+        resetContentScaleParams();
+        reRebuildSize();
+        setReleaseParams();
+        contentLoader.beginBackToMin(true);
+        if (onMojitoViewCallback != null) {
+            onMojitoViewCallback.onRelease(false, true);
+        }
+
+        isAnimating = true;
+        final float startCornerRadius = mCurrentCornerRadius;
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(animationDuration);
+        animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+        animator.addUpdateListener(animation -> {
+            float v = (Float) animation.getAnimatedValue();
+            if (previewContainer != null) {
+                previewContainer.setScaleX(startScaleX + (1f - startScaleX) * v);
+                previewContainer.setScaleY(startScaleY + (1f - startScaleY) * v);
+                previewContainer.setTranslationX(startTx * (1f - v));
+                previewContainer.setTranslationY(startTy * (1f - v));
+            }
+            min2NormalAndDrag2Min(v, releaseY, mOriginTop, releaseLeft, mOriginLeft,
+                    releaseWidth, mOriginWidth, releaseHeight, mOriginHeight);
+            setContentCornerRadius(startCornerRadius + (mOriginCornerRadius - startCornerRadius) * v);
+            float alpha = startBgAlpha * (1f - v);
+            mAlpha = alpha;
+            if (fullScreenBg != null) {
+                fullScreenBg.setAlpha(alpha);
+            } else {
+                backgroundView.setAlpha(alpha);
+            }
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                isAnimating = false;
+                if (onMojitoViewCallback != null) {
+                    onMojitoViewCallback.onMojitoViewFinish();
+                }
+            }
+        });
+        animator.start();
+    }
+
+    private void backToMinWithoutViewFromPreview(View previewContainer, View fullScreenBg) {
+        isAnimating = true;
+        final float startScaleX = previewContainer != null ? previewContainer.getScaleX() : 1f;
+        final float startScaleY = previewContainer != null ? previewContainer.getScaleY() : 1f;
+        final float startBgAlpha = fullScreenBg != null ? fullScreenBg.getAlpha() : mAlpha;
+        if (onMojitoViewCallback != null) {
+            onMojitoViewCallback.onRelease(false, true);
+        }
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(animationDuration);
+        animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+        animator.addUpdateListener(animation -> {
+            float v = (Float) animation.getAnimatedValue();
+            if (previewContainer != null) {
+                previewContainer.setScaleX(startScaleX - 0.14f * v);
+                previewContainer.setScaleY(startScaleY - 0.14f * v);
+            }
+            contentLayout.setAlpha(1f - v);
+            float alpha = startBgAlpha * (1f - v);
+            mAlpha = alpha;
+            if (fullScreenBg != null) {
+                fullScreenBg.setAlpha(alpha);
+            } else {
+                backgroundView.setAlpha(alpha);
+            }
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                isAnimating = false;
+                if (onMojitoViewCallback != null) {
+                    onMojitoViewCallback.onMojitoViewFinish();
+                }
+            }
+        });
+        animator.start();
     }
 
     private void backToMin(boolean isDrag) {
@@ -356,19 +537,34 @@ public class MojitoView extends FrameLayout {
         setReleaseParams();
 
         contentLoader.beginBackToMin(true);
+        isAnimating = true;
+        final float startAlpha = mAlpha;
+        final float startCornerRadius = mCurrentCornerRadius;
         ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1);
+        valueAnimator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
         valueAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
                 float value = (float) animation.getAnimatedValue();
                 min2NormalAndDrag2Min(value, releaseY, mOriginTop, releaseLeft, mOriginLeft, releaseWidth, mOriginWidth, releaseHeight, mOriginHeight);
+                setContentCornerRadius(startCornerRadius + (mOriginCornerRadius - startCornerRadius) * value);
+                mAlpha = startAlpha * (1f - value);
+                backgroundView.setAlpha(mAlpha);
+            }
+        });
+        valueAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                isAnimating = false;
+                if (onMojitoViewCallback != null) {
+                    onMojitoViewCallback.onMojitoViewFinish();
+                }
             }
         });
         valueAnimator.setDuration(animationDuration).start();
         if (onMojitoViewCallback != null) {
             onMojitoViewCallback.onRelease(false, true);
         }
-        changeBackgroundViewAlpha(true);
     }
 
     private void resetContentScaleParams() {
@@ -472,9 +668,24 @@ public class MojitoView extends FrameLayout {
                 if (onMojitoViewCallback != null) {
                     onMojitoViewCallback.onRelease(false, true);
                 }
-                changeBackgroundViewAlpha(true);
+                fadeBackgroundOutWithoutFinish();
             }
         });
+    }
+
+    private void fadeBackgroundOutWithoutFinish() {
+        final float startAlpha = mAlpha;
+        final float startCornerRadius = mCurrentCornerRadius;
+        ValueAnimator valueAnimator = ValueAnimator.ofFloat(0f, 1f);
+        valueAnimator.setDuration(animationDuration);
+        valueAnimator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+        valueAnimator.addUpdateListener(animation -> {
+            float v = (Float) animation.getAnimatedValue();
+            mAlpha = startAlpha * (1f - v);
+            backgroundView.setAlpha(mAlpha);
+            setContentCornerRadius(startCornerRadius + (mOriginCornerRadius - startCornerRadius) * v);
+        });
+        valueAnimator.start();
     }
 
 
@@ -589,8 +800,10 @@ public class MojitoView extends FrameLayout {
                 setViewPagerLocking(false);
                 break;
             case MotionEvent.ACTION_CANCEL:
-                //个别情况比如快速滑动或其他情况触发了ACTION_CANCEL需要重置为normal状态
-                backToNormal(true);
+                // 预测性返回手势触发系统 ACTION_CANCEL 时，不要重置背景或布局状态
+                if (!isPredictiveBack && !isAnimating) {
+                    backToNormal(true);
+                }
                 isDrag = false;
                 mYDistanceTraveled = 0;
                 break;
