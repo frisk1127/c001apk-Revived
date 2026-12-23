@@ -52,10 +52,28 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
     private val tempLocation = IntArray(2)
     private var isTargetLoadStarted = false
     private var isTargetLoaded = false
+    private var hasLoadedDiskFile = false
     private var isEnterAnimRunning = false
     private var hasVisibleContent = false
     private var pendingImageFile: File? = null
     private var pendingResetSize = false
+    private var deferredNetworkUrl: String? = null
+    private var deferredNeedHandleTarget = false
+    private var deferredIsTargetRequest = false
+
+    private inline fun runOnMainSync(crossinline action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (!isDetached && context != null && _binding != null) {
+                action()
+            }
+        } else {
+            mainHandler.post {
+                if (!isDetached && context != null && _binding != null) {
+                    action()
+                }
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -186,11 +204,9 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         if (fragmentConfig.autoLoadTarget && targetEnable && hasDistinctTarget) {
             mImageLoader?.loadImage(showView.hashCode(), Uri.parse(targetUrl), true, object : DefaultImageCallback() {
                 override fun onSuccess(image: File) {
-                    mainHandler.post {
-                        if (isDetached || context == null) {
-                            return@post
-                        }
+                    runOnMainSync {
                         isTargetLoaded = true
+                        hasLoadedDiskFile = true
                         fragmentCoverLoader?.imageCacheHandle(isCache = true, hasTargetUrl = true)
                         startAnim(image)
                         applyOrDeferImageFile(image, resetSize = false)
@@ -198,10 +214,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                 }
 
                 override fun onFail(error: Exception) {
-                    mainHandler.post {
-                        if (isDetached || context == null) {
-                            return@post
-                        }
+                    runOnMainSync {
                         loadOriginOrFallback(previewBitmap, hasPreviewBitmap, targetEnable)
                     }
                 }
@@ -224,10 +237,8 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         }
         mImageLoader?.loadImage(showView.hashCode(), uri, !isFile, object : DefaultImageCallback() {
             override fun onSuccess(image: File) {
-                mainHandler.post {
-                    if (isDetached || context == null) {
-                        return@post
-                    }
+                runOnMainSync {
+                    hasLoadedDiskFile = true
                     if (fragmentConfig.originUrl == fragmentConfig.targetUrl) {
                         isTargetLoaded = true
                     }
@@ -237,10 +248,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             }
 
             override fun onFail(error: Exception) {
-                mainHandler.post {
-                    if (isDetached || context == null) {
-                        return@post
-                    }
+                runOnMainSync {
                     val initialWidth: Int
                     val initialHeight: Int
                     if (hasPreviewBitmap && previewBitmap != null) {
@@ -257,7 +265,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                         initialHeight = ScreenUtils.getScreenHeight(context)
                     }
                     // When thumbnail pixels are already displayed from source view and auto-original is enabled,
-                    // fetch the target original directly to avoid a redundant thumbnail->original double swap.
+                    // fetch the target original directly after entering fullscreen to avoid any enter-time flash.
                     val directTargetUrl = if (hasPreviewBitmap && fragmentConfig.autoLoadTarget &&
                         targetEnable && !fragmentConfig.targetUrl.isNullOrEmpty()
                     ) {
@@ -271,6 +279,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                         originLoadFail = true,
                         needLoadImageUrl = directTargetUrl,
                         directTarget = directTargetUrl == fragmentConfig.targetUrl && directTargetUrl != fragmentConfig.originUrl,
+                        hasPreviewBitmap = hasPreviewBitmap,
                     )
                 }
             }
@@ -310,6 +319,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         originLoadFail: Boolean = false,
         needLoadImageUrl: String = "",
         directTarget: Boolean = false,
+        hasPreviewBitmap: Boolean = false,
     ) {
         if (!fragmentConfig.showImmediately) {
             ImageMojitoActivity.onMojitoListener?.onStartAnim(fragmentConfig.position)
@@ -335,22 +345,35 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             ImageMojitoActivity.multiContentLoader?.providerEnableTargetLoad(fragmentConfig.position)
                 ?: false
         }
-        //查看原图的情况下  如果缩略图加载失败了  需要先加载缩略图  再根据条件判断是否要去加载原图
+        val needFollowupTarget = !directTarget && fragmentConfig.targetUrl != null &&
+            fragmentConfig.targetUrl != fragmentConfig.originUrl && targetEnable
+        val isTargetReq = directTarget || needLoadImageUrl == fragmentConfig.targetUrl
+
+        // If we are animating into fullscreen with visible preview pixels, defer network fetches
+        // until showFinish() so original image download/decoding never interrupts or flashes the transition.
+        if (isEnterAnimRunning && hasPreviewBitmap) {
+            if (originLoadFail && needLoadImageUrl.isNotEmpty()) {
+                deferredNetworkUrl = needLoadImageUrl
+                deferredNeedHandleTarget = needFollowupTarget
+                deferredIsTargetRequest = isTargetReq
+            }
+            return
+        }
+
         if (originLoadFail && needLoadImageUrl.isNotEmpty()) {
-            if (directTarget) {
+            if (isTargetReq) {
                 isTargetLoadStarted = true
             }
             loadImageWithoutCache(
                 needLoadImageUrl,
-                !directTarget && fragmentConfig.targetUrl != null &&
-                    fragmentConfig.targetUrl != fragmentConfig.originUrl && targetEnable,
-                isTargetRequest = directTarget || needLoadImageUrl == fragmentConfig.targetUrl,
+                needFollowupTarget,
+                isTargetRequest = isTargetReq,
             )
         } else if (fragmentConfig.targetUrl != null &&
             fragmentConfig.targetUrl != fragmentConfig.originUrl && targetEnable
         ) {
             val immediately = if (ImageMojitoActivity.hasShowedAnimMap[fragmentConfig.position] == true) true else fragmentConfig.showImmediately
-            if (immediately) {
+            if (immediately && !isTargetLoaded) {
                 replaceImageUrl(fragmentConfig.targetUrl!!)
             }
         } else if (needLoadImageUrl.isNotEmpty()) {
@@ -646,17 +669,41 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         pendingResetSize = false
         if (deferredFile != null && showView != null) {
             hasVisibleContent = true
+            hasLoadedDiskFile = true
             mViewLoadFactory?.loadSillContent(showView!!, Uri.fromFile(deferredFile))
             if (deferredReset) {
                 val realSizes = getRealSizeFromFile(deferredFile)
                 binding.mojitoView.resetSize(realSizes[0], realSizes[1])
             }
         }
+        val deferredUrl = deferredNetworkUrl
+        val needTarget = deferredNeedHandleTarget
+        val isTargetReq = deferredIsTargetRequest
+        deferredNetworkUrl = null
+        deferredNeedHandleTarget = false
+        deferredIsTargetRequest = false
         if (!showImmediately) {
             ImageMojitoActivity.hasShowedAnimMap[fragmentConfig.position] = true
+        }
+        if (deferredUrl != null) {
+            if (isTargetReq) {
+                isTargetLoadStarted = true
+            }
+            loadImageWithoutCache(
+                url = deferredUrl,
+                needHandleTarget = needTarget,
+                isTargetRequest = isTargetReq,
+            )
+        } else if (!showImmediately) {
+            val targetEnable = if (ImageMojitoActivity.multiContentLoader == null) {
+                true
+            } else {
+                ImageMojitoActivity.multiContentLoader?.providerEnableTargetLoad(fragmentConfig.position)
+                    ?: false
+            }
             val hasDistinctTarget = !fragmentConfig.targetUrl.isNullOrEmpty() &&
                 fragmentConfig.targetUrl != fragmentConfig.originUrl
-            if (fragmentConfig.autoLoadTarget && hasDistinctTarget && !isTargetLoaded && !isTargetLoadStarted) {
+            if (fragmentConfig.autoLoadTarget && targetEnable && hasDistinctTarget && !isTargetLoaded && !isTargetLoadStarted) {
                 loadTargetUrl()
             }
         }

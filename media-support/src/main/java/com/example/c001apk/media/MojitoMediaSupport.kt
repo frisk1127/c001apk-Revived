@@ -81,6 +81,9 @@ class MojitoMediaImageFactory(
 
         delegate.loadSillContent(view, uri)
         if (file == null || fileKey == null) return
+        if (expectUltraHdr) {
+            contentLoader?.bindExitPreview(file)
+        }
 
         val generation = ++parseGeneration
         val targetLoader = contentLoader

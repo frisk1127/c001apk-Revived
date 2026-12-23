@@ -139,11 +139,45 @@ class MojitoBuilder {
         this.viewParams = list
     }
 
-    private fun extractBitmap(drawable: Drawable?): Bitmap? = when (drawable) {
-        is BitmapDrawable -> drawable.bitmap?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
-        is TransitionDrawable -> (drawable.numberOfLayers - 1 downTo 0)
-            .firstNotNullOfOrNull { extractBitmap(drawable.getDrawable(it)) }
-        else -> null
+    private fun extractBitmap(drawable: Drawable?): Bitmap? {
+        if (drawable == null) return null
+        return when (drawable) {
+            is BitmapDrawable -> drawable.bitmap?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+            is TransitionDrawable -> (drawable.numberOfLayers - 1 downTo 0)
+                .firstNotNullOfOrNull { extractBitmap(drawable.getDrawable(it)) }
+            is android.graphics.drawable.LayerDrawable -> (drawable.numberOfLayers - 1 downTo 0)
+                .firstNotNullOfOrNull { extractBitmap(drawable.getDrawable(it)) }
+            else -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
+                    drawable is android.graphics.drawable.DrawableWrapper
+                ) {
+                    extractBitmap(drawable.drawable)?.let { return it }
+                }
+                // Unwrap Coil CrossfadeDrawable (or similar custom transition drawables) via getEnd() without reflection overhead on BitmapDrawable.
+                val endDrawable = runCatching {
+                    drawable.javaClass.getMethod("getEnd").invoke(drawable) as? Drawable
+                }.getOrNull()
+                if (endDrawable != null && endDrawable !== drawable) {
+                    extractBitmap(endDrawable)?.let { return it }
+                }
+                val intrinsicW = drawable.intrinsicWidth
+                val intrinsicH = drawable.intrinsicHeight
+                if (intrinsicW <= 0 || intrinsicH <= 0) return null
+                val maxSide = 1080f
+                val scale = minOf(maxSide / intrinsicW, maxSide / intrinsicH, 1f)
+                val targetW = (intrinsicW * scale).toInt().coerceAtLeast(1)
+                val targetH = (intrinsicH * scale).toInt().coerceAtLeast(1)
+                runCatching {
+                    val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(bmp)
+                    val oldBounds = android.graphics.Rect(drawable.bounds)
+                    drawable.setBounds(0, 0, targetW, targetH)
+                    drawable.draw(canvas)
+                    drawable.bounds = oldBounds
+                    bmp
+                }.getOrNull()
+            }
+        }
     }
 
     fun views(recyclerView: RecyclerView, @IdRes viewId: Int) = apply {

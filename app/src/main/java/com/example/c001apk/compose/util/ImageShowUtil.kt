@@ -91,7 +91,7 @@ object ImageShowUtil {
                         nineGridView.getImageViewAt(position)?.apply {
                             postDelayed({
                                 this.isVisible = false
-                            }, 32)
+                            }, 64)
                         }
                     }
 

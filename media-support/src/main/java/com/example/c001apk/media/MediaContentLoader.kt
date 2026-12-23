@@ -79,6 +79,7 @@ internal class MediaContentLoader(
     private var videoHeight = 0
     private var videoRotationDegrees = 0
     private var videoContainerRotationDegrees = 0
+    private var requiredStaticRotationDegrees = 0
     private var staticOrientationFixDegrees = 0
     private var pixelWidthHeightRatio = 1f
     private var bindGeneration = 0
@@ -93,6 +94,7 @@ internal class MediaContentLoader(
     private var exitPreviewBitmap: Bitmap? = null
     private var usingExitPreview = false
     private val matrixChangeListener = ImageZoomer.OnMatrixChangeListener {
+        applyRequiredStaticRotationIfReady()
         positionVideoLayer()
         positionControls()
     }
@@ -252,6 +254,7 @@ internal class MediaContentLoader(
         )
         applyMediaHint()
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            applyRequiredStaticRotationIfReady()
             positionControls()
             positionVideoLayer()
             updateVideoTransform()
@@ -301,15 +304,25 @@ internal class MediaContentLoader(
             val video = info.embeddedVideoLength?.let { extractVideo(file, it) }
                 ?: resolveExternalVideo()
             val containerRotation = video?.let(::readVideoContainerRotation) ?: 0
-            val staticHasExifRotation = hasStaticExifRotation(file)
+            val computedFixDegrees = if (video != null) {
+                computeRequiredStaticRotation(
+                    imageFile = file,
+                    videoFile = video,
+                    containerRotation = containerRotation,
+                    presentationTimestampUs = info.presentationTimestampUs,
+                )
+            } else {
+                0
+            }
             root.post {
                 if (generation == bindGeneration && video != null) {
                     extractedVideo = video
                     videoContainerRotationDegrees = containerRotation
-                    if (!staticHasExifRotation && (containerRotation == 90 || containerRotation == 270)) {
-                        alignStaticOrientationWithVideo(containerRotation)
+                    if (computedFixDegrees != 0) {
+                        requiredStaticRotationDegrees = computedFixDegrees
+                        applyRequiredStaticRotationIfReady()
                     }
-                    logState("video ready")
+                    logState("video ready rotFix=$computedFixDegrees containerRot=$containerRotation")
                     setControlsVisible(true)
                     positionControls()
                     if (livePhotoEnabled && canPlay()) {
@@ -619,9 +632,10 @@ internal class MediaContentLoader(
         videoHeight = height
         videoRotationDegrees = ((unappliedRotationDegrees % 360) + 360) % 360
         this.pixelWidthHeightRatio = pixelWidthHeightRatio
-        if (videoContainerRotationDegrees == 90 || videoContainerRotationDegrees == 270) {
-            alignStaticOrientationWithVideo(videoContainerRotationDegrees)
+        if (requiredStaticRotationDegrees == 0) {
+            fallbackAlignWithVideoSize()
         }
+        applyRequiredStaticRotationIfReady()
         positionVideoLayer()
         updateVideoTransform()
     }
@@ -638,37 +652,173 @@ internal class MediaContentLoader(
         }
     }.getOrDefault(0)
 
-    private fun hasStaticExifRotation(file: File): Boolean = runCatching {
-        val orientation = ExifInterface(file.absolutePath).getAttributeInt(
-            ExifInterface.TAG_ORIENTATION,
-            ExifInterface.ORIENTATION_UNDEFINED,
-        )
-        orientation != ExifInterface.ORIENTATION_UNDEFINED && orientation != ExifInterface.ORIENTATION_NORMAL
-    }.getOrDefault(false)
+    /**
+     * Compares the static still image (after Sketch-equivalent EXIF orientation) against an upright
+     * video frame from MediaMetadataRetriever. When CoolApk CDN strips EXIF or the MP4 encodes
+     * upright pixels with rotation=0, correlates 90 vs 270 degrees to guarantee upright alignment.
+     */
+    private fun computeRequiredStaticRotation(
+        imageFile: File,
+        videoFile: File,
+        containerRotation: Int,
+        presentationTimestampUs: Long?,
+    ): Int = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(imageFile.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching 0
 
-    private fun alignStaticOrientationWithVideo(containerRotation: Int) {
-        if (staticOrientationFixDegrees != 0) return
-        val zoomer = imageZoomer ?: return
+        val sample = maxOf(bounds.outWidth / 96, bounds.outHeight / 96, 1)
+        val decodedStatic = BitmapFactory.decodeFile(
+            imageFile.absolutePath,
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            },
+        ) ?: return@runCatching 0
+        val displayedStatic = applyExifOnly(imageFile, bounds, decodedStatic)
+
+        var videoFrame: Bitmap? = null
+        var uprightVideoW = 0
+        var uprightVideoH = 0
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(videoFile.absolutePath)
+            val timeUs = (presentationTimestampUs ?: 0L).coerceAtLeast(0L)
+            videoFrame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 96, 96)
+                    ?: retriever.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 96, 96)
+            } else {
+                retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            }
+            if (videoFrame != null) {
+                uprightVideoW = videoFrame.width
+                uprightVideoH = videoFrame.height
+            } else {
+                val rawW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                val rawH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                if (containerRotation == 90 || containerRotation == 270) {
+                    uprightVideoW = rawH
+                    uprightVideoH = rawW
+                } else {
+                    uprightVideoW = rawW
+                    uprightVideoH = rawH
+                }
+            }
+        } finally {
+            retriever.release()
+        }
+
+        try {
+            val sw = displayedStatic.width
+            val sh = displayedStatic.height
+            if (sw <= 0 || sh <= 0 || uprightVideoW <= 0 || uprightVideoH <= 0) return@runCatching 0
+            val staticRatio = maxOf(sw, sh).toFloat() / minOf(sw, sh).toFloat()
+            val videoRatio = maxOf(uprightVideoW, uprightVideoH).toFloat() / minOf(uprightVideoW, uprightVideoH).toFloat()
+            // Skip near-square media where landscape vs portrait is ambiguous.
+            if (staticRatio < 1.08f || videoRatio < 1.08f) return@runCatching 0
+
+            val staticLandscape = sw > sh
+            val videoLandscape = uprightVideoW > uprightVideoH
+            if (staticLandscape == videoLandscape) return@runCatching 0
+
+            val frame = videoFrame
+            if (frame != null) {
+                val score90 = rotatedSimilarityError(displayedStatic, frame, 90f)
+                val score270 = rotatedSimilarityError(displayedStatic, frame, 270f)
+                if (score90 <= score270) 90 else 270
+            } else if (containerRotation == 90 || containerRotation == 270) {
+                containerRotation
+            } else {
+                90
+            }
+        } finally {
+            displayedStatic.recycle()
+            videoFrame?.recycle()
+        }
+    }.getOrDefault(0)
+
+    private fun applyExifOnly(
+        file: File,
+        bounds: BitmapFactory.Options,
+        bitmap: Bitmap,
+    ): Bitmap {
+        if (!BitmapUtil.shouldApplyExifRotation(bounds.outMimeType, file.absolutePath, bounds.outWidth, bounds.outHeight)) {
+            return bitmap
+        }
+        val orientation = runCatching {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_UNDEFINED,
+            )
+        }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
+        if (orientation == ExifInterface.ORIENTATION_UNDEFINED || orientation == ExifInterface.ORIENTATION_NORMAL) {
+            return bitmap
+        }
+        val matrix = Matrix()
+        ImageOrientationCorrector.initializeMatrixForExifRotation(orientation, matrix)
+        if (matrix.isIdentity) return bitmap
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
+    }
+
+    private fun rotatedSimilarityError(staticBitmap: Bitmap, videoFrame: Bitmap, degrees: Float): Long {
+        val grid = 20
+        val matrix = Matrix().apply { setRotate(degrees) }
+        val rotated = Bitmap.createBitmap(staticBitmap, 0, 0, staticBitmap.width, staticBitmap.height, matrix, true)
+        val scaledStatic = Bitmap.createScaledBitmap(rotated, grid, grid, true)
+        val scaledVideo = Bitmap.createScaledBitmap(videoFrame, grid, grid, true)
+        try {
+            val pixelsA = IntArray(grid * grid)
+            val pixelsB = IntArray(grid * grid)
+            scaledStatic.getPixels(pixelsA, 0, grid, 0, 0, grid, grid)
+            scaledVideo.getPixels(pixelsB, 0, grid, 0, 0, grid, grid)
+            var error = 0L
+            for (i in pixelsA.indices) {
+                val a = pixelsA[i]
+                val b = pixelsB[i]
+                error += kotlin.math.abs(((a shr 16) and 0xFF) - ((b shr 16) and 0xFF))
+                error += kotlin.math.abs(((a shr 8) and 0xFF) - ((b shr 8) and 0xFF))
+                error += kotlin.math.abs((a and 0xFF) - (b and 0xFF))
+            }
+            return error
+        } finally {
+            if (rotated !== staticBitmap) rotated.recycle()
+            if (scaledStatic !== rotated) scaledStatic.recycle()
+            if (scaledVideo !== videoFrame) scaledVideo.recycle()
+        }
+    }
+
+    private fun fallbackAlignWithVideoSize() {
         val rect = delegate.displayRect
         if (rect.isEmpty) return
-        val staticLandscape = rect.width() > rect.height()
-        // Check if video display dimensions (after rotation) have the opposite orientation from the static image.
         val rawW = videoWidth * pixelWidthHeightRatio
         val rawH = videoHeight.toFloat()
         val swapped = videoRotationDegrees == 90 || videoRotationDegrees == 270
         val vidDisplayW = if (swapped) rawH else rawW
         val vidDisplayH = if (swapped) rawW else rawH
-        val videoIndicatesOpposite = if (vidDisplayW > 0f && vidDisplayH > 0f && kotlin.math.abs(vidDisplayW - vidDisplayH) > 4f) {
-            (vidDisplayW > vidDisplayH) != staticLandscape
-        } else {
-            // Before ExoPlayer reports size, still images stripped of EXIF by CDN are usually stored landscape while 90/270 video is portrait.
-            staticLandscape
+        if (vidDisplayW <= 0f || vidDisplayH <= 0f) return
+        val staticRatio = maxOf(rect.width(), rect.height()) / minOf(rect.width(), rect.height()).coerceAtLeast(1f)
+        val videoRatio = maxOf(vidDisplayW, vidDisplayH) / minOf(vidDisplayW, vidDisplayH).coerceAtLeast(1f)
+        if (staticRatio < 1.08f || videoRatio < 1.08f) return
+        if ((vidDisplayW > vidDisplayH) != (rect.width() > rect.height())) {
+            requiredStaticRotationDegrees = if (videoContainerRotationDegrees == 270) 270 else 90
         }
-        if (videoIndicatesOpposite && zoomer.isWorking) {
-            staticOrientationFixDegrees = containerRotation
-            zoomer.rotateTo(containerRotation)
-            boundImage?.let(::bindExitPreview)
-        }
+    }
+
+    private fun applyRequiredStaticRotationIfReady() {
+        val targetDegrees = requiredStaticRotationDegrees
+        if (targetDegrees == 0) return
+        val zoomer = imageZoomer ?: return
+        if (!zoomer.isWorking) return
+        val normalizedCurrent = ((zoomer.rotateDegrees % 360) + 360) % 360
+        if (normalizedCurrent == targetDegrees && staticOrientationFixDegrees == targetDegrees) return
+        staticOrientationFixDegrees = targetDegrees
+        zoomer.rotateTo(targetDegrees)
+        positionVideoLayer()
+        positionControls()
+        boundImage?.let { if (hasUltraHdr) bindExitPreview(it) }
     }
 
     override fun onPlaybackEnded() {
@@ -725,6 +875,7 @@ internal class MediaContentLoader(
         exitPreviewView.visibility = View.VISIBLE
         delegate.providerView().visibility = View.GONE
         textureView.alpha = 0f
+        textureView.visibility = View.GONE
         root.setBackgroundColor(Color.TRANSPARENT)
         usingExitPreview = true
         return true
@@ -959,18 +1110,39 @@ internal class MediaContentLoader(
         updateExitTransition(progress)
     }
 
+    private fun hideControlsImmediatelyForExit() {
+        exitTransitionActive = true
+        setLivePhotoMenuVisible(false)
+        cancelControlAnimations()
+        livePhotoButton.alpha = 0f
+        livePhotoButton.visibility = View.GONE
+        audioButton.alpha = 0f
+        audioButton.visibility = View.GONE
+        hdrBadge.alpha = 0f
+        hdrBadge.visibility = View.GONE
+    }
+
     override fun beginBackToMin(isResetSize: Boolean) {
         if (!isResetSize) {
-            playbackSession.pause(this)
+            playbackSession.stop(this)
             pendingPlayRequest = false
             playbackFinished = true
             playing = false
-            if (!showExitPreview()) {
-                fadeToStaticLayer(clearVideoSurface = false)
+            cancelLayerAnimations()
+            // Remove TextureView and black backing immediately so exit transitions never leave a video ghost or black slab.
+            textureView.alpha = 0f
+            textureView.visibility = View.GONE
+            root.setBackgroundColor(Color.TRANSPARENT)
+            if (hasUltraHdr && showExitPreview()) {
+                // UltraHDR uses gainmap-free exit preview to avoid tone-mapping flicker during shrink.
+            } else {
+                delegate.providerView().visibility = View.VISIBLE
+                delegate.providerView().alpha = 1f
+                delegate.providerRealView().alpha = 1f
             }
             exitTransitionGeneration++
-            fadeControlsForExit()
-        } else if (exitPreviewReady) {
+            hideControlsImmediatelyForExit()
+        } else if (usingExitPreview && exitPreviewReady) {
             exitPreviewView.scaleType = ImageView.ScaleType.CENTER_CROP
         }
         if (!usingExitPreview) {
@@ -987,6 +1159,7 @@ internal class MediaContentLoader(
         delegate.loadAnimFinish()
         loadAnimationFinished = true
         if (hasUltraHdr) pauseSketchBlockRendering()
+        applyRequiredStaticRotationIfReady()
         positionControls()
         if (livePhotoEnabled && extractedVideo != null && canPlay()) startPlayback()
     }
