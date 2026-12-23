@@ -7,7 +7,9 @@ import android.os.Build.VERSION_CODES.S
 import androidx.annotation.FloatRange
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -28,8 +30,6 @@ import com.example.c001apk.compose.UiStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.constant.Constants.seedColors
 import com.example.c001apk.compose.ui.component.SuppressFocusStateLayer
-import com.materialkolor.PaletteStyle
-import com.materialkolor.rememberDynamicColorScheme
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -59,6 +59,7 @@ enum class ColorSchemeMode {
     BLACK
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun C001apkComposeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -72,6 +73,7 @@ fun C001apkComposeTheme(
     uiStyle: UiStyle = LocalUserPreferences.current.uiStyle,
     applySystemBars: Boolean = true,
     provideWindowHost: Boolean = true,
+    transparentWindowHost: Boolean = false,
     content: @Composable () -> Unit
 ) {
 
@@ -97,18 +99,19 @@ fun C001apkComposeTheme(
             seedColors.getOrNull(ThemeType.entries.indexOf(themeType))
                 ?: "FF$seedColor".toLongOrNull(16) ?: seedColors[0]
         )
+        val resolvedStyle = PaletteStyle.entries.getOrElse(paletteStyle) { PaletteStyle.TonalSpot }
         when (colorSchemeMode) {
             ColorSchemeMode.LIGHT ->
-                rememberDynamicColorScheme(color, false, style = PaletteStyle.entries[paletteStyle])
+                rememberDynamicColorScheme(color, false, style = resolvedStyle)
 
             ColorSchemeMode.DARK ->
-                rememberDynamicColorScheme(color, true, style = PaletteStyle.entries[paletteStyle])
+                rememberDynamicColorScheme(color, true, style = resolvedStyle)
 
             ColorSchemeMode.BLACK ->
                 rememberDynamicColorScheme(
                     color,
                     true,
-                    style = PaletteStyle.entries[paletteStyle]
+                    style = resolvedStyle
                 ).toAmoled()
         }
     }
@@ -139,12 +142,14 @@ fun C001apkComposeTheme(
             seedColors.getOrNull(ThemeType.entries.indexOf(themeType))
                 ?: "FF$seedColor".toLongOrNull(16) ?: seedColors[0]),
         pureBlack = pureBlack,
-        paletteStyle = PaletteStyle.entries[paletteStyle].name,
+        paletteStyle = PaletteStyle.entries.getOrElse(paletteStyle) { PaletteStyle.TonalSpot }.name,
     )
     val miuixColors = miuixController.currentColors()
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = if (uiStyle == UiStyle.MIUIX) colorScheme.withMiuixSurfaces(miuixColors)
             else colorScheme,
+        motionScheme = if (uiStyle == UiStyle.MIUIX) MotionScheme.standard() else MotionScheme.expressive(),
+        shapes = ExpressiveShapes,
         typography = if (uiStyle == UiStyle.MIUIX) MiuixTypography else Typography,
         content = {
             // 挡掉 ripple 的 focus 状态层（左上角元素会莫名其妙保持 Focus，看起来像
@@ -157,7 +162,7 @@ fun C001apkComposeTheme(
                         LocalDensity.current.fontScale * fontScale,
                     )
                 ) {
-                    UiStyleTheme(uiStyle, miuixController, provideWindowHost, content)
+                    UiStyleTheme(uiStyle, miuixController, provideWindowHost, transparentWindowHost, content)
                 }
             }
         }

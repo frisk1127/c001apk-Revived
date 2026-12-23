@@ -1,28 +1,37 @@
 package com.example.c001apk.compose.ui.theme
 
+import com.example.c001apk.compose.ui.component.design.GlassOverlayHost
+import com.example.c001apk.compose.ui.component.design.GlassOverlayHostLayer
+import com.example.c001apk.compose.ui.component.design.LocalGlassOverlayHost
 import com.example.c001apk.compose.ui.component.design.LocalModalBlur
+import com.example.c001apk.compose.ui.component.design.LocalWindowBackdrop
+import com.example.c001apk.compose.ui.component.design.isMiuixWindowBlurEnabled
 import com.example.c001apk.compose.ui.component.design.rememberModalBlurState
 import com.example.c001apk.compose.ui.component.design.modalBackgroundBlur
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.remember
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.c001apk.compose.UiStyle
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 val LocalUiStyle = compositionLocalOf { UiStyle.MD3 }
 
@@ -40,14 +49,21 @@ fun rememberMiuixController(
         ThemeController(
             colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
             keyColor = keyColor,
+            colorSpec = ThemeColorSpec.Spec2025,
             paletteStyle = ThemePaletteStyle.entries.firstOrNull { it.name == paletteStyle }
                 ?: ThemePaletteStyle.TonalSpot,
         )
     }
     val colors = controller.currentColors()
+    // Keep card surfaces (surfaceContainer) elevated above pure black so cards remain distinct.
     return if (dark && pureBlack) remember(colors) {
-        ThemeController(ColorSchemeMode.Dark,
-            darkColors = colors.copy(background = Color.Black, surface = Color.Black, surfaceContainer = Color.Black))
+        ThemeController(
+            ColorSchemeMode.Dark,
+            darkColors = colors.copy(
+                background = Color.Black,
+                surface = Color.Black,
+            ),
+        )
     } else controller
 }
 
@@ -80,28 +96,46 @@ fun UiStyleTheme(
     style: UiStyle,
     controller: ThemeController,
     provideWindowHost: Boolean = true,
+    transparentWindowHost: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val materialIndication = LocalIndication.current
     val materialOverscroll = LocalOverscrollFactory.current
     // Keep the provider tree stable so a style change does not discard page state.
     val modalBlur = rememberModalBlurState()
+    val overlayHost = remember { GlassOverlayHost() }
     MiuixTheme(controller = controller) {
         CompositionLocalProvider(
             LocalUiStyle provides style,
             LocalModalBlur provides modalBlur,
+            LocalGlassOverlayHost provides overlayHost,
             LocalOverscrollFactory provides if (style == UiStyle.MIUIX) LocalOverscrollFactory.current else materialOverscroll,
             LocalIndication provides if (style == UiStyle.MIUIX) LocalIndication.current
                 else materialIndication,
         ) {
             if (!provideWindowHost) {
                 content()
-            } else Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding).modalBackgroundBlur(modalBlur)) { content() }
+            } else Box(Modifier.fillMaxSize()) {
+                val windowBlur = !transparentWindowHost && isMiuixWindowBlurEnabled()
+                val windowBackdrop = if (windowBlur) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.Transparent,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) { padding ->
+                    Box(
+                        Modifier.fillMaxSize()
+                            .padding(padding)
+                            .then(if (windowBackdrop != null) Modifier.layerBackdrop(windowBackdrop) else Modifier)
+                            .modalBackgroundBlur(modalBlur)
+                    ) {
+                        CompositionLocalProvider(LocalWindowBackdrop provides windowBackdrop) {
+                            content()
+                        }
+                    }
+                }
+                // Drawn above Scaffold (including GlassBottomSheet/GlassDialog) so menus inside sheets stay visible.
+                GlassOverlayHostLayer(overlayHost, Modifier.fillMaxSize())
             }
         }
     }

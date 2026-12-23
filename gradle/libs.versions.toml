@@ -3,7 +3,7 @@ accompanist = "0.36.0"
 activity = "1.12.1"
 activityCompose = "1.12.1"
 agp = "9.4.1"
-androidxCompose = "1.12.1"
+androidxCompose = "1.13.1"
 androidxDataStore = "1.1.1"
 androidxHiltNavigationCompose = "1.2.0"
 androidxLifecycle = "2.8.5"
@@ -11,26 +11,26 @@ appcompat = "1.7.0"
 appiconloader-coil = "1.5.0"
 coilCompose = "2.7.0"
 coilTransformers = "1.0.6"
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 composeNavigation = "2.8.0"
 constraintlayoutCompose = "1.1.0-beta01"
 coreKtx = "1.13.1"
 coreSplashscreen = "1.2.0"
 espressoCore = "3.7.0"
 exifinterface = "1.3.7"
-hilt = "2.60.1"
+hilt = "2.61"
 immersionbar = "3.2.2"
 jbcrypt = "0.4"
 jsoup = "1.18.1"
 junit = "4.13.2"
 junitVersion = "1.2.1"
-kotlin = "2.4.20"
-ksp = "2.3.12"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 material = "1.12.0"
 markwon = "4.6.2"
-material3 = "1.4.0"
-miuix = "0.9.4"
-materialKolor = "5.0.1"
+material3 = "1.5.0"
+miuix = "0.9.5-rc06"
+materialColorUtilities = "6.1.0"
 media3 = "1.7.1"
 okhttp = "4.12.0"
 oss-android-sdk = "2.9.19"
@@ -43,7 +43,7 @@ sketch-gif = "2.7.1"
 toolbarCompose = "2.3.5"
 viewpager2 = "1.1.0"
 webkit = "1.11.0"
-material3WindowSizeClassAndroid = "1.4.0"
+material3WindowSizeClassAndroid = "1.5.0"
 
 [libraries]
 markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }
@@ -98,12 +98,13 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 immersionbar = { module = "com.geyifeng.immersionbar:immersionbar", version.ref = "immersionbar" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
-material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
+material-color-utilities = { module = "com.materialkolor:material-color-utilities-android", version.ref = "materialColorUtilities" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
 miuix-nav = { module = "top.yukonga.miuix.kmp:miuix-nav-android", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
 
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 me-zhanghai-android-appiconloader-coil = { group = "me.zhanghai.android.appiconloader", name = "appiconloader-coil", version.ref = "appiconloader-coil" }

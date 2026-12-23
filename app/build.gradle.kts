@@ -1,6 +1,6 @@
 import com.android.build.gradle.internal.api.ApkVariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.konan.properties.Properties
+import java.util.Properties
 import java.util.zip.CRC32
 
 plugins {
@@ -72,6 +72,7 @@ val buildVersionName = buildString {
 android {
     namespace = "com.example.c001apk.compose"
     compileSdk = 37
+    compileSdkMinor = 2
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -184,12 +185,17 @@ protobuf {
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
+}
+
 dependencies {
 
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
     implementation(libs.markwon.core)
     implementation(libs.markwon.tables)
@@ -250,7 +256,7 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.toolbar.compose)
     implementation(libs.oss.android.sdk)
-    implementation(libs.material.kolor)
+    implementation(libs.material.color.utilities)
 
     implementation(project(":mojito"))
     implementation(project(":SketchImageViewLoader"))
