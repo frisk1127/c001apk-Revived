@@ -36,6 +36,8 @@ public class SketchImageLoadFactory implements ImageViewLoadFactory {
             lastLoadedKeys.put(sketchView, fileKey);
 
             Drawable current = sketchView.getDrawable();
+            // Source files are already managed in Mojito's disk cache; skip duplicating processed copies in Sketch disk cache.
+            sketchView.getOptions().setCacheProcessedImageInDisk(false);
             net.mikaelzero.mojito.view.sketch.core.request.DisplayHelper helper =
                     Sketch.with(view.getContext()).display(path, sketchView);
 

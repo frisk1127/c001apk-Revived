@@ -279,40 +279,25 @@ object ImageShowUtil {
         action: SaveImageAction,
     ) {
         when (action) {
-            SaveImageAction.SAVE_IMAGE -> CoroutineScope(Dispatchers.IO).launch {
-                checkImageExist(context, url, true, userAgent)
-            }
+            SaveImageAction.SAVE_IMAGE -> ImageDownloadUtil.saveImagesInBackground(
+                context = context,
+                urls = listOf(url),
+                userAgent = userAgent,
+            )
 
             SaveImageAction.SAVE_LIVE_PHOTO -> saveLivePhoto(context, url, mediaFactory)
 
-            SaveImageAction.SAVE_ALL -> CoroutineScope(Dispatchers.IO).launch {
-                if (urlList.isNullOrEmpty()) {
-                    checkImageExist(context, url, true, userAgent)
-                } else {
-                    urlList.forEachIndexed { index, url ->
-                        checkImageExist(context, url, index == urlList.lastIndex, userAgent)
-                    }
-                }
-            }
+            SaveImageAction.SAVE_ALL -> ImageDownloadUtil.saveImagesInBackground(
+                context = context,
+                urls = if (urlList.isNullOrEmpty()) listOf(url) else urlList,
+                userAgent = userAgent,
+            )
 
-            SaveImageAction.SHARE -> CoroutineScope(Dispatchers.IO).launch {
-                val index = url.lastIndexOf('/')
-                val filename = url.substring(index + 1)
-                if (checkShareImageExist(context, filename)) {
-                    shareImage(
-                        context,
-                        File(context.externalCacheDir, "imageShare/$filename"),
-                        null
-                    )
-                } else {
-                    ImageDownloadUtil.downloadImage(
-                        context, url, filename,
-                        isEnd = true,
-                        isShare = true,
-                        userAgent = userAgent,
-                    )
-                }
-            }
+            SaveImageAction.SHARE -> ImageDownloadUtil.shareImageInBackground(
+                context = context,
+                imageUrl = url,
+                userAgent = userAgent,
+            )
 
             SaveImageAction.COPY_URL -> context.copyText(url)
         }
@@ -334,21 +319,22 @@ object ImageShowUtil {
         url: String,
         mediaFactory: MojitoMediaImageFactory?,
     ) {
+        val appContext = context.applicationContext
         if (mediaFactory == null) {
-            context.makeToast("实况图片尚未加载完成")
+            appContext.makeToast("实况图片尚未加载完成")
             return
         }
-        val exportDirectory = File(context.cacheDir, "live-photo-export").apply { mkdirs() }
+        val exportDirectory = File(appContext.cacheDir, "live-photo-export").apply { mkdirs() }
         val fileName = "MVIMG_${System.currentTimeMillis()}.jpg"
         val exportFile = File(exportDirectory, fileName)
         val started = mediaFactory.exportLivePhoto(exportFile) { result ->
             result.fold(
                 onSuccess = { source ->
                     CoroutineScope(Dispatchers.IO).launch {
-                        val saved = ImageDownloadUtil.saveMotionPhoto(context, source, fileName)
+                        val saved = ImageDownloadUtil.saveMotionPhoto(appContext, source, fileName)
                         source.delete()
                         withContext(Dispatchers.Main) {
-                            context.makeToast(
+                            appContext.makeToast(
                                 if (saved) "保存实况图片成功" else "保存实况图片失败"
                             )
                         }
@@ -357,39 +343,12 @@ object ImageShowUtil {
                 onFailure = { error ->
                     Log.w("MotionPhotoExport", "Unable to export $url", error)
                     exportFile.delete()
-                    context.makeToast("保存实况图片失败")
+                    appContext.makeToast("保存实况图片失败")
                 },
             )
         }
         if (!started) {
-            context.makeToast("实况图片尚未加载完成")
-        }
-    }
-
-    private fun checkShareImageExist(context: Context, filename: String): Boolean {
-        val imageCheckDir = File(context.externalCacheDir, "imageShare/$filename")
-        return imageCheckDir.exists()
-    }
-
-    private suspend fun checkImageExist(
-        context: Context,
-        url: String,
-        isEnd: Boolean,
-        userAgent: String?,
-    ) {
-        val filename = url.substring(url.lastIndexOf('/') + 1)
-        val path = "${context.getString(R.string.app_name)}/$filename"
-        val imageFile = if (SDK_INT >= 29) File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), path
-        )
-        else File(Environment.getExternalStorageDirectory().toString(), path)
-        if (imageFile.exists()) {
-            if (isEnd)
-                withContext(Dispatchers.Main) {
-                    context.makeToast("文件已存在")
-                }
-        } else {
-            ImageDownloadUtil.downloadImage(context, url, filename, isEnd, userAgent = userAgent)
+            appContext.makeToast("实况图片尚未加载完成")
         }
     }
 

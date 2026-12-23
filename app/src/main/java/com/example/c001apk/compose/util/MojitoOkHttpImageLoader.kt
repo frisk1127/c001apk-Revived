@@ -11,6 +11,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
@@ -20,8 +22,9 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
         .build()
 
     private val callMap = ConcurrentHashMap<Int, Call>()
-    private val cacheDir = File(context.cacheDir, "mojito").apply { mkdirs() }
+    private val cacheDir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME).apply { mkdirs() }
     private val cachePublishLock = Any()
+    private val trimScheduled = AtomicBoolean(false)
 
     override fun loadImage(
         requestId: Int,
@@ -31,7 +34,7 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
     ) {
         val scheme = uri.scheme?.lowercase()
         val isNetwork = scheme == "http" || scheme == "https"
-        val cacheFile = resolveCacheFile(uri)
+        val cacheFile = resolveCacheFile(cacheDir, uri)
 
         if (!isNetwork) {
             val localFile = if (scheme == "file") File(uri.path ?: "") else cacheFile
@@ -46,6 +49,7 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
 
         if (onlyRetrieveFromCache) {
             if (cacheFile.exists() && cacheFile.length() > 0L) {
+                touchFile(cacheFile)
                 callback.onSuccess(cacheFile)
             } else {
                 callback.onFail(IOException("cache miss"))
@@ -56,6 +60,7 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
 
         if (cacheFile.exists()) {
             if (cacheFile.length() > 0L) {
+                touchFile(cacheFile)
                 callback.onSuccess(cacheFile)
                 callback.onFinish()
                 return
@@ -120,7 +125,9 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
                                 throw IOException("cache rename failed")
                             }
                         }
+                        touchFile(cacheFile)
                     }
+                    scheduleCacheTrim()
                     callback.onSuccess(cacheFile)
                 }
             } catch (e: Exception) {
@@ -160,25 +167,87 @@ class MojitoOkHttpImageLoader(context: Context) : ImageLoader {
         cacheDir.listFiles()?.forEach { it.delete() }
     }
 
-    private fun resolveCacheFile(uri: Uri): File {
-        val url = uri.toString()
-        val extension = uri.lastPathSegment
-            ?.substringBefore('?')
-            ?.substringBefore('#')
-            ?.substringAfterLast('.', "")
-            ?.ifBlank { "img" }
-            ?: "img"
-        val name = md5(url)
-        return File(cacheDir, "$name.$extension")
+    private fun scheduleCacheTrim() {
+        if (!trimScheduled.compareAndSet(false, true)) return
+        trimExecutor.execute {
+            try {
+                trimDirectoryLru(cacheDir, MAX_CACHE_BYTES, TARGET_CACHE_BYTES)
+            } finally {
+                trimScheduled.set(false)
+            }
+        }
     }
 
-    private fun md5(value: String): String {
-        val digest = MessageDigest.getInstance("MD5")
-        val bytes = digest.digest(value.toByteArray())
-        val builder = StringBuilder(bytes.size * 2)
-        for (b in bytes) {
-            builder.append(String.format("%02x", b))
+    companion object {
+        const val CACHE_DIR_NAME = "mojito"
+        const val MAX_CACHE_BYTES = 80L * 1024L * 1024L
+        private const val TARGET_CACHE_BYTES = 60L * 1024L * 1024L
+        private val trimExecutor = Executors.newSingleThreadExecutor()
+
+        fun findCachedFile(context: Context, imageUrl: String): File? {
+            val dir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME)
+            val file = resolveCacheFile(dir, Uri.parse(imageUrl))
+            return if (file.isFile && file.length() > 0L) {
+                touchFile(file)
+                file
+            } else {
+                null
+            }
         }
-        return builder.toString()
+
+        fun trimDirectoryLru(dir: File, maxBytes: Long, targetBytes: Long = (maxBytes * 3) / 4, maxAgeMs: Long = 0L) {
+            if (!dir.isDirectory) return
+            val now = System.currentTimeMillis()
+            val files = dir.listFiles()?.filter { it.isFile }?.toMutableList() ?: return
+            // Remove leftover partial temp files older than 5 minutes.
+            val staleTempCutoff = now - 5L * 60L * 1000L
+            files.removeAll { file ->
+                val isTemp = file.name.endsWith(".tmp") || file.name.endsWith(".part")
+                val expired = (isTemp && file.lastModified() < staleTempCutoff) ||
+                    (maxAgeMs > 0L && now - file.lastModified() > maxAgeMs)
+                if (expired) {
+                    file.delete()
+                    true
+                } else {
+                    false
+                }
+            }
+            var totalBytes = files.sumOf { it.length() }
+            if (totalBytes <= maxBytes) return
+            files.sortBy { it.lastModified() }
+            for (file in files) {
+                if (totalBytes <= targetBytes) break
+                val len = file.length()
+                if (file.delete()) {
+                    totalBytes -= len
+                }
+            }
+        }
+
+        private fun touchFile(file: File) {
+            runCatching { file.setLastModified(System.currentTimeMillis()) }
+        }
+
+        private fun resolveCacheFile(dir: File, uri: Uri): File {
+            val url = uri.toString()
+            val extension = uri.lastPathSegment
+                ?.substringBefore('?')
+                ?.substringBefore('#')
+                ?.substringAfterLast('.', "")
+                ?.ifBlank { "img" }
+                ?: "img"
+            val name = md5(url)
+            return File(dir, "$name.$extension")
+        }
+
+        private fun md5(value: String): String {
+            val digest = MessageDigest.getInstance("MD5")
+            val bytes = digest.digest(value.toByteArray())
+            val builder = StringBuilder(bytes.size * 2)
+            for (b in bytes) {
+                builder.append(String.format("%02x", b))
+            }
+            return builder.toString()
+        }
     }
 }

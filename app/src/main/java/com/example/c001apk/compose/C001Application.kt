@@ -3,6 +3,7 @@ package com.example.c001apk.compose
 import android.app.Application
 import coil.Coil
 import coil.ImageLoader
+import coil.disk.DiskCache
 import com.example.c001apk.compose.dev.DevLog
 import com.example.c001apk.compose.util.CookieUtil.materialYou
 import com.example.c001apk.compose.util.AddCookiesInterceptor
@@ -15,6 +16,8 @@ import com.example.c001apk.compose.util.MojitoOkHttpImageLoader
 import net.mikaelzero.mojito.Mojito
 import net.mikaelzero.mojito.view.sketch.SketchImageLoadFactory
 import okhttp3.OkHttpClient
+import java.io.File
+import kotlin.concurrent.thread
 
 /**
  * Created by bggRGjQaUbCoE on 2024/5/29
@@ -37,6 +40,12 @@ class C001Application : Application() {
         Coil.setImageLoader(
             ImageLoader.Builder(this)
                 .crossfade(true)
+                .diskCache {
+                    DiskCache.Builder()
+                        .directory(File(cacheDir, "image_cache"))
+                        .maxSizeBytes(100L * 1024L * 1024L)
+                        .build()
+                }
                 .okHttpClient {
                     OkHttpClient.Builder()
                         .addInterceptor(apiCookies)
@@ -54,6 +63,42 @@ class C001Application : Application() {
             SketchImageLoadFactory()
         )
 
+        trimImageCachesAsync()
+    }
+
+    private fun trimImageCachesAsync() {
+        thread(name = "cache-trim", isDaemon = true) {
+            val dayMs = 24L * 60L * 60L * 1000L
+            MojitoOkHttpImageLoader.trimDirectoryLru(
+                File(cacheDir, MojitoOkHttpImageLoader.CACHE_DIR_NAME),
+                MojitoOkHttpImageLoader.MAX_CACHE_BYTES,
+            )
+            MojitoOkHttpImageLoader.trimDirectoryLru(
+                File(cacheDir, "motion-photo"),
+                30L * 1024L * 1024L,
+            )
+            MojitoOkHttpImageLoader.trimDirectoryLru(
+                File(cacheDir, "live-photo-video"),
+                30L * 1024L * 1024L,
+            )
+            MojitoOkHttpImageLoader.trimDirectoryLru(
+                File(cacheDir, "live-photo-export"),
+                10L * 1024L * 1024L,
+                maxAgeMs = 60L * 60L * 1000L,
+            )
+            MojitoOkHttpImageLoader.trimDirectoryLru(
+                File(cacheDir, "image-download-tmp"),
+                0L,
+                maxAgeMs = 60L * 60L * 1000L,
+            )
+            externalCacheDir?.let { ext ->
+                MojitoOkHttpImageLoader.trimDirectoryLru(
+                    File(ext, "imageShare"),
+                    15L * 1024L * 1024L,
+                    maxAgeMs = dayMs,
+                )
+            }
+        }
     }
 
 }

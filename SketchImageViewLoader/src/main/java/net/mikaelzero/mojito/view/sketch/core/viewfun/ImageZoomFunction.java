@@ -24,6 +24,7 @@ import android.widget.ImageView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.mikaelzero.mojito.view.sketch.core.drawable.SketchLoadingDrawable;
 import net.mikaelzero.mojito.view.sketch.core.zoom.ImageZoomer;
 
 
@@ -58,6 +59,17 @@ public class ImageZoomFunction extends ViewFunction {
 
     @Override
     public boolean onDrawableChanged(@NonNull String callPosition, @Nullable Drawable oldDrawable, @Nullable Drawable newDrawable) {
+        // When OldStateImage wraps the currently displayed drawable during HD loading,
+        // resetting the zoomer causes an unnecessary matrix rebuild and visible flash.
+        if (newDrawable instanceof SketchLoadingDrawable && zoomer.isWorking()) {
+            Drawable wrapped = ((SketchLoadingDrawable) newDrawable).getWrappedDrawable();
+            Drawable oldLeaf = oldDrawable instanceof SketchLoadingDrawable
+                    ? ((SketchLoadingDrawable) oldDrawable).getWrappedDrawable()
+                    : oldDrawable;
+            if (wrapped != null && wrapped == oldLeaf) {
+                return false;
+            }
+        }
         zoomer.reset("onDrawableChanged");
         return false;
     }

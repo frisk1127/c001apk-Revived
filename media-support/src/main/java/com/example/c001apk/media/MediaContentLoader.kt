@@ -344,7 +344,10 @@ internal class MediaContentLoader(
     private fun extractVideo(source: File, videoLength: Long): File? = runCatching {
         val directory = File(context.cacheDir, "motion-photo").apply { mkdirs() }
         val target = File(directory, "${source.nameWithoutExtension}-${source.length()}-$videoLength.mp4")
-        if (target.isFile && target.length() == videoLength) return@runCatching target
+        if (target.isFile && target.length() == videoLength) {
+            runCatching { target.setLastModified(System.currentTimeMillis()) }
+            return@runCatching target
+        }
 
         val temporary = File(directory, "${target.name}.part")
         RandomAccessFile(source, "r").use { input ->
@@ -363,6 +366,8 @@ internal class MediaContentLoader(
         }
         if (target.exists()) target.delete()
         check(temporary.renameTo(target))
+        runCatching { target.setLastModified(System.currentTimeMillis()) }
+        trimVideoCacheDir(directory, MAX_VIDEO_CACHE_BYTES)
         target
     }.onFailure {
         Log.w(TAG, "Unable to extract embedded live photo video", it)
@@ -421,6 +426,8 @@ internal class MediaContentLoader(
             }
             check(isValidMp4(temporary)) { "Downloaded file is not an MP4" }
             check(temporary.renameTo(target)) { "Unable to persist live photo video" }
+            runCatching { target.setLastModified(System.currentTimeMillis()) }
+            trimVideoCacheDir(directory, MAX_VIDEO_CACHE_BYTES)
             target
         } finally {
             connection.disconnect()
@@ -1082,9 +1089,34 @@ internal class MediaContentLoader(
         )
     }
 
+    private fun trimVideoCacheDir(directory: File, maxBytes: Long) {
+        val files = directory.listFiles()?.filter { it.isFile }?.toMutableList() ?: return
+        val cutoff = System.currentTimeMillis() - 5L * 60L * 1000L
+        files.removeAll { file ->
+            if (file.name.endsWith(".part") && file.lastModified() < cutoff) {
+                file.delete()
+                true
+            } else {
+                false
+            }
+        }
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return
+        val targetBytes = (maxBytes * 3L) / 4L
+        files.sortBy { it.lastModified() }
+        for (file in files) {
+            if (total <= targetBytes) break
+            val len = file.length()
+            if (file.delete()) {
+                total -= len
+            }
+        }
+    }
+
     private companion object {
         const val TAG = "MojitoMedia"
         const val MAX_EXTERNAL_VIDEO_BYTES = 128L * 1024 * 1024
+        const val MAX_VIDEO_CACHE_BYTES = 30L * 1024 * 1024
         const val LAYER_CROSSFADE_DURATION_MS = 250L
         const val MENU_ANIMATION_DURATION_MS = 160L
         const val MENU_INITIAL_SCALE = 0.88f
