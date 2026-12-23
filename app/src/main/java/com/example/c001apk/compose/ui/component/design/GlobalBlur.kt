@@ -54,6 +54,7 @@ internal val LocalModalBlur = staticCompositionLocalOf<ModalBlurState?> { null }
 internal val LocalBlurredBar = compositionLocalOf { false }
 internal val LocalNavigationPadding = compositionLocalOf { 0.dp }
 internal val LocalPageBackdrop = compositionLocalOf<PageBackdrop?> { null }
+internal val LocalInsidePageBackdrop = compositionLocalOf { false }
 internal val LocalWindowBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 internal val LocalHomePadding = compositionLocalOf { PaddingValues() }
 
@@ -93,7 +94,9 @@ internal fun rememberTopBarButtonSurfaceAlpha(): Float {
 
 @Composable
 internal fun activeGlassBackdrop(): LayerBackdrop? =
-    if (isMiuixBlurEnabled()) LocalPageBackdrop.current?.layer ?: LocalWindowBackdrop.current else null
+    if (isMiuixBlurEnabled() && !LocalInsidePageBackdrop.current) {
+        LocalPageBackdrop.current?.layer ?: LocalWindowBackdrop.current
+    } else null
 
 @Composable
 internal fun activeWindowGlassBackdrop(): LayerBackdrop? =

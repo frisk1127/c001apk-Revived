@@ -72,7 +72,10 @@ fun Scaffold(
             )
             Box(Modifier.consumeWindowInsets(padding)) {
                 Box(Modifier.pageBackdrop(backdrop)) {
-                    CompositionLocalProvider(LocalTabBarHost provides tabBarHost) {
+                    CompositionLocalProvider(
+                        LocalInsidePageBackdrop provides true,
+                        LocalTabBarHost provides tabBarHost,
+                    ) {
                         content(bodyPadding)
                     }
                 }

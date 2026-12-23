@@ -7,10 +7,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -137,6 +139,106 @@ fun AppScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
+                TopAppBar(
+                    windowInsets = WindowInsets.systemBars
+                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    navigationIcon = {
+                        BackButton { onBackClick() }
+                    },
+                    title = if (state.toolbarState.progress == 0f) viewModel.title else "",
+                    actions = {
+                        if (viewModel.appState is LoadingState.Success) {
+                            Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                if (miuix) {
+                                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                                    androidx.compose.foundation.layout.Row(
+                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                            onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
+                                            surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
+                                        ) {
+                                            top.yukonga.miuix.kmp.basic.Icon(
+                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
+                                                contentDescription = "搜索",
+                                            )
+                                        }
+                                        com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
+                                            inTopBar = true,
+                                            actions = buildList {
+                                                if (isLogin) {
+                                                    add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                        if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
+                                                        com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                                    ) { viewModel.onGetFollowApk() })
+                                                }
+                                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                    if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
+                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                                ) { viewModel.blockApp() })
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    IconButton(
+                                        onClick = {
+                                            onSearch(viewModel.title, "apk", viewModel.id)
+                                        }
+                                    ) {
+                                        Icon(Icons.Default.Search, contentDescription = "搜索")
+                                    }
+                                    Box {
+                                        MoreMenuButton { dropdownMenuExpanded = true }
+                                        DropdownMenu(
+                                            expanded = dropdownMenuExpanded,
+                                            onDismissRequest = { dropdownMenuExpanded = false }
+                                        ) {
+                                            if (isLogin) {
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            if (viewModel.isFollowed) {
+                                                                stringResource(id = R.string.menu_unfollow)
+                                                            } else {
+                                                                stringResource(id = R.string.menu_follow)
+                                                            }
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        dropdownMenuExpanded = false
+                                                        viewModel.onGetFollowApk()
+                                                    }
+                                                )
+                                            }
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        if (viewModel.isBlocked) {
+                                                            stringResource(id = R.string.menu_unblock)
+                                                        } else {
+                                                            "拉黑"
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    dropdownMenuExpanded = false
+                                                    viewModel.blockApp()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface else Color.Transparent,
+                    ),
+                )
+            }
+        },
         floatingActionButton = {
             if (isLogin) {
                 AnimatedVisibility(
@@ -176,117 +278,25 @@ fun AppScreen(
                 }
             }
         },
-    ) { _ ->
+    ) { bodyPadding ->
         ReportHeaderScroll(headerScrolled)
+        val topBarHeight = bodyPadding.calculateTopPadding()
         CollapsingToolbarScaffold(
             state = state,
             scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
             enabled = !isPulling,
             modifier = Modifier.fillMaxSize(),
             toolbar = {
-                CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
-                    TopAppBar(
-                        windowInsets = WindowInsets.systemBars
-                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                        navigationIcon = {
-                            BackButton { onBackClick() }
-                        },
-                        title = if (state.toolbarState.progress == 0f) viewModel.title else "",
-                        actions = {
-                            if (viewModel.appState is LoadingState.Success) {
-                                Row(Modifier.wrapContentSize(Alignment.TopEnd)) {
-                                    if (miuix) {
-                                        val ctx = androidx.compose.ui.platform.LocalContext.current
-                                        androidx.compose.foundation.layout.Row(
-                                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            top.yukonga.miuix.kmp.glass.GlassIconButton(
-                                                onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
-                                                surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
-                                            ) {
-                                                top.yukonga.miuix.kmp.basic.Icon(
-                                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,
-                                                    contentDescription = "搜索",
-                                                )
-                                            }
-                                            com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
-                                                inTopBar = true,
-                                                actions = buildList {
-                                                    if (isLogin) {
-                                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                            if (viewModel.isFollowed) ctx.getString(R.string.menu_unfollow) else ctx.getString(R.string.menu_follow),
-                                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
-                                                        ) { viewModel.onGetFollowApk() })
-                                                    }
-                                                    add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                        if (viewModel.isBlocked) ctx.getString(R.string.menu_unblock) else "拉黑",
-                                                        com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
-                                                    ) { viewModel.blockApp() })
-                                                },
-                                            )
-                                        }
-                                    } else {
-                                        IconButton(
-                                            onClick = {
-                                                onSearch(viewModel.title, "apk", viewModel.id)
-                                            }
-                                        ) {
-                                            Icon(Icons.Default.Search, contentDescription = "搜索")
-                                        }
-                                        Box {
-                                            MoreMenuButton { dropdownMenuExpanded = true }
-                                            DropdownMenu(
-                                                expanded = dropdownMenuExpanded,
-                                                onDismissRequest = { dropdownMenuExpanded = false }
-                                            ) {
-                                                if (isLogin) {
-                                                    DropdownMenuItem(
-                                                        text = {
-                                                            Text(
-                                                                if (viewModel.isFollowed) {
-                                                                    stringResource(id = R.string.menu_unfollow)
-                                                                } else {
-                                                                    stringResource(id = R.string.menu_follow)
-                                                                }
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            dropdownMenuExpanded = false
-                                                            viewModel.onGetFollowApk()
-                                                        }
-                                                    )
-                                                }
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            if (viewModel.isBlocked) {
-                                                                stringResource(id = R.string.menu_unblock)
-                                                            } else {
-                                                                "拉黑"
-                                                            }
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        dropdownMenuExpanded = false
-                                                        viewModel.blockApp()
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface else Color.Transparent,
-                        ),
-                    )
-                }
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(topBarHeight)
+                )
                 if (viewModel.appState !is LoadingState.Error) {
                     AppInfoCard(
                         modifier = Modifier
-                            .padding(top = 58.dp)
-                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Top))
+                            .padding(top = topBarHeight)
+                            .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
                             .parallax(0.5f)
                             .graphicsLayer {
                                 alpha = state.toolbarState.progress

@@ -239,13 +239,34 @@ fun FloatingActionButton(
     content: @Composable () -> Unit,
 ) {
     if (isMiuix()) {
-        GlassFloatingActionButton(
-            onClick = onClick,
-            modifier = modifier,
-            backdrop = activeGlassBackdrop(),
-            fill = containerColor.takeOrElse { MiuixTheme.colorScheme.primary },
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor.takeOrElse { MiuixTheme.colorScheme.onPrimary }, content = content)
+        val resolvedContainer = containerColor.takeOrElse { MiuixTheme.colorScheme.primary }
+        val resolvedContent = contentColor.takeOrElse { MiuixTheme.colorScheme.onPrimary }
+        val backdrop = activeGlassBackdrop()
+        if (backdrop != null) {
+            GlassFloatingActionButton(
+                onClick = onClick,
+                modifier = modifier,
+                backdrop = backdrop,
+                fill = resolvedContainer,
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides resolvedContent,
+                    top.yukonga.miuix.kmp.theme.LocalContentColor provides resolvedContent,
+                    content = content,
+                )
+            }
+        } else {
+            top.yukonga.miuix.kmp.basic.FloatingActionButton(
+                onClick = onClick,
+                modifier = modifier,
+                containerColor = resolvedContainer,
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides resolvedContent,
+                    top.yukonga.miuix.kmp.theme.LocalContentColor provides resolvedContent,
+                    content = content,
+                )
+            }
         }
     } else {
         androidx.compose.material3.FloatingActionButton(onClick, modifier,

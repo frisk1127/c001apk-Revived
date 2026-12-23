@@ -36,6 +36,7 @@ import com.example.c001apk.compose.logic.model.UpdateCheckItem
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.design.LocalHomePadding
 import com.example.c001apk.compose.ui.component.design.LocalNavigationPadding
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.util.isScrollingUp
 import com.example.c001apk.compose.util.longVersionCodeCompat
@@ -59,6 +60,7 @@ fun AppListScreen(
     val lazyListState = rememberLazyListState()
     val homePadding = LocalHomePadding.current
     val bottomInset = maxOf(homePadding.calculateBottomPadding(), LocalNavigationPadding.current)
+    ReportHeaderScroll(lazyListState.canScrollBackward)
 
     LaunchedEffect(refreshState) {
         if (refreshState) {
