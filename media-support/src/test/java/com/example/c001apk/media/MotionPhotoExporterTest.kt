@@ -28,8 +28,11 @@ class MotionPhotoExporterTest {
         val exportedBytes = output.readBytes().toString(Charsets.ISO_8859_1)
         assertEquals(video.length(), parsed.embeddedVideoLength)
         assertEquals(1_433_276L, parsed.presentationTimestampUs)
+        assertTrue(exportedBytes.contains("rdf:about=\"\""))
         assertTrue(exportedBytes.contains("GCamera:MotionPhoto=\"1\""))
         assertTrue(exportedBytes.contains("Item:Length=\"${video.length()}\""))
+        assertTrue(!exportedBytes.contains("GCamera:MicroVideo=\"1\""))
+        assertTrue(exportedBytes.contains("Exif\u0000\u0000"))
 
         image.delete()
         video.delete()
@@ -56,6 +59,9 @@ class MotionPhotoExporterTest {
         val exportedBytes = output.readBytes().toString(Charsets.ISO_8859_1)
         val parsed = MotionPhotoParser.parse(output)
         assertTrue(exportedBytes.contains("hdrgm:Version=\"1.0\""))
+        assertTrue(exportedBytes.contains("Item:Semantic=\"GainMap\""))
+        assertTrue(exportedBytes.contains("Item:Length=\"70901\""))
+        assertTrue(exportedBytes.contains("rdf:about=\"\""))
         assertTrue(parsed.hasUltraHdr)
         assertEquals(video.length(), parsed.embeddedVideoLength)
 
@@ -101,7 +107,14 @@ class MotionPhotoExporterTest {
         const val HDR_XMP =
             "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF " +
                 "xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
-                "<rdf:Description xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" " +
-                "hdrgm:Version=\"1.0\" /></rdf:RDF></x:xmpmeta>"
+                "<rdf:Description xmlns:Container=\"http://ns.google.com/photos/1.0/container/\" " +
+                "xmlns:Item=\"http://ns.google.com/photos/1.0/container/item/\" " +
+                "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" " +
+                "hdrgm:Version=\"1.0\">" +
+                "<Container:Directory><rdf:Seq>" +
+                "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"Primary\" Item:Mime=\"image/jpeg\"/></rdf:li>" +
+                "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"GainMap\" Item:Mime=\"image/jpeg\" Item:Length=\"70901\"/></rdf:li>" +
+                "</rdf:Seq></Container:Directory>" +
+                "</rdf:Description></rdf:RDF></x:xmpmeta>"
     }
 }
