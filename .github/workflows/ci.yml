@@ -159,11 +159,13 @@ jobs:
           print(caption[:1024], end="")
           PY
 
+          cp "$APK_PATH" "${RUNNER_TEMP}/ci.apk"
+          CAPTION="$(cat "${RUNNER_TEMP}/tg_caption.txt")"
           RESPONSE="$(curl -fsS -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-            -F "chat_id=${TELEGRAM_CHAT_ID}" \
-            -F "document=@${APK_PATH}" \
-            -F "parse_mode=HTML" \
-            -F "caption=<${RUNNER_TEMP}/tg_caption.txt")"
+            --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+            --form-string "parse_mode=HTML" \
+            --form-string "caption=${CAPTION}" \
+            -F "document=@${RUNNER_TEMP}/ci.apk;filename=${APK_NAME}")"
           echo "$RESPONSE"
           echo "$RESPONSE" | grep -q '"ok":true'
