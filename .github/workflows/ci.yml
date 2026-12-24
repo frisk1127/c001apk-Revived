@@ -75,18 +75,21 @@ jobs:
             echo "has_signing=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build APK and run unit tests
-        id: build
+      - name: Run unit tests
         run: |
           chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
+            :app:testDebugUnitTest :media-support:testDebugUnitTest
+
+      - name: Build APK
+        id: build
+        run: |
           if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
-            ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
-              :app:assembleRelease :app:testDebugUnitTest :media-support:testDebugUnitTest
+            ./gradlew --no-daemon --stacktrace --max-workers=2 :app:assembleRelease
             APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
             echo "build_type=Release" >> "$GITHUB_OUTPUT"
           else
-            ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
-              :app:assembleDebug :app:testDebugUnitTest :media-support:testDebugUnitTest
+            ./gradlew --no-daemon --stacktrace --max-workers=2 :app:assembleDebug
             APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
             echo "build_type=Debug" >> "$GITHUB_OUTPUT"
           fi
