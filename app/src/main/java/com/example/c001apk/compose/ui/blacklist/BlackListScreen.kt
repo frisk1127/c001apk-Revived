@@ -282,8 +282,6 @@ fun BlackListScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState)
         ) {
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
-
             androidx.compose.animation.AnimatedVisibility(
                 visible = blackList.isNotEmpty(),
                 enter = fadeIn(),

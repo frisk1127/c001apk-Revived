@@ -39,6 +39,41 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+fun aboutClientUpdateItems(): List<@Composable () -> Unit> = listOf(
+    {
+        val updates = LocalClientUpdates.current
+        val title = if (updates?.checking == true) "正在检查更新…" else "检查更新"
+        val check = rememberHapticClick { updates?.check() }
+        BasicListItem(
+            headlineText = title,
+            supportingText = "通过 GitHub Releases 获取正式版",
+            leadingImageVector = Icons.Outlined.SystemUpdate,
+            onClick = if (updates != null && !updates.checking) check else null,
+        )
+    },
+    {
+        val updates = LocalClientUpdates.current
+        val automatic = LocalUserPreferences.current.autoCheckClientUpdate
+        SwitchListItem(
+            value = automatic,
+            headlineText = "自动检查客户端更新",
+            supportingText = "启动时检查 GitHub 正式版",
+            leadingImageVector = Icons.Outlined.SystemUpdate,
+            onValueChanged = { updates?.setAutomatic(it) },
+        )
+    },
+    {
+        val context = LocalContext.current
+        val channel = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) }
+        BasicListItem(
+            headlineText = "Telegram 频道",
+            supportingText = "@c001apk_revived · 版本更新与项目消息",
+            leadingImageVector = Icons.AutoMirrored.Outlined.Send,
+            onClick = channel,
+        )
+    },
+)
+
 @Composable
 fun AboutClientUpdates() {
     val context = LocalContext.current
@@ -74,11 +109,13 @@ fun AboutClientUpdates() {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
     val notice = viewModel.notice ?: return
     val context = LocalContext.current
     val release = notice.release
+    val miuix = isMiuix()
     AlertDialog(
         onDismissRequest = viewModel::dismiss,
         modifier = Modifier.testTag("client-update-dialog"),
@@ -95,27 +132,51 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
                         ReleaseNotes(release.notes)
                     }
                 }
-                TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
-                    modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel")) {
-                    Text("Telegram 频道：@c001apk_revived")
+                if (miuix) {
+                    TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
+                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel")) {
+                        Text("Telegram 频道：@c001apk_revived")
+                    }
+                    TextButton(onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
+                        modifier = Modifier.fillMaxWidth()) { Text("在 GitHub 查看发布信息") }
+                } else {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel"),
+                    ) {
+                        Text("Telegram 频道：@c001apk_revived")
+                    }
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("在 GitHub 查看发布信息") }
                 }
-                TextButton(onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
-                    modifier = Modifier.fillMaxWidth()) { Text("在 GitHub 查看发布信息") }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            val confirmAction: () -> Unit = {
                 if (notice.error != null) { viewModel.dismiss(); viewModel.check() }
                 else {
                     if (notice.hasUpdate) context.openInBrowser(release?.apkUrl ?: release?.pageUrl ?: URL_RELEASES)
                     viewModel.dismiss()
                 }
-            }) { Text(when {
+            }
+            val confirmLabel = when {
                 notice.error != null -> "重试"
                 !notice.hasUpdate -> "知道了"
                 release?.apkUrl != null -> "下载更新"
                 else -> "查看发布页"
-            }) }
+            }
+            if (miuix) {
+                TextButton(onClick = confirmAction) { Text(confirmLabel) }
+            } else {
+                androidx.compose.material3.Button(
+                    onClick = confirmAction,
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                ) { Text(confirmLabel) }
+            }
         },
         dismissButton = if (notice.hasUpdate || notice.error != null) ({
             TextButton(onClick = viewModel::dismiss) { Text(if (notice.hasUpdate) "稍后" else "关闭") }

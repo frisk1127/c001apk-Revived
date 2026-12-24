@@ -51,7 +51,7 @@ fun CollectionCard(
     }
     if (!isMiuix()) {
         androidx.compose.material3.Surface(modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
             Row(Modifier.combinedClickable(onClick = openCollection,
                 onLongClick = if (canDelete) deleteCollection else null,
                 onLongClickLabel = if (canDelete) "删除收藏夹" else null, hapticFeedbackEnabled = false).padding(16.dp),

@@ -49,13 +49,38 @@ fun TextField(
                 visualTransformation = visualTransformation,
             )
         }
-    } else {
-        androidx.compose.material3.TextField(value, onValueChange, modifier, textStyle = textStyle,
+    } else if (colors == null) {
+        androidx.compose.material3.OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            textStyle = textStyle,
             label = label ?: labelText?.let { { androidx.compose.material3.Text(it) } },
-            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } }, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        )
+    } else {
+        androidx.compose.material3.TextField(
+            value, onValueChange, modifier, textStyle = textStyle,
+            label = label ?: labelText?.let { { androidx.compose.material3.Text(it) } },
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon,
             singleLine = singleLine, maxLines = maxLines, keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions, visualTransformation = visualTransformation,
-            colors = colors ?: androidx.compose.material3.TextFieldDefaults.colors())
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = colors,
+        )
     }
 }
 
@@ -91,13 +116,38 @@ fun TextField(
                 visualTransformation = visualTransformation,
             )
         }
-    } else {
-        androidx.compose.material3.TextField(value, onValueChange, modifier, textStyle = textStyle,
+    } else if (colors == null) {
+        androidx.compose.material3.OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            textStyle = textStyle,
             label = label ?: labelText?.let { { androidx.compose.material3.Text(it) } },
-            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } }, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            visualTransformation = visualTransformation,
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        )
+    } else {
+        androidx.compose.material3.TextField(
+            value, onValueChange, modifier, textStyle = textStyle,
+            label = label ?: labelText?.let { { androidx.compose.material3.Text(it) } },
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon,
             singleLine = singleLine, maxLines = maxLines, keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions, visualTransformation = visualTransformation,
-            colors = colors ?: androidx.compose.material3.TextFieldDefaults.colors())
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = colors,
+        )
     }
 }
 
@@ -115,8 +165,19 @@ fun OutlinedTextField(
         TextField(value, onValueChange, modifier, placeholder = placeholder, placeholderText = placeholderText,
             leadingIcon = leadingIcon, singleLine = singleLine)
     } else {
-        androidx.compose.material3.OutlinedTextField(value, onValueChange, modifier,
-            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } }, leadingIcon = leadingIcon, singleLine = singleLine)
+        androidx.compose.material3.OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon,
+            singleLine = singleLine,
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        )
     }
 }
 
@@ -134,8 +195,19 @@ fun OutlinedTextField(
         TextField(value, onValueChange, modifier, placeholder = placeholder, placeholderText = placeholderText,
             leadingIcon = leadingIcon, singleLine = singleLine)
     } else {
-        androidx.compose.material3.OutlinedTextField(value, onValueChange, modifier,
-            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } }, leadingIcon = leadingIcon, singleLine = singleLine)
+        androidx.compose.material3.OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            placeholder = placeholder ?: placeholderText?.let { { androidx.compose.material3.Text(it) } },
+            leadingIcon = leadingIcon,
+            singleLine = singleLine,
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        )
     }
 }
 

@@ -32,7 +32,7 @@ import com.example.c001apk.compose.constant.Constants
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
-import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
+import com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.example.c001apk.compose.util.TokenDeviceUtils.encode
@@ -41,7 +41,7 @@ import com.example.c001apk.compose.util.Utils.randomMacAddress
 /**
  * Created by bggRGjQaUbCoE on 2024/6/1
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ParamsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -64,122 +64,148 @@ fun ParamsScreen(
                 .pageScroll(rememberScrollState, paddingValues)
         ) {
 
-            PreferenceGroup("应用信息", showTitleInMd3 = false) {
-                ParamsItem(
-                    title = stringResource(id = R.string.params_version_name),
-                    data = prefs.versionName.ifEmpty { null }
-                ) {
-                    viewModel.setVersionName(it)
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/$it-${prefs.versionCode}-${Constants.MODE}"
-                    )
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_api_version),
-                    data = prefs.apiVersion.ifEmpty { null }
-                ) {
-                    viewModel.setApiVersion(it)
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_version_code),
-                    data = prefs.versionCode.ifEmpty { null }
-                ) {
-                    viewModel.setVersionCode(it)
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-$it-${Constants.MODE}"
-                    )
-                }
-
-            }
-            PreferenceGroup("设备信息", showTitleInMd3 = false) {
-                ParamsItem(
-                    title = stringResource(id = R.string.params_manufacturer),
-                    data = prefs.manufacturer.ifEmpty { null }
-                ) {
-                    viewModel.setManufacturer(it)
-                    viewModel.setXAppDevice(
-                        encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; $it; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; null")
-                    )
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_brand),
-                    data = prefs.brand.ifEmpty { null }
-                ) {
-                    viewModel.setBrand(it)
-                    viewModel.setXAppDevice(
-                        encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; $it; ${prefs.model}; ${prefs.buildNumber}; null")
-                    )
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; $it; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
-                    )
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_model),
-                    data = prefs.model.ifEmpty { null }
-                ) {
-                    viewModel.setModel(it)
-                    viewModel.setXAppDevice(
-                        encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; ${prefs.brand}; $it; ${prefs.buildNumber}; null")
-                    )
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; $it ${prefs.buildNumber}) (#Build; ${prefs.brand}; $it; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
-                    )
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_build_number),
-                    data = prefs.buildNumber.ifEmpty { null }
-                ) {
-                    viewModel.setBuildNumber(it)
-                    viewModel.setXAppDevice(
-                        encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; ${prefs.brand}; ${prefs.model}; $it; null")
-                    )
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; $it; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
-                    )
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_sdk_int),
-                    data = prefs.sdkInt.ifEmpty { null }
-                ) {
-                    viewModel.setSdkInt(it)
-                }
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_android_version),
-                    data = prefs.androidVersion.ifEmpty { null }
-                ) {
-                    viewModel.setAndroidVersion(it)
-                    viewModel.setUserAgent(
-                        "Dalvik/2.1.0 (Linux; U; Android $it; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; $it) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
-                    )
-                }
-
-            }
-            PreferenceGroup("请求标识", showTitleInMd3 = false) {
-                ParamsItem(
-                    title = stringResource(id = R.string.params_user_agent),
-                    data = prefs.userAgent.ifEmpty { null }
-                )
-
-                ParamsItem(
-                    title = stringResource(id = R.string.params_x_app_device),
-                    data = prefs.xAppDevice.ifEmpty { null }
-                )
-
-            }
+            SegmentedPreferenceGroup(
+                title = "应用信息",
+                items = listOf(
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_version_name),
+                            data = prefs.versionName.ifEmpty { null }
+                        ) {
+                            viewModel.setVersionName(it)
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/$it-${prefs.versionCode}-${Constants.MODE}"
+                            )
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_api_version),
+                            data = prefs.apiVersion.ifEmpty { null }
+                        ) {
+                            viewModel.setApiVersion(it)
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_version_code),
+                            data = prefs.versionCode.ifEmpty { null }
+                        ) {
+                            viewModel.setVersionCode(it)
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-$it-${Constants.MODE}"
+                            )
+                        }
+                    },
+                ),
+            )
+            SegmentedPreferenceGroup(
+                title = "设备信息",
+                items = listOf(
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_manufacturer),
+                            data = prefs.manufacturer.ifEmpty { null }
+                        ) {
+                            viewModel.setManufacturer(it)
+                            viewModel.setXAppDevice(
+                                encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; $it; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; null")
+                            )
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_brand),
+                            data = prefs.brand.ifEmpty { null }
+                        ) {
+                            viewModel.setBrand(it)
+                            viewModel.setXAppDevice(
+                                encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; $it; ${prefs.model}; ${prefs.buildNumber}; null")
+                            )
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; $it; ${prefs.model}; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
+                            )
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_model),
+                            data = prefs.model.ifEmpty { null }
+                        ) {
+                            viewModel.setModel(it)
+                            viewModel.setXAppDevice(
+                                encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; ${prefs.brand}; $it; ${prefs.buildNumber}; null")
+                            )
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; $it ${prefs.buildNumber}) (#Build; ${prefs.brand}; $it; ${prefs.buildNumber}; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
+                            )
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_build_number),
+                            data = prefs.buildNumber.ifEmpty { null }
+                        ) {
+                            viewModel.setBuildNumber(it)
+                            viewModel.setXAppDevice(
+                                encode("${prefs.szlmId}; ; ; ${randomMacAddress()}; ${prefs.manufacturer}; ${prefs.brand}; ${prefs.model}; $it; null")
+                            )
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android ${prefs.androidVersion}; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; $it; ${prefs.androidVersion}) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
+                            )
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_sdk_int),
+                            data = prefs.sdkInt.ifEmpty { null }
+                        ) {
+                            viewModel.setSdkInt(it)
+                        }
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_android_version),
+                            data = prefs.androidVersion.ifEmpty { null }
+                        ) {
+                            viewModel.setAndroidVersion(it)
+                            viewModel.setUserAgent(
+                                "Dalvik/2.1.0 (Linux; U; Android $it; ${prefs.model} ${prefs.buildNumber}) (#Build; ${prefs.brand}; ${prefs.model}; ${prefs.buildNumber}; $it) +CoolMarket/${prefs.versionName}-${prefs.versionCode}-${Constants.MODE}"
+                            )
+                        }
+                    },
+                ),
+            )
+            SegmentedPreferenceGroup(
+                title = "请求标识",
+                items = listOf(
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_user_agent),
+                            data = prefs.userAgent.ifEmpty { null }
+                        )
+                    },
+                    {
+                        ParamsItem(
+                            title = stringResource(id = R.string.params_x_app_device),
+                            data = prefs.xAppDevice.ifEmpty { null }
+                        )
+                    },
+                ),
+            )
             if (miuix) {
                 top.yukonga.miuix.kmp.basic.TextButton(
                     text = stringResource(R.string.params_regenerate), onClick = viewModel::regenerateParams,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
-            } else BasicListItem(headlineText = stringResource(R.string.params_regenerate)) {
-                viewModel.regenerateParams()
+            } else {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = viewModel::regenerateParams,
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                ) {
+                    Text(stringResource(R.string.params_regenerate))
+                }
             }
 
         }

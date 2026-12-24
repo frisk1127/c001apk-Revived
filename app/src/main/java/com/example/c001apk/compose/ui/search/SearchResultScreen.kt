@@ -357,8 +357,6 @@ fun SearchResultScreen(
                 }
             }
 
-            if (!miuix) HorizontalDivider()
-
             HorizontalPager(
                 state = pagerState
             ) { index ->

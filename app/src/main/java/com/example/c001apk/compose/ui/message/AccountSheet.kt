@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.message
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,11 +37,16 @@ fun AccountSheet(onDismiss: () -> Unit, onLogin: () -> Unit) {
                 items(prefs.accounts, key = { it.uid }) { account ->
                     val miuix = isMiuix()
                     Row(Modifier.fillMaxWidth()
-                        .then(if (miuix) Modifier.squircleClip(14.dp) else Modifier.clip(MaterialTheme.shapes.large))
+                        .then(
+                            if (miuix) Modifier.squircleClip(14.dp)
+                            else Modifier
+                                .clip(MaterialTheme.shapes.large)
+                                .background(MaterialTheme.colorScheme.surfaceBright)
+                        )
                         .clickable(enabled = !viewModel.busy) {
                             if (account.encryptedToken.isEmpty()) { onDismiss(); onLogin() }
                             else viewModel.switchTo(account.uid)
-                        }.padding(vertical = 12.dp, horizontal = 8.dp),
+                        }.padding(vertical = 12.dp, horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CoilLoader(url = account.avatar, modifier = Modifier.size(44.dp).clip(CircleShape))
                         Column(Modifier.weight(1f)) {

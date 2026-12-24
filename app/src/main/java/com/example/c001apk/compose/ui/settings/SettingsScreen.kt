@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Feed
@@ -627,13 +628,18 @@ fun ListItemDialogItem(
         return
     }
     Row(
-        modifier = Modifier.clickable { hapticClick() }
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { hapticClick() }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = { hapticClick() })
         Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.CenterVertically),
+                .padding(end = 8.dp),
             text = title,
         )
     }

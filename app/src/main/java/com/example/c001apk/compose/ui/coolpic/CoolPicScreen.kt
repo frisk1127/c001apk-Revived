@@ -124,8 +124,6 @@ fun CoolPicScreen(
                         )
                     }
                 }
-
-                HorizontalDivider()
             }
 
             HorizontalPager(state = pagerState) { index ->

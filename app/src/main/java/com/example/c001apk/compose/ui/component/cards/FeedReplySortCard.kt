@@ -15,6 +15,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Text
 import androidx.compose.foundation.layout.PaddingValues
@@ -138,6 +139,14 @@ fun FeedReplySortCard(
                         }
                     },
                     shapes = shapes,
+                    colors = androidx.compose.material3.ToggleButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceBright,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.38f),
+                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1f),
                 ) {

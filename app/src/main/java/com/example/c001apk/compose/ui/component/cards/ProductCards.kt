@@ -48,7 +48,7 @@ fun ProductConfigListCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.large,
         color = cardBg(),
     ) {
         Column(modifier = Modifier.padding(vertical = 12.dp)) {
@@ -178,7 +178,7 @@ fun ProductListCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.large,
         color = cardBg(),
     ) {
         Column(modifier = Modifier.padding(vertical = 12.dp)) {

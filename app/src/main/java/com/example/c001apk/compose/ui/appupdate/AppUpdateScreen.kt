@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -72,19 +73,35 @@ fun AppUpdateScreen(
         }
     }
 
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val miuixBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior()
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (!miuix) Modifier.nestedScroll(md3ScrollBehavior.nestedScrollConnection) else Modifier),
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    BackButton { onBackClick() }
-                },
-                title = if (count == 0) {
-                        stringResource(id = R.string.update_title)
-                    } else {
-                        stringResource(id = R.string.update_title_with_count, count)
+            val titleText = if (count == 0) {
+                stringResource(id = R.string.update_title)
+            } else {
+                stringResource(id = R.string.update_title_with_count, count)
+            }
+            if (miuix) {
+                TopAppBar(
+                    navigationIcon = {
+                        BackButton { onBackClick() }
                     },
-            )
+                    title = titleText,
+                )
+            } else {
+                com.example.c001apk.compose.ui.component.settings.PreferenceTopBar(
+                    title = titleText,
+                    scrollBehavior = miuixBehavior,
+                    onBack = onBackClick,
+                    md3ScrollBehavior = md3ScrollBehavior,
+                )
+            }
         }
     ) { paddingValues ->
         val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()

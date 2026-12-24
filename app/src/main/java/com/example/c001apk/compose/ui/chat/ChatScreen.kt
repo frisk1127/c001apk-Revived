@@ -274,8 +274,6 @@ fun ChatScreen(
                 )
                 .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
         ) {
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
-
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)

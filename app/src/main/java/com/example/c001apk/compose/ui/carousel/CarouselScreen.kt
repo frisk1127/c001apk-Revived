@@ -135,7 +135,6 @@ fun CarouselScreen(
 
                 is LoadingState.Success -> {
                     if (tabList.isEmpty()) {
-                        if (!miuix) HorizontalDivider()
                         CommonScreen(
                             viewModel = viewModel,
                             refreshState = null,
@@ -183,8 +182,6 @@ fun CarouselScreen(
                                     )
                                 }
                             }
-
-                            HorizontalDivider()
                         }
 
                         HorizontalPager(

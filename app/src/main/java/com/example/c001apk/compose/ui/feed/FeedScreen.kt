@@ -565,6 +565,41 @@ fun FeedScreen(
                                 },
                                 onViewUser = onViewUser,
                             )
+                        } else if (!miuix) {
+                            item(key = "feed") {
+                                androidx.compose.material3.Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    shape = MaterialTheme.shapes.large,
+                                    color = MaterialTheme.colorScheme.surfaceBright,
+                                ) {
+                                    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+                                        FeedHeader(
+                                            modifier = Modifier.padding(horizontal = 14.dp),
+                                            data = response,
+                                            onViewUser = onViewUser,
+                                            isFeedContent = true,
+                                            isFeedTop = false,
+                                        )
+                                        FeedCard(
+                                            isFeedContent = true,
+                                            data = response,
+                                            onViewUser = onViewUser,
+                                            onViewFeed = onViewFeed,
+                                            onOpenLink = onOpenLink,
+                                            onCopyText = onCopyText,
+                                            onReport = onReport,
+                                            onLike = viewModel::onLike,
+                                            onDelete = { id, deleteType, frid ->
+                                                viewModel.frid = frid
+                                                viewModel.onDelete(id, deleteType)
+                                            },
+                                            onBlockUser = {},
+                                        )
+                                    }
+                                }
+                            }
                         } else {
                             item(key = "header") {
                                 FeedHeader(
@@ -839,7 +874,6 @@ fun FeedScreen(
                     )
                 }
             }
-            if (!miuix) HorizontalDivider()
             // 该界面没有横向手势语义，正文把拖拽交还给父级，斜向滑动同样能滚动
             CompositionLocalProvider(LocalDragHandoffToParent provides true) {
                 LazyColumn(

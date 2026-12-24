@@ -196,8 +196,6 @@ fun SearchScreen(
                 Modifier.fillMaxSize().verticalScroll(scrollState).padding(paddingValues)
             else Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()).verticalScroll(scrollState)
         ) {
-            if (!miuix) HorizontalDivider()
-
             androidx.compose.animation.AnimatedVisibility(
                 modifier = Modifier.padding(
                     start = paddingValues.calculateLeftPadding(

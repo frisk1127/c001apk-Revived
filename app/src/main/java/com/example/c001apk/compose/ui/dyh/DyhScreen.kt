@@ -125,8 +125,6 @@ fun DyhScreen(
                         )
                     }
                 }
-
-                HorizontalDivider()
             }
 
             HorizontalPager(state = pagerState) { index ->

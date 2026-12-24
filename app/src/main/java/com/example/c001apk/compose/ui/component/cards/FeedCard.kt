@@ -93,7 +93,7 @@ fun FeedCard(
             onOpenLink, onCopyText, onReport, onLike, onDelete, onBlockUser)
         return
     }
-    val horizontal = if (isFeedContent) 16.dp else 10.dp
+    val horizontal = if (isFeedContent) 14.dp else 10.dp
     // val vertical = if (isFeedContent) 12.dp else 10.dp
     Column(
         modifier = run {
@@ -102,10 +102,10 @@ fun FeedCard(
                 .wrapContentHeight()
                 .clip(
                     if (isFeedContent) RectangleShape
-                    else RoundedCornerShape(12.0.dp)
+                    else MaterialTheme.shapes.large
                 )
                 .background(
-                    if (isFeedContent) MaterialTheme.colorScheme.surface
+                    if (isFeedContent) androidx.compose.ui.graphics.Color.Transparent
                     else cardBg()
                 )
             if (isFeedContent)
@@ -325,12 +325,7 @@ fun FeedMessage(
                 modifier = modifier
                     .padding(top = 10.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(
-                        if (isFeedContent)
-                            cardBg()
-                        else
-                            MaterialTheme.colorScheme.surface
-                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(10.dp)
             )
         } else {
@@ -338,12 +333,7 @@ fun FeedMessage(
                 modifier = modifier
                     .padding(top = 10.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(
-                        if (isFeedContent)
-                            cardBg()
-                        else
-                            MaterialTheme.colorScheme.surface
-                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .combinedClickable(
                         onClick = {
                             onOpenLink(data.forwardSourceFeed.url.orEmpty(), null)

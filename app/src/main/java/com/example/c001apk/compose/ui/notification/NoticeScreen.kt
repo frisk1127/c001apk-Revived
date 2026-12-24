@@ -76,13 +76,18 @@ fun NoticeScreen(
     }
     var showMessageDialog by remember { mutableStateOf(false) }
 
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     val pageScroll = MiuixScrollBehavior()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.fillMaxSize().then(if (com.example.c001apk.compose.ui.theme.isMiuix()) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(if (miuix) pageScroll.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
         topBar = {
             PreferenceTopBar(
                 scrollBehavior = pageScroll,
                 onBack = onBackClick,
+                md3ScrollBehavior = md3ScrollBehavior,
                 title = when (type) {
                             NoticeType.AT.name -> "@我的动态"
                             NoticeType.COMMENT.name -> "@我的评论"

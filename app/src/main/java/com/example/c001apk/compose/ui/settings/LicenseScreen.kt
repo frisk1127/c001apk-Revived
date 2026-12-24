@@ -1,11 +1,18 @@
 package com.example.c001apk.compose.ui.settings
 
 import com.example.c001apk.compose.ui.component.design.pageScroll
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.design.Scaffold
-import com.example.c001apk.compose.ui.component.design.TopAppBar
+import com.example.c001apk.compose.ui.component.settings.PreferenceTopBar
+import com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup
+import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
@@ -22,24 +29,31 @@ import com.example.c001apk.compose.util.openInBrowser
 fun LicenseScreen(
     onBackClick: () -> Unit
 ) {
+    val miuix = isMiuix()
+    val behavior = MiuixScrollBehavior()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    BackButton(onBackClick)
-                },
+            PreferenceTopBar(
                 title = "开源许可证",
+                scrollBehavior = behavior,
+                onBack = onBackClick,
+                md3ScrollBehavior = md3ScrollBehavior,
             )
         }
     ) { paddingValues ->
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxSize().pageScroll(androidx.compose.foundation.rememberScrollState(), paddingValues)
         ) {
-            com.example.c001apk.compose.ui.component.settings.PreferenceGroup("使用的开源组件", showTitleInMd3 = false) {
-                licenseList.forEach { LicenseRow(it) }
-            }
+            SegmentedPreferenceGroup(
+                title = "使用的开源组件",
+                items = licenseList.map { item -> { LicenseRow(item) } },
+            )
+            Spacer(Modifier.height(24.dp))
         }
     }
 

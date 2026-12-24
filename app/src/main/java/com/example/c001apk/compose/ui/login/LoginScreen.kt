@@ -128,9 +128,6 @@ fun LoginScreen(
             modifier = Modifier.fillMaxSize().imePadding()
                 .pageScroll(rememberScrollState(), paddingValues)
         ) {
-
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
-
             TextField(
                 value = account,
                 onValueChange = { account = it },

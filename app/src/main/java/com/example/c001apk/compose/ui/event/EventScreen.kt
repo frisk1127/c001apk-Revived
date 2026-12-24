@@ -301,8 +301,10 @@ private fun EventSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        color = if (com.example.c001apk.compose.ui.theme.isMiuix())
+            top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer
+        else MaterialTheme.colorScheme.surfaceBright,
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(

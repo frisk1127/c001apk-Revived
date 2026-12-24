@@ -25,8 +25,10 @@ fun HeadCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        color = if (com.example.c001apk.compose.ui.theme.isMiuix())
+            top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer
+        else MaterialTheme.colorScheme.surfaceBright,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             if (title.isNotBlank()) {

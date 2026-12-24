@@ -35,7 +35,7 @@ import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.LauncherIconImage
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.util.openInBrowser
-import com.example.c001apk.compose.ui.update.AboutClientUpdates
+import com.example.c001apk.compose.ui.update.aboutClientUpdateItems
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/2
@@ -94,7 +94,7 @@ fun AboutScreen(
             }
             com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
                 title = "应用信息",
-                items = listOf(
+                items = listOf<@Composable () -> Unit>(
                     {
                         BasicListItem(
                             leadingImageVector = Icons.Outlined.AllInclusive,
@@ -109,10 +109,7 @@ fun AboutScreen(
                             supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})",
                         ) { }
                     },
-                    {
-                        AboutClientUpdates()
-                    },
-                ),
+                ) + aboutClientUpdateItems(),
             )
             com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
                 title = "开源与反馈",

@@ -526,7 +526,6 @@ fun AppScreen(
                                 }
 
                             } else {
-                                HorizontalDivider()
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     Text(
                                         modifier = Modifier

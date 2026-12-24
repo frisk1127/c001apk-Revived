@@ -177,8 +177,6 @@ fun FFFListScreen(
                                 )
                             }
                         }
-
-                        HorizontalDivider()
                     }
 
                     HorizontalPager(
@@ -247,7 +245,6 @@ fun FFFListScreen(
                 }
 
                 else -> {
-                    if (!miuix) HorizontalDivider()
                     FFFContentScreen(
                         searchQuery = if (searchable) searchQuery else "",
                         topAppBarScrollBehavior = if (coordinatedRefresh) pageScroll else null,
