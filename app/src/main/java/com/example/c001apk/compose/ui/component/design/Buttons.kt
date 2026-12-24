@@ -378,12 +378,11 @@ fun FloatingActionButton(
     if (isMiuix()) {
         val resolvedContainer = containerColor.takeOrElse { MiuixTheme.colorScheme.primary }
         val resolvedContent = contentColor.takeOrElse { MiuixTheme.colorScheme.onPrimary }
-        val backdrop = activeGlassBackdrop()
-        if (com.example.c001apk.compose.ui.theme.isMiuixOs4() && backdrop != null) {
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
             GlassFloatingActionButton(
                 onClick = onClick,
                 modifier = modifier,
-                backdrop = backdrop,
+                backdrop = null,
                 fill = resolvedContainer,
             ) {
                 CompositionLocalProvider(

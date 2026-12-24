@@ -62,7 +62,6 @@ fun SecondaryTabRow(
             modifier = modifier,
             containerColor = containerColor,
             contentColor = contentColor,
-            indicator = {},
             divider = divider,
         ) {
             labels.forEachIndexed { index, label ->
@@ -100,7 +99,6 @@ fun SecondaryScrollableTabRow(
             containerColor = containerColor,
             contentColor = contentColor,
             edgePadding = edgePadding,
-            indicator = {},
             divider = divider,
         ) {
             labels.forEachIndexed { index, label ->

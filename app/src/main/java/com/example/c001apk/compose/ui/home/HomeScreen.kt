@@ -1,5 +1,8 @@
 package com.example.c001apk.compose.ui.home
 
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -378,27 +381,27 @@ internal fun HomeTabEditorDialog(
         }
         if (miuix) {
             listBody(panelModifier)
-        } else Surface(modifier = panelModifier, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Scaffold(
-                modifier = Modifier,
-                contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-                topBar = {
-                    PreferenceTopBar(
-                        title = "编辑首页板块", scrollBehavior = pageScroll, onBack = { finishMd3(false) },
-                        actions = {
-                            androidx.compose.material3.FilledTonalButton(
-                                onClick = { finishMd3(true) },
-                                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                                modifier = Modifier.padding(end = 8.dp),
-                            ) {
-                                Text("完成")
-                            }
-                        },
-                    )
-                },
-            ) { paddingValues ->
-                listBody(Modifier.fillMaxSize().padding(paddingValues))
+        } else Column(modifier = panelModifier) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "编辑首页板块",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { onConfirm(tabs.toList(), selectedTabs) },
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                ) {
+                    Text("完成")
+                }
             }
+            listBody(Modifier.fillMaxWidth().weight(1f, fill = false))
         }
     }
     if (miuix) {
@@ -434,19 +437,16 @@ internal fun HomeTabEditorDialog(
         ) { innerPadding ->
             editorContent(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
         }
-    } else Dialog(onDismissRequest = { finishMd3(false) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        AnimatedVisibility(
-            visibleState = md3Visible,
-            enter = fadeIn(tween(240)) + androidx.compose.animation.slideInVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
-                initialOffsetY = { it / 14 },
-            ),
-            exit = fadeOut(tween(180)) + androidx.compose.animation.slideOutVertically(
-                animationSpec = tween(180),
-                targetOffsetY = { it / 14 },
-            ),
+    } else {
+        val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .82f
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            editorContent(Modifier.fillMaxSize())
+            editorContent(Modifier.fillMaxWidth().heightIn(max = maxHeight))
         }
     }
 
@@ -582,7 +582,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize().padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
         ) {
             if (!miuix) Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SecondaryScrollableTabRow(
@@ -608,22 +608,20 @@ fun HomeScreen(
                     }
                 }
                 IconButton(
-                    modifier = Modifier.size(40.dp),
                     onClick = { onSearch() },
                 ) {
                     Icon(
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(22.dp),
                         imageVector = Icons.Default.Search,
                         contentDescription = "搜索",
                     )
                 }
                 IconButton(
-                    modifier = Modifier.size(40.dp),
                     onClick = rememberHapticClick { showTabEditor = true },
                 ) {
                     Icon(
-                        modifier = Modifier.size(21.dp),
-                        painter = painterResource(R.drawable.ic_menu),
+                        modifier = Modifier.size(22.dp),
+                        imageVector = Icons.Rounded.Menu,
                         contentDescription = "编辑首页板块",
                     )
                 }

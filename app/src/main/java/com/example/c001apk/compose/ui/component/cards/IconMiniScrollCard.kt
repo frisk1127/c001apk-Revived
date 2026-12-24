@@ -55,7 +55,7 @@ fun IconMiniScrollCard(
         data.entities?.forEach {
             item(key = it.id) {
                 IconMiniScrollCardItem(
-                    isFeedContent = true,
+                    isFeedContent = false,
                     logoUrl = it.logo.orEmpty(),
                     linkUrl = it.url.orEmpty(),
                     titleText = it.title.orEmpty(),
@@ -92,9 +92,10 @@ fun IconMiniScrollCardItem(
                 else Modifier.clip(if (isGridCard) RectangleShape else RoundedCornerShape(8.dp))
             )
             .background(
-                if (!miuix) MaterialTheme.colorScheme.surfaceContainer
-                else if (isFeedContent) cardBg()
-                else MaterialTheme.colorScheme.surface
+                if (!miuix) {
+                    if (isFeedContent) MaterialTheme.colorScheme.surfaceContainer
+                    else MaterialTheme.colorScheme.surfaceBright
+                } else cardBg()
             )
             .clickable {
                 onOpenLink(linkUrl, titleText)
