@@ -51,56 +51,89 @@ fun AppNavigationScaffold(
         )
     } else emptyList()
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // When split-screen shrinks the main pane below 600.dp, switch to the bottom bar so it never collides with topbar actions.
-        val useCompact = compact || maxWidth < 600.dp
-        Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (useCompact) {
-                    if (os4) {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            GlassNavigationBar(
-                                items = glassItems,
-                                selectedIndex = selected,
-                                onSelect = onSelect,
-                                backdrop = activeGlassBackdrop(),
-                                modifier = Modifier.padding(horizontal = 24.dp),
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (compact) {
+                if (os4) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        GlassNavigationBar(
+                            items = glassItems,
+                            selectedIndex = selected,
+                            onSelect = onSelect,
+                            backdrop = activeGlassBackdrop(),
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                    }
+                } else if (miuix) {
+                    top.yukonga.miuix.kmp.basic.NavigationBar(
+                        color = barBackground(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface),
+                    ) {
+                        destinations.forEachIndexed { index, destination ->
+                            NavigationBarItem(
+                                selected = selected == index,
+                                onClick = { onSelect(index) },
+                                icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
+                                label = destination.label,
+                                badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
                             )
                         }
-                    } else if (miuix) {
-                        top.yukonga.miuix.kmp.basic.NavigationBar(
-                            color = barBackground(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface),
-                        ) {
-                            destinations.forEachIndexed { index, destination ->
-                                NavigationBarItem(
-                                    selected = selected == index,
-                                    onClick = { onSelect(index) },
-                                    icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
-                                    label = destination.label,
-                                    badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
-                                )
-                            }
-                        }
-                    } else {
-                        ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                            destinations.forEachIndexed { index, destination ->
-                                ShortNavigationBarItem(
-                                    selected = selected == index,
-                                    onClick = { onSelect(index) },
-                                    icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
-                                    label = { Text(destination.label) },
-                                )
-                            }
+                    }
+                } else {
+                    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        destinations.forEachIndexed { index, destination ->
+                            ShortNavigationBarItem(
+                                selected = selected == index,
+                                onClick = { onSelect(index) },
+                                icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
+                                label = { Text(destination.label) },
+                            )
                         }
                     }
                 }
-            },
-        ) { padding ->
-            // Docked left rail on wide panes avoids floating over topbar titles/actions in landscape or split-screen.
-            val floatBottom = useCompact && (os4 || (miuix && isMiuixBlurEnabled()))
+            }
+        },
+    ) { padding ->
+        // Only navigation controls change implementation; the page keeps its composition position.
+        if (!compact && os4) {
+            val railState = rememberGlassNavigationRailState(initialExpanded = true)
+            val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
+            val collapsedBarHeight = 56.dp
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.fillMaxSize().layout { measurable, constraints ->
+                        val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
+                            railState.progress).roundToInt()
+                        // When GlassNavigationRail collapses into its floating top pill, clear its height so topbar buttons never collide.
+                        val topInset = (collapsedBarHeight.toPx() * (1f - railState.progress)).roundToInt()
+                        val placeable = measurable.measure(
+                            constraints.offset(horizontal = -startInset, vertical = -topInset),
+                        )
+                        layout(constraints.maxWidth, placeable.height + topInset) {
+                            placeable.placeRelative(startInset, topInset)
+                        }
+                    },
+                ) {
+                    CompositionLocalProvider(LocalNavigationPadding provides 0.dp) {
+                        content()
+                    }
+                }
+                GlassNavigationRail(
+                    items = glassItems,
+                    selectedIndex = selected,
+                    onSelect = onSelect,
+                    backdrop = activeGlassBackdrop(),
+                    state = railState,
+                    expandedWidth = expandedWidth,
+                    modifier = Modifier.windowInsetsPadding(
+                        WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout),
+                    ),
+                )
+            }
+        } else {
+            val floatBottom = compact && (os4 || (miuix && isMiuixBlurEnabled()))
             Row(Modifier.fillMaxSize().padding(if (floatBottom) PaddingValues() else padding)) {
-                if (!useCompact) {
+                if (!compact) {
                     if (miuix) {
                         top.yukonga.miuix.kmp.basic.NavigationRail {
                             destinations.forEachIndexed { index, destination ->
