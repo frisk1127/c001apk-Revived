@@ -44,9 +44,13 @@ fun PreferenceTopBar(
     } else if (isMiuix()) {
         val displayDensity = LocalContext.current.resources.displayMetrics.density
         val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
+        val barColor = com.example.c001apk.compose.ui.component.design.barBackground(
+            top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+        )
         if (wide) {
             top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                 title = title,
+                color = barColor,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = navigation,
                 actions = actions,
@@ -55,6 +59,7 @@ fun PreferenceTopBar(
         } else {
             top.yukonga.miuix.kmp.basic.TopAppBar(
                 title = title,
+                color = barColor,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = navigation,
                 actions = actions,

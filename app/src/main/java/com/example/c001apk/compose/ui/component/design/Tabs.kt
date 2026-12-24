@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -177,12 +179,24 @@ fun FilledTabs(
     val backdrop = activeGlassBackdrop()
     val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
     if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-        top.yukonga.miuix.kmp.basic.TabRow(
-            tabs = tabs,
-            selectedTabIndex = safeIndex,
-            onTabSelected = onTabSelected,
-            modifier = modifier.fillMaxWidth(),
-        )
+        TabBarSurface(modifier.fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                top.yukonga.miuix.kmp.basic.TabRowWithContour(
+                    tabs = tabs,
+                    selectedTabIndex = safeIndex,
+                    onTabSelected = onTabSelected,
+                    maxWidth = maxWidth.coerceAtLeast(top.yukonga.miuix.kmp.basic.TabRowDefaults.TabRowWithContourMinWidth),
+                    height = 52.dp,
+                    cornerRadius = top.yukonga.miuix.kmp.basic.TabRowDefaults.TabRowCornerRadius,
+                    colors = top.yukonga.miuix.kmp.basic.TabRowDefaults.tabRowColors(
+                        backgroundColor = Color.Transparent,
+                        selectedBackgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                        contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        selectedContentColor = MiuixTheme.colorScheme.onSurface,
+                    ),
+                )
+            }
+        }
         return
     }
     if (scrollable) {

@@ -162,7 +162,7 @@ fun TopAppBar(
         } else {
             top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                 title = title,
-                color = surfaceColor,
+                color = barBackground(surfaceColor),
                 modifier = modifier,
                 navigationIcon = navigationIcon,
                 actions = actions,
@@ -199,22 +199,31 @@ fun MiuixTabTopAppBar(
     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
     val surfaceColor = MiuixTheme.colorScheme.surface
     if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-        Column(modifier = modifier.fillMaxWidth().background(surfaceColor)) {
+        Column(modifier = modifier.fillMaxWidth()) {
             top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                 title = title,
                 subtitle = subtitle.orEmpty(),
-                color = surfaceColor,
+                color = barBackground(surfaceColor),
                 navigationIcon = navigationIcon,
                 actions = actions,
             )
             if (tabs.isNotEmpty()) {
                 val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
-                top.yukonga.miuix.kmp.basic.TabRow(
-                    tabs = tabs,
-                    selectedTabIndex = safeIndex,
-                    onTabSelected = { haptic(); onTabSelected(it) },
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                )
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+                    top.yukonga.miuix.kmp.basic.TabRowWithContour(
+                        tabs = tabs,
+                        selectedTabIndex = safeIndex,
+                        onTabSelected = { haptic(); onTabSelected(it) },
+                        minWidth = 56.dp,
+                        maxWidth = maxWidth.coerceAtLeast(56.dp),
+                        colors = top.yukonga.miuix.kmp.basic.TabRowDefaults.tabRowColors(
+                            backgroundColor = Color.Transparent,
+                            selectedBackgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            selectedContentColor = MiuixTheme.colorScheme.onSurface,
+                        ),
+                    )
+                }
             }
         }
         return

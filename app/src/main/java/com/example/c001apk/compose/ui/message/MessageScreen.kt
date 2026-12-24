@@ -129,6 +129,7 @@ fun MessageScreen(
                 } else {
                     top.yukonga.miuix.kmp.basic.TopAppBar(
                         title = accountTitle,
+                        color = com.example.c001apk.compose.ui.component.design.barBackground(MiuixTheme.colorScheme.surface),
                         scrollBehavior = pageScroll,
                         actions = accountAction,
                     )

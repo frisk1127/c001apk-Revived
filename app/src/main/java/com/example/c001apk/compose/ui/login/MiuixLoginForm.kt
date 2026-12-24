@@ -60,6 +60,7 @@ internal fun MiuixLoginForm(
         } else {
             top.yukonga.miuix.kmp.basic.TopAppBar(
                 title = "登录",
+                color = com.example.c001apk.compose.ui.component.design.barBackground(MiuixTheme.colorScheme.surface),
                 navigationIcon = { BackButton(onBack) },
                 scrollBehavior = behavior,
             )

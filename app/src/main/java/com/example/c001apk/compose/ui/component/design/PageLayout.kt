@@ -38,6 +38,7 @@ fun Scaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val miuix = isMiuix()
+    val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
     val backdrop = rememberPageBackdrop()
     val headerScroll = remember { HeaderScrollState() }
     val navigationPadding = LocalNavigationPadding.current
@@ -52,11 +53,11 @@ fun Scaffold(
         top.yukonga.miuix.kmp.basic.Scaffold(
             modifier = modifier,
             topBar = {
-                if (miuix) topBar()
+                if (os4) topBar()
                 else BlurredBar(backdrop, surfaceAlpha = topBarSurfaceAlpha) { topBar() }
             },
             bottomBar = {
-                if (miuix) bottomBar()
+                if (os4) bottomBar()
                 else BlurredBar(backdrop) { bottomBar() }
             },
             snackbarHost = snackbarHost,

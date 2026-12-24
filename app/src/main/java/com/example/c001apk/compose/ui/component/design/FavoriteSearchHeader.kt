@@ -129,10 +129,10 @@ fun FavoriteSearchHeader(
                     bottomContent = searchContent,
                 )
             } else {
-                Column(Modifier.fillMaxWidth().background(surfaceColor)) {
+                Column(Modifier.fillMaxWidth()) {
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = miuixTitle,
-                        color = surfaceColor,
+                        color = barBackground(surfaceColor),
                         navigationIcon = { BackButton(onBackClick = miuixOnBack) },
                         actions = miuixActions,
                     )

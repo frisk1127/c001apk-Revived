@@ -66,13 +66,16 @@ fun AppNavigationScaffold(
                         )
                     }
                 } else if (miuix) {
-                    top.yukonga.miuix.kmp.basic.NavigationBar {
+                    top.yukonga.miuix.kmp.basic.NavigationBar(
+                        color = barBackground(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface),
+                    ) {
                         destinations.forEachIndexed { index, destination ->
                             NavigationBarItem(
                                 selected = selected == index,
                                 onClick = { onSelect(index) },
                                 icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
                                 label = destination.label,
+                                badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
                             )
                         }
                     }
@@ -121,22 +124,36 @@ fun AppNavigationScaffold(
                 )
             }
         } else {
-            val floatBottom = os4 && compact
+            val floatBottom = compact && (os4 || (miuix && isMiuixBlurEnabled()))
             Row(Modifier.fillMaxSize().padding(if (floatBottom) PaddingValues() else padding)) {
                 if (!compact) {
-                    WideNavigationRail(
-                        colors = WideNavigationRailDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ),
-                    ) {
-                        destinations.forEachIndexed { index, destination ->
-                            WideNavigationRailItem(
-                                railExpanded = false,
-                                selected = selected == index,
-                                onClick = { onSelect(index) },
-                                icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
-                                label = { Text(destination.label) },
-                            )
+                    if (miuix) {
+                        top.yukonga.miuix.kmp.basic.NavigationRail {
+                            destinations.forEachIndexed { index, destination ->
+                                top.yukonga.miuix.kmp.basic.NavigationRailItem(
+                                    selected = selected == index,
+                                    onClick = { onSelect(index) },
+                                    icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
+                                    label = destination.label,
+                                    badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
+                                )
+                            }
+                        }
+                    } else {
+                        WideNavigationRail(
+                            colors = WideNavigationRailDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ),
+                        ) {
+                            destinations.forEachIndexed { index, destination ->
+                                WideNavigationRailItem(
+                                    railExpanded = false,
+                                    selected = selected == index,
+                                    onClick = { onSelect(index) },
+                                    icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
+                                    label = { Text(destination.label) },
+                                )
+                            }
                         }
                     }
                 }
