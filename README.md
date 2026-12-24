@@ -43,6 +43,39 @@ miuix 深色模式，点击图片可查看原图。
   </tr>
 </table>
 
+<details>
+<summary>更多预览（MD3E 与平板／横屏双栏）</summary>
+
+#### Material 3 Expressive（MD3E）
+
+<table>
+  <tr>
+    <th align="center">首页</th>
+    <th align="center">动态与评论</th>
+    <th align="center">主题设置</th>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/md3e-home.jpg"><img src="docs/assets/screenshots/md3e-home.jpg" width="260" alt="MD3E 首页：标签指示条、卡片层级与自定义底栏"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/md3e-feed.jpg"><img src="docs/assets/screenshots/md3e-feed.jpg" width="260" alt="MD3E 动态与评论：圆形返回按钮与分段排序栏"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/md3e-theme.jpg"><img src="docs/assets/screenshots/md3e-theme.jpg" width="260" alt="MD3E 主题设置：预览框、调色板与分段设置卡片"></a></td>
+  </tr>
+</table>
+
+#### 平板与横屏双栏
+
+<table>
+  <tr>
+    <th align="center">miuix OS4 双栏</th>
+    <th align="center">MD3E 双栏</th>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/assets/screenshots/tablet-miuix.jpg"><img src="docs/assets/screenshots/tablet-miuix.jpg" width="400" alt="miuix OS4 平板双栏：收起态顶栏胶囊导航与左右分栏"></a></td>
+    <td align="center" width="50%"><a href="docs/assets/screenshots/tablet-md3e.jpg"><img src="docs/assets/screenshots/tablet-md3e.jpg" width="400" alt="MD3E 平板双栏：WideNavigationRail 侧边栏与左右分栏"></a></td>
+  </tr>
+</table>
+
+</details>
+
 ## 功能
 
 - **双界面** — MD3E（Material 3 Expressive）与 miuix 可即时切换，无需重启。miuix 支持 OS4 液态玻璃（悬浮底栏、胶囊菜单、渐进模糊）与 OS3 经典风格切换；两套界面统一采用预测性返回过渡，Android 14 及以上可在主题设置中随时开关。
@@ -53,7 +86,7 @@ miuix 深色模式，点击图片可查看原图。
 - **图片浏览** — 全屏圆角过渡、手势缩放、滑动切换、后台批量保存与原始 GIF 保存，内置本地图片与实况缓存上限管理。
 - **产品参数** — 原生参数页面，支持同机型不同配置和跨机型对比，最多同时比较 10 组配置。
 - **原生众测** — 在应用内查看众测详情、活动规则和报名须知，并进入报名页面。
-- **首页与横屏** — 自定义首页板块显示与拖拽排序，支持一键回顶；横屏与平板采用侧边导航栏与动态分栏布局，打开详情自动双栏显示。
+- **横屏、平板与分屏适配** — 自定义首页板块显示与拖拽排序，支持一键回顶；横屏、平板及分屏场景自动切换为侧边导航栏（miuix OS4 `GlassNavigationRail` 支持展开／收起并融入顶栏，MD3E 使用 `WideNavigationRail`），打开动态自动进入左右双栏浏览，并针对宽屏优化了设置页、主题预览与挖孔安全区布局。
 - **发布与回复** — 支持选择 `@` 用户、`#` 话题和系统相册图片，评论中展示回复对象头像与回复关系；支持 30 个牛牛表情的显示及发送。
 - **收藏与备份** — 本地收藏支持搜索、图片预览和 JSON 备份导入导出；云端收藏按收藏夹管理，收藏动态时可多选或新建收藏夹，支持跨收藏夹搜索动态及长文章正文、显示命中片段，长按自己的收藏夹可确认删除。
 - **动态文档导出** — 动态详情页顶部提供独立的“导出为…”按钮，可保存为 Markdown 或 HTML。
