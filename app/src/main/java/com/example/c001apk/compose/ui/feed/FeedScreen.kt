@@ -152,7 +152,7 @@ fun FeedScreen(
     val articleList = remember(viewModel.feedState) { viewModel.articleList }
     val feedData = (viewModel.feedState as? LoadingState.Success)?.response
     // ArticleItem 始终包含作者、底部信息和关联行三个条目。
-    val commentStartIndex = if (articleList.isNullOrEmpty()) 2 else articleList.size + 3 +
+    val commentStartIndex = if (articleList.isNullOrEmpty()) (if (miuix) 2 else 1) else articleList.size + 3 +
         (if (!feedData?.messageCover.isNullOrEmpty()) 1 else 0) +
         (if (!feedData?.title.isNullOrEmpty()) 1 else 0)
     var dropdownMenuExpanded by remember { mutableStateOf(false) }
@@ -629,12 +629,18 @@ fun FeedScreen(
                             }
                         }
 
-                        item(key = "sort") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().then(
-                                    if (pinSortInTopBar) Modifier.graphicsLayer { alpha = 0f } else Modifier
-                                )
-                            ) {
+                        if (miuix) {
+                            item(key = "sort") {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().then(
+                                        if (pinSortInTopBar) Modifier.graphicsLayer { alpha = 0f } else Modifier
+                                    )
+                                ) {
+                                    commentHeader(false)
+                                }
+                            }
+                        } else {
+                            stickyHeader(key = "sort") {
                                 commentHeader(false)
                             }
                         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
@@ -118,6 +119,7 @@ fun DropdownMenu(
             androidx.compose.material3.DropdownMenuGroup(
                 shapes = androidx.compose.material3.MenuDefaults.groupShape(index = 0, count = 1),
                 containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceBright,
+                modifier = Modifier.verticalScroll(scrollState),
                 content = content,
             )
         }
