@@ -114,7 +114,7 @@ internal fun miuixIcon(vector: ImageVector): ImageVector {
         "Block" -> MiuixSymbols.Blocklist
         "Info", "ErrorOutline" -> MiuixSymbols.Info
         "HelpOutline" -> MiuixSymbols.Help
-        "Source" -> MiuixSymbols.Folder
+        "Source", "Bookmarks" -> MiuixSymbols.Folder
         "Archive" -> MiuixSymbols.Backup
         "ClearAll", "CleaningServices" -> MiuixSymbols.Clear
         "Palette", "Swatch", "FormatColorFill", "InvertColors" -> MiuixSymbols.Theme
@@ -122,7 +122,9 @@ internal fun miuixIcon(vector: ImageVector): ImageVector {
         "Visibility" -> MiuixSymbols.Show
         "VisibilityOff" -> MiuixSymbols.Hide
         "MyLocation" -> MiuixSymbols.Location
-        "FavoriteBorder" -> MiuixSymbols.Favorites
+        "FavoriteBorder", "CollectionsBookmark" -> MiuixSymbols.Favorites
+        "PushPin" -> MiuixSymbols.Pin
+        "DashboardCustomize" -> MiuixSymbols.ListView
         "ThumbUp", "ThumbUpOffAlt" -> AppGlyphs.Like
         "ThumbUpAlt" -> AppGlyphs.LikeFilled
         "EmojiEmotions" -> MiuixSymbols.Smile

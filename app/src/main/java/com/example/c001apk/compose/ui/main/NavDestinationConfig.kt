@@ -1,12 +1,19 @@
 package com.example.c001apk.compose.ui.main
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
@@ -19,8 +26,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,11 +33,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.example.c001apk.compose.ui.component.design.AppGlyphs
 import com.example.c001apk.compose.ui.component.design.GlobalPopupBlur
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
@@ -45,47 +57,43 @@ import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.rememberSwitchHapticController
 import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.ui.theme.isMiuixOs4
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class CustomNavItem(
     val id: String,
     val label: String,
-    val summary: String,
     val unselectedIcon: ImageVector,
     val selectedIcon: ImageVector,
 ) {
     NOTIFICATIONS(
         id = "NOTIFICATIONS",
         label = "消息",
-        summary = "互动通知与私信消息流",
         unselectedIcon = Icons.Outlined.Notifications,
         selectedIcon = Icons.Filled.Notifications,
     ),
     FAVORITES(
         id = "FAVORITES",
         label = "收藏",
-        summary = "本地收藏与备份恢复",
         unselectedIcon = Icons.Outlined.Bookmarks,
         selectedIcon = Icons.Filled.Bookmarks,
     ),
     CLOUD_COLLECTION(
         id = "CLOUD_COLLECTION",
         label = "云端收藏",
-        summary = "酷安云端收藏夹列表",
         unselectedIcon = Icons.Outlined.CollectionsBookmark,
         selectedIcon = Icons.Filled.CollectionsBookmark,
     ),
     HISTORY(
         id = "HISTORY",
         label = "历史",
-        summary = "本地浏览历史记录",
         unselectedIcon = Icons.Outlined.History,
         selectedIcon = Icons.Filled.History,
     ),
     SETTINGS(
         id = "SETTINGS",
         label = "设置",
-        summary = "应用外观、浏览与高级选项",
         unselectedIcon = Icons.Outlined.Settings,
         selectedIcon = Icons.Filled.Settings,
     );
@@ -151,184 +159,282 @@ fun NavLayoutEditorSheet(
 ) {
     val miuix = isMiuix()
     val initialPinned = remember(currentRaw) { CustomNavItem.parseNavBarItems(currentRaw) }
-    val pinnedOrder = remember(currentRaw) { mutableStateListOf<CustomNavItem>().apply { addAll(initialPinned) } }
-    val allOrdered by remember {
-        derivedStateOf {
-            pinnedOrder.toList() + CustomNavItem.entries.filter { it !in pinnedOrder }
+    val items = remember(currentRaw) {
+        mutableStateListOf<CustomNavItem>().apply {
+            addAll(initialPinned)
+            addAll(CustomNavItem.entries.filter { it !in initialPinned })
+        }
+    }
+    var selectedItems by remember(currentRaw) { mutableStateOf(initialPinned.toSet()) }
+    var draggedItemIndex by remember { mutableIntStateOf(-1) }
+    var draggedItemOffset by remember { mutableFloatStateOf(0f) }
+    var returningItem by remember { mutableStateOf<CustomNavItem?>(null) }
+    val returnOffset = remember { Animatable(0f) }
+    var returnJob by remember { mutableStateOf<Job?>(null) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    fun finishNativeDrag() {
+        val item = items.getOrNull(draggedItemIndex)
+        val start = draggedItemOffset
+        draggedItemIndex = -1
+        draggedItemOffset = 0f
+        if (item == null || kotlin.math.abs(start) < 1f) {
+            returningItem = null
+            return
+        }
+        returnJob?.cancel()
+        returningItem = item
+        returnJob = scope.launch {
+            returnOffset.snapTo(start)
+            returnOffset.animateTo(0f, spring(dampingRatio = .9f, stiffness = 450f))
+            if (returningItem == item) returningItem = null
         }
     }
 
-    fun toggleItem(item: CustomNavItem, checked: Boolean) {
-        if (checked) {
-            if (item !in pinnedOrder && pinnedOrder.size < CustomNavItem.MAX_PINNED_COUNT) {
-                pinnedOrder.add(item)
-            }
-        } else {
-            pinnedOrder.remove(item)
-        }
-    }
-
-    fun movePinned(item: CustomNavItem, delta: Int) {
-        val from = pinnedOrder.indexOf(item)
-        if (from < 0) return
-        val to = (from + delta).coerceIn(0, pinnedOrder.lastIndex)
-        if (from != to) {
-            pinnedOrder.add(to, pinnedOrder.removeAt(from))
-        }
+    fun moveDraggedItem(change: PointerInputChange, amount: Offset) {
+        val currentIndex = draggedItemIndex
+        if (currentIndex == -1) return
+        change.consume()
+        draggedItemOffset += amount.y
+        val currentItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == currentIndex } ?: return
+        val center = currentItem.offset + draggedItemOffset + currentItem.size / 2f
+        val target = listState.layoutInfo.visibleItemsInfo.firstOrNull {
+            it.index != currentIndex && center.toInt() in it.offset..(it.offset + it.size)
+        } ?: return
+        items.add(target.index, items.removeAt(currentIndex))
+        draggedItemIndex = target.index
+        draggedItemOffset += currentItem.offset - target.offset
     }
 
     val saveAndClose: () -> Unit = {
-        onConfirm(CustomNavItem.encodeNavBarItems(pinnedOrder.toList()))
+        onConfirm(CustomNavItem.encodeNavBarItems(items.filter { it in selectedItems }))
     }
 
-    val body: @Composable (Modifier) -> Unit = { modifier ->
-        val switchHaptics = rememberSwitchHapticController()
-        val atLimit = pinnedOrder.size >= CustomNavItem.MAX_PINNED_COUNT
-        LazyColumn(
-            modifier = modifier,
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(if (miuix) 8.dp else 2.dp),
-        ) {
-            item(key = "hint") {
-                val hintText = "首页与我的固定在首尾，最多可再固定 ${CustomNavItem.MAX_PINNED_COUNT} 项到底栏（当前 ${pinnedOrder.size}/${CustomNavItem.MAX_PINNED_COUNT}）；未勾选功能自动收纳至「我的」页。"
-                if (miuix) {
+    val resetDefault: () -> Unit = {
+        items.clear()
+        items.addAll(CustomNavItem.DEFAULT_PINNED)
+        items.addAll(CustomNavItem.entries.filter { it !in CustomNavItem.DEFAULT_PINNED })
+        selectedItems = CustomNavItem.DEFAULT_PINNED.toSet()
+    }
+
+    val listBody: @Composable (Modifier) -> Unit = { contentModifier ->
+        Column(modifier = contentModifier) {
+            if (miuix) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        top.yukonga.miuix.kmp.basic.SmallTitle("底栏已固定 ${selectedItems.size} / ${CustomNavItem.MAX_PINNED_COUNT} · 长按拖动排序")
+                    }
                     top.yukonga.miuix.kmp.basic.Text(
-                        text = hintText,
+                        text = "恢复默认",
                         style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clickable(onClick = rememberHapticClick(onClick = resetDefault))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
-                } else {
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = hintText,
+                        text = "底栏已固定 ${selectedItems.size} / ${CustomNavItem.MAX_PINNED_COUNT} · 长按拖动排序",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f),
                     )
+                    androidx.compose.material3.TextButton(
+                        onClick = rememberHapticClick(onClick = resetDefault),
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text("恢复默认")
+                    }
                 }
             }
-            itemsIndexed(allOrdered, key = { _, item -> item.id }) { index, item ->
-                val pinned = item in pinnedOrder
-                val pinnedIdx = pinnedOrder.indexOf(item)
-                val canToggle = pinned || !atLimit
-                if (miuix) {
-                    top.yukonga.miuix.kmp.basic.Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    ) {
-                        CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback,
-                        ) {
-                            top.yukonga.miuix.kmp.preference.SwitchPreference(
-                                title = item.label,
-                                summary = if (pinned) "显示在底栏第 ${pinnedIdx + 2} 位" else "收纳在「我的」页",
-                                checked = pinned,
-                                enabled = canToggle,
-                                startAction = if (pinned && pinnedOrder.size > 1) {
-                                    {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            IconButton(
-                                                enabled = pinnedIdx > 0,
-                                                onClick = rememberHapticClick { movePinned(item, -1) },
-                                            ) {
-                                                Icon(Icons.Rounded.ArrowUpward, "上移", modifier = Modifier.size(18.dp))
-                                            }
-                                            IconButton(
-                                                enabled = pinnedIdx < pinnedOrder.lastIndex,
-                                                onClick = rememberHapticClick { movePinned(item, 1) },
-                                            ) {
-                                                Icon(Icons.Rounded.ArrowDownward, "下移", modifier = Modifier.size(18.dp))
-                                            }
-                                        }
+
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .padding(top = 4.dp)
+                    .pointerInput(miuix, items) {
+                        if (!miuix) detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                draggedItemIndex = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { item ->
+                                        offset.y.toInt() in item.offset..(item.offset + item.size)
                                     }
-                                } else null,
-                                onCheckedChange = { checked ->
-                                    switchHaptics.triggerIfNotHandledBySwitch()
-                                    toggleItem(item, checked)
+                                    ?.index
+                                    ?: -1
+                                draggedItemOffset = 0f
+                            },
+                            onDragCancel = {
+                                draggedItemIndex = -1
+                                draggedItemOffset = 0f
+                            },
+                            onDragEnd = {
+                                draggedItemIndex = -1
+                                draggedItemOffset = 0f
+                            },
+                            onDrag = ::moveDraggedItem,
+                        )
+                    },
+            ) {
+                itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                    val checked = item in selectedItems
+                    val canToggle = checked || selectedItems.size < CustomNavItem.MAX_PINNED_COUNT
+                    if (miuix) {
+                        val feedback = rememberHapticClick {}
+                        val switchHaptics = rememberSwitchHapticController()
+                        val dragging = index == draggedItemIndex
+                        val settling = returningItem == item
+                        val scale by animateFloatAsState(
+                            targetValue = if (dragging) 1.02f else 1f,
+                            animationSpec = spring(dampingRatio = .85f, stiffness = 400f, visibilityThreshold = .0001f),
+                            label = "nav-drag-scale",
+                        )
+                        val cardModifier = Modifier
+                            .animateItem(
+                                placementSpec = if (dragging || settling) null else spring(dampingRatio = 1f, stiffness = 450f),
+                            )
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .fillMaxWidth()
+                            .zIndex(if (dragging || settling) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = if (dragging) draggedItemOffset else if (settling) returnOffset.value else 0f
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                        val cardContent: @Composable ColumnScope.() -> Unit = {
+                            CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback,
+                            ) {
+                                top.yukonga.miuix.kmp.preference.SwitchPreference(
+                                    title = item.label,
+                                    summary = if (checked) "底栏" else "我的页",
+                                    checked = checked,
+                                    enabled = canToggle,
+                                    startAction = {
+                                        Box(
+                                            Modifier.size(40.dp).pointerInput(item) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = {
+                                                        returnJob?.cancel()
+                                                        returningItem = null
+                                                        feedback()
+                                                        draggedItemIndex = items.indexOf(item)
+                                                        draggedItemOffset = 0f
+                                                    },
+                                                    onDragCancel = ::finishNativeDrag,
+                                                    onDragEnd = ::finishNativeDrag,
+                                                    onDrag = ::moveDraggedItem,
+                                                )
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(AppGlyphs.DragGrip, "长按拖动排序")
+                                        }
+                                    },
+                                    onCheckedChange = { enabled ->
+                                        switchHaptics.triggerIfNotHandledBySwitch()
+                                        selectedItems = if (enabled) selectedItems + item else selectedItems - item
+                                    },
+                                )
+                            }
+                        }
+                        if (isMiuixOs4()) {
+                            top.yukonga.miuix.kmp.glass.GlassCard(
+                                modifier = cardModifier,
+                                pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
+                                content = cardContent,
+                            )
+                        } else {
+                            top.yukonga.miuix.kmp.basic.Card(
+                                modifier = cardModifier,
+                                content = cardContent,
+                            )
+                        }
+                    } else {
+                        val dragging = index == draggedItemIndex
+                        val dragScale by animateFloatAsState(
+                            targetValue = if (dragging) 1.03f else 1f,
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                            label = "md3-nav-drag-scale",
+                        )
+                        val outer = 18.dp
+                        val inner = 4.dp
+                        val segShape = when {
+                            items.size <= 1 -> RoundedCornerShape(outer)
+                            index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+                            index == items.lastIndex -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+                            else -> RoundedCornerShape(inner)
+                        }
+                        androidx.compose.material3.Surface(
+                            modifier = Modifier
+                                .animateItem(
+                                    placementSpec = if (dragging) null else spring(dampingRatio = 0.9f, stiffness = 450f),
+                                )
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 1.dp)
+                                .zIndex(if (dragging) 1f else 0f)
+                                .graphicsLayer {
+                                    translationY = if (dragging) draggedItemOffset else 0f
+                                    scaleX = dragScale
+                                    scaleY = dragScale
+                                },
+                            shape = if (dragging) RoundedCornerShape(outer) else segShape,
+                            color = if (dragging) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceBright,
+                            shadowElevation = if (dragging) 8.dp else 0.dp,
+                        ) {
+                            androidx.compose.material3.ListItem(
+                                colors = androidx.compose.material3.ListItemDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                ),
+                                leadingContent = {
+                                    Icon(
+                                        imageVector = Icons.Default.DragHandle,
+                                        contentDescription = "长按拖动排序",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = canToggle) {
+                                        selectedItems = if (checked) selectedItems - item else selectedItems + item
+                                    },
+                                headlineContent = {
+                                    Text(
+                                        text = item.label,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        text = if (checked) "底栏" else "我的页",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                trailingContent = {
+                                    Switch(
+                                        checked = checked,
+                                        enabled = canToggle,
+                                        onCheckedChange = { enabled ->
+                                            selectedItems = if (enabled) selectedItems + item else selectedItems - item
+                                        },
+                                    )
                                 },
                             )
-                        }
-                    }
-                } else {
-                    val outer = 18.dp
-                    val inner = 4.dp
-                    val shape = when {
-                        allOrdered.size <= 1 -> RoundedCornerShape(outer)
-                        index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
-                        index == allOrdered.lastIndex -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
-                        else -> RoundedCornerShape(inner)
-                    }
-                    androidx.compose.material3.Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceBright,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (pinned) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = null,
-                                tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = item.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                                Text(
-                                    text = if (pinned) "固定在底栏第 ${pinnedIdx + 2} 位 · ${item.summary}" else "放在「我的」页 · ${item.summary}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (pinned && pinnedOrder.size > 1) {
-                                IconButton(
-                                    enabled = pinnedIdx > 0,
-                                    onClick = rememberHapticClick { movePinned(item, -1) },
-                                ) {
-                                    Icon(Icons.Rounded.ArrowUpward, "上移", modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(
-                                    enabled = pinnedIdx < pinnedOrder.lastIndex,
-                                    onClick = rememberHapticClick { movePinned(item, 1) },
-                                ) {
-                                    Icon(Icons.Rounded.ArrowDownward, "下移", modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            Switch(
-                                checked = pinned,
-                                enabled = canToggle,
-                                onCheckedChange = { toggleItem(item, it) },
-                            )
-                        }
-                    }
-                }
-            }
-            item(key = "reset") {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    if (miuix) {
-                        top.yukonga.miuix.kmp.basic.TextButton(
-                            text = "恢复默认（首页 + 消息 + 我的）",
-                            onClick = rememberHapticClick {
-                                pinnedOrder.clear()
-                                pinnedOrder.addAll(CustomNavItem.DEFAULT_PINNED)
-                            },
-                        )
-                    } else {
-                        androidx.compose.material3.TextButton(
-                            onClick = rememberHapticClick {
-                                pinnedOrder.clear()
-                                pinnedOrder.addAll(CustomNavItem.DEFAULT_PINNED)
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text("恢复默认（首页 + 消息 + 我的）")
                         }
                     }
                 }
@@ -339,7 +445,7 @@ fun NavLayoutEditorSheet(
     if (miuix) {
         var visible by remember { mutableStateOf(true) }
         var save by remember { mutableStateOf(false) }
-        val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.80f
+        val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.78f
         GlobalPopupBlur(visible)
         val startAction: @Composable () -> Unit = {
             IconButton(
@@ -360,27 +466,31 @@ fun NavLayoutEditorSheet(
         if (isMiuixOs4()) {
             top.yukonga.miuix.kmp.glass.GlassBottomSheet(
                 show = visible,
-                title = "导航与我的页布局",
+                title = "导航布局",
                 backdrop = activeWindowGlassBackdrop(),
                 onDismissRequest = { visible = false },
                 onDismissFinished = { if (save) saveAndClose() else onDismiss() },
                 insideMargin = DpSize(0.dp, 0.dp),
+                allowDismiss = draggedItemIndex == -1,
+                enableNestedScroll = draggedItemIndex == -1,
                 startAction = startAction,
                 endAction = endAction,
             ) { innerPadding ->
-                body(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
+                listBody(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
             }
         } else {
             top.yukonga.miuix.kmp.overlay.OverlayBottomSheet(
                 show = visible,
-                title = "导航与我的页布局",
+                title = "导航布局",
                 onDismissRequest = { visible = false },
                 onDismissFinished = { if (save) saveAndClose() else onDismiss() },
                 insideMargin = DpSize(0.dp, 0.dp),
+                allowDismiss = draggedItemIndex == -1,
+                enableNestedScroll = draggedItemIndex == -1,
                 startAction = startAction,
                 endAction = endAction,
             ) {
-                body(Modifier.fillMaxWidth().heightIn(max = maxHeight))
+                listBody(Modifier.fillMaxWidth().heightIn(max = maxHeight))
             }
         }
     } else {
@@ -396,11 +506,11 @@ fun NavLayoutEditorSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                        .padding(start = 20.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "导航与我的页布局",
+                        text = "导航布局",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
@@ -412,7 +522,7 @@ fun NavLayoutEditorSheet(
                         Text("完成")
                     }
                 }
-                body(Modifier.fillMaxWidth().weight(1f, fill = false))
+                listBody(Modifier.fillMaxWidth().weight(1f, fill = false))
             }
         }
     }

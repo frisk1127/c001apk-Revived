@@ -348,7 +348,15 @@ fun MessageScreen(
                                 top.yukonga.miuix.kmp.basic.Card(Modifier.padding(horizontal = 16.dp)) {
                                     ArrowPreference(
                                         title = "消息与互动通知",
-                                        summary = if (badge > 0) "有 $badge 条未读消息" else "查看 @我、赞、关注与私信",
+                                        summary = if (badge > 0) "$badge 条未读" else "互动通知与私信",
+                                        startAction = {
+                                            top.yukonga.miuix.kmp.basic.Icon(
+                                                MiuixSymbols.Notifications,
+                                                contentDescription = null,
+                                                modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                                                tint = MiuixTheme.colorScheme.primary,
+                                            )
+                                        },
                                         endActions = {
                                             if (badge > 0) {
                                                 Badge(modifier = Modifier.padding(end = 6.dp)) {
@@ -372,6 +380,15 @@ fun MessageScreen(
                                             title = entry.title,
                                             summary = entry.summary,
                                             enabled = entry.enabled,
+                                            startAction = {
+                                                Icon(
+                                                    entry.icon,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                                                    tint = if (entry.enabled) MiuixTheme.colorScheme.primary
+                                                    else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                                                )
+                                            },
                                             onClick = rememberHapticClick(onClick = entry.onClick),
                                         )
                                     }
@@ -387,6 +404,14 @@ fun MessageScreen(
                                     ArrowPreference(
                                         title = entry.title,
                                         summary = entry.summary,
+                                        startAction = {
+                                            Icon(
+                                                entry.icon,
+                                                contentDescription = null,
+                                                modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                            )
+                                        },
                                         onClick = rememberHapticClick(onClick = entry.onClick),
                                     )
                                 }
