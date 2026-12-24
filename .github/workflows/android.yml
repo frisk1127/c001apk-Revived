@@ -20,6 +20,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.2 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
