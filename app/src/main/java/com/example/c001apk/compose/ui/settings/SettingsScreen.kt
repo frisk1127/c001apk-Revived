@@ -192,6 +192,25 @@ fun SettingsScreen(
 
                 BasicListItem(leadingText = "主题")
                 BasicListItem(
+                    leadingImageVector = Icons.Outlined.Palette,
+                    headlineText = "主题设置",
+                    supportingText = "界面风格、配色、深浅模式与缩放",
+                ) {
+                    onThemeSettingsClick()
+                }
+                DropdownListItem(
+                    leadingImageVector = Icons.Outlined.Palette,
+                    headlineText = "界面风格",
+                    value = prefs.uiStyle,
+                    selections = listOf(
+                        SelectionItem("MD3E", com.example.c001apk.compose.UiStyle.MD3),
+                        SelectionItem("miuix", com.example.c001apk.compose.UiStyle.MIUIX),
+                    ),
+                    onValueChanged = { _, value ->
+                        viewModel.setUiStyle(value)
+                    },
+                )
+                BasicListItem(
                     leadingImageVector = Icons.Outlined.Image,
                     headlineText = stringResource(R.string.app_icon),
                     supportingText = stringResource(viewModel.launcherIcon.labelRes),

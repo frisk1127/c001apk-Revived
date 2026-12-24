@@ -114,17 +114,18 @@ fun MiuixCascadingMenuButton(
 
     GlobalPopupBlur(expanded)
     if (inTopBar) {
-        GlassIconButton(
-            onClick = { haptic(); expanded = true },
-            surfaceAlpha = if (expanded) 1f else rememberTopBarButtonSurfaceAlpha(),
-            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
-        ) {
-            Icon(
-                icon,
-                contentDescription,
-                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
-                tint = iconTint,
-            )
+        Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
+            GlassIconButton(
+                onClick = { haptic(); expanded = true },
+                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            ) {
+                Icon(
+                    icon,
+                    contentDescription,
+                    modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                    tint = iconTint,
+                )
+            }
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
@@ -232,17 +233,18 @@ fun MiuixActionMenuButton(
 
     GlobalPopupBlur(expanded)
     if (inTopBar) {
-        GlassIconButton(
-            onClick = { if (enabled) { haptic(); expanded = true } },
-            surfaceAlpha = if (expanded) 1f else rememberTopBarButtonSurfaceAlpha(),
-            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
-        ) {
-            Icon(
-                icon,
-                contentDescription,
-                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
-                tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
-            )
+        Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
+            GlassIconButton(
+                onClick = { if (enabled) { haptic(); expanded = true } },
+                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            ) {
+                Icon(
+                    icon,
+                    contentDescription,
+                    modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                    tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
+                )
+            }
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
