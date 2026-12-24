@@ -167,9 +167,8 @@ fun AppScreen(
                             androidx.compose.foundation.layout.Row(
                                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                             ) {
-                                top.yukonga.miuix.kmp.glass.GlassIconButton(
+                                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                                     onClick = rememberHapticClick { onSearch(viewModel.title, "apk", viewModel.id) },
-                                    surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
                                 ) {
                                     top.yukonga.miuix.kmp.basic.Icon(
                                         com.example.c001apk.compose.ui.component.design.MiuixSymbols.Search,

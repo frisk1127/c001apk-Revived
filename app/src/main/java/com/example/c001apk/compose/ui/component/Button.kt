@@ -31,7 +31,7 @@ fun BackButton(
     onBackClick: () -> Unit,
 ) {
     if (isMiuix()) {
-        if (inTopBar) {
+        if (inTopBar && com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
             GlassIconButton(
                 modifier = modifier,
                 surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),

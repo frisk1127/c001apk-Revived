@@ -176,6 +176,15 @@ fun FilledTabs(
     if (tabs.isEmpty()) return
     val backdrop = activeGlassBackdrop()
     val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
+    if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        top.yukonga.miuix.kmp.basic.TabRow(
+            tabs = tabs,
+            selectedTabIndex = safeIndex,
+            onTabSelected = onTabSelected,
+            modifier = modifier.fillMaxWidth(),
+        )
+        return
+    }
     if (scrollable) {
         AutoTrackingScrollableTabs(
             tabs = tabs,

@@ -147,17 +147,27 @@ fun TopAppBar(
         SideEffect { scrollBehavior?.state?.let { it.heightOffsetLimit = 0f; it.heightOffset = 0f } }
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
         val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
-        GlassTopAppBar(
-            title = title,
-            isContentScrolled = scrolled,
-            expandable = false,
-            progressiveBlur = true,
-            backdrop = activeGlassBackdrop(),
-            bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
-            modifier = modifier,
-            navigationIcon = navigationIcon,
-            actions = actions,
-        )
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            GlassTopAppBar(
+                title = title,
+                isContentScrolled = scrolled,
+                expandable = false,
+                progressiveBlur = true,
+                backdrop = activeGlassBackdrop(),
+                bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
+                modifier = modifier,
+                navigationIcon = navigationIcon,
+                actions = actions,
+            )
+        } else {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = title,
+                color = surfaceColor,
+                modifier = modifier,
+                navigationIcon = navigationIcon,
+                actions = actions,
+            )
+        }
     } else androidx.compose.material3.TopAppBar(
         title = { androidx.compose.material3.Text(title, style = MaterialTheme.typography.titleLarge) },
         modifier = modifier,
@@ -188,6 +198,27 @@ fun MiuixTabTopAppBar(
     val backdrop = activeGlassBackdrop()
     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
     val surfaceColor = MiuixTheme.colorScheme.surface
+    if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        Column(modifier = modifier.fillMaxWidth().background(surfaceColor)) {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = title,
+                subtitle = subtitle.orEmpty(),
+                color = surfaceColor,
+                navigationIcon = navigationIcon,
+                actions = actions,
+            )
+            if (tabs.isNotEmpty()) {
+                val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
+                top.yukonga.miuix.kmp.basic.TabRow(
+                    tabs = tabs,
+                    selectedTabIndex = safeIndex,
+                    onTabSelected = { haptic(); onTabSelected(it) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                )
+            }
+        }
+        return
+    }
     GlassTopAppBar(
         title = title,
         subtitle = subtitle.orEmpty(),
@@ -334,30 +365,47 @@ fun ModalBottomSheet(
         var visible by remember { mutableStateOf(true) }
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.88f
         GlobalPopupBlur(visible)
-        GlassBottomSheet(
-            show = visible,
-            title = title,
-            backdrop = activeWindowGlassBackdrop(),
-            onDismissRequest = { visible = false },
-            onDismissFinished = onDismissRequest,
-            modifier = modifier.testTag("miuix-sheet").semantics { dialog() },
-            insideMargin = DpSize(0.dp, 8.dp),
-            endAction = {
-                top.yukonga.miuix.kmp.basic.IconButton(
-                    modifier = Modifier.padding(end = 12.dp),
-                    minWidth = 44.dp,
-                    minHeight = 44.dp,
-                    onClick = com.example.c001apk.compose.ui.component.rememberHapticClick { visible = false },
-                ) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Close, "关闭", modifier = Modifier.size(24.dp))
-                }
-            },
-        ) { innerPadding ->
+        val sheetBody: @Composable (PaddingValues) -> Unit = { innerPadding ->
             CompositionLocalProvider(
                 LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                 top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
             ) {
                 Column(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight), content = content)
+            }
+        }
+        val closeAction: @Composable () -> Unit = {
+            top.yukonga.miuix.kmp.basic.IconButton(
+                modifier = Modifier.padding(end = 12.dp),
+                minWidth = 44.dp,
+                minHeight = 44.dp,
+                onClick = com.example.c001apk.compose.ui.component.rememberHapticClick { visible = false },
+            ) {
+                top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Close, "关闭", modifier = Modifier.size(24.dp))
+            }
+        }
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            GlassBottomSheet(
+                show = visible,
+                title = title,
+                backdrop = activeWindowGlassBackdrop(),
+                onDismissRequest = { visible = false },
+                onDismissFinished = onDismissRequest,
+                modifier = modifier.testTag("miuix-sheet").semantics { dialog() },
+                insideMargin = DpSize(0.dp, 8.dp),
+                endAction = closeAction,
+                content = sheetBody,
+            )
+        } else {
+            top.yukonga.miuix.kmp.overlay.OverlayBottomSheet(
+                show = visible,
+                title = title,
+                onDismissRequest = { visible = false },
+                onDismissFinished = onDismissRequest,
+                modifier = modifier.testTag("miuix-sheet").semantics { dialog() },
+                insideMargin = DpSize(0.dp, 8.dp),
+                endAction = closeAction,
+            ) {
+                sheetBody(PaddingValues())
             }
         }
         return

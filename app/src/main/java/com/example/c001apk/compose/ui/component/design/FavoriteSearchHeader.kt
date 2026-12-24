@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.foundation.background
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -114,17 +116,29 @@ fun FavoriteSearchHeader(
         if (miuixTitle != null && miuixOnBack != null) {
             val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
             val surfaceColor = MiuixTheme.colorScheme.surface
-            GlassTopAppBar(
-                title = miuixTitle,
-                isContentScrolled = scrolled,
-                expandable = false,
-                progressiveBlur = true,
-                backdrop = activeGlassBackdrop(),
-                bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
-                navigationIcon = { BackButton(onBackClick = miuixOnBack) },
-                actions = miuixActions,
-                bottomContent = searchContent,
-            )
+            if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                GlassTopAppBar(
+                    title = miuixTitle,
+                    isContentScrolled = scrolled,
+                    expandable = false,
+                    progressiveBlur = true,
+                    backdrop = activeGlassBackdrop(),
+                    bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
+                    navigationIcon = { BackButton(onBackClick = miuixOnBack) },
+                    actions = miuixActions,
+                    bottomContent = searchContent,
+                )
+            } else {
+                Column(Modifier.fillMaxWidth().background(surfaceColor)) {
+                    top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                        title = miuixTitle,
+                        color = surfaceColor,
+                        navigationIcon = { BackButton(onBackClick = miuixOnBack) },
+                        actions = miuixActions,
+                    )
+                    searchContent()
+                }
+            }
         } else {
             Column(Modifier.fillMaxWidth()) {
                 titleBar()

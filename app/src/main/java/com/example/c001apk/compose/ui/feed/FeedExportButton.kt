@@ -88,9 +88,8 @@ fun FeedExportButton(data: HomeFeedResponse.Data) {
 
     if (isMiuix()) {
         if (busy) {
-            top.yukonga.miuix.kmp.glass.GlassIconButton(
+            com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                 onClick = {},
-                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
             ) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
             }

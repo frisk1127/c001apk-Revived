@@ -129,7 +129,7 @@ fun StyleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     if (isMiuix()) {
-        if (LocalDialogAction.current) {
+        if (LocalDialogAction.current && com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
             val role = if (primary) GlassDialogButtonRole.Primary else GlassDialogButtonRole.Normal
             val foreground = if (primary) {
                 if (enabled) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
@@ -172,6 +172,30 @@ fun StyleButton(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) else ButtonDefaults.filledTonalButtonColors(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun MiuixTopBarIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        top.yukonga.miuix.kmp.glass.GlassIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            content = content,
+        )
+    } else {
+        MiuixIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            minWidth = 44.dp,
+            minHeight = 44.dp,
             content = content,
         )
     }
@@ -268,7 +292,7 @@ fun FloatingActionButton(
         val resolvedContainer = containerColor.takeOrElse { MiuixTheme.colorScheme.primary }
         val resolvedContent = contentColor.takeOrElse { MiuixTheme.colorScheme.onPrimary }
         val backdrop = activeGlassBackdrop()
-        if (backdrop != null) {
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4() && backdrop != null) {
             GlassFloatingActionButton(
                 onClick = onClick,
                 modifier = modifier,

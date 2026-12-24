@@ -30,18 +30,15 @@ internal fun MiuixHomeHeader(
         onTabSelected = onTabSelected,
         scrollableTabs = labels.size > 4,
         actions = {
-            val surfaceAlpha = rememberTopBarButtonSurfaceAlpha()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassIconButton(
+                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onSearch),
-                    surfaceAlpha = surfaceAlpha,
                     modifier = Modifier.focusProperties { canFocus = false },
                 ) {
                     Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
                 }
-                GlassIconButton(
+                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onEditTabs),
-                    surfaceAlpha = surfaceAlpha,
                     modifier = Modifier.focusProperties { canFocus = false },
                 ) {
                     Icon(MiuixSymbols.ListView, "编辑首页板块", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)

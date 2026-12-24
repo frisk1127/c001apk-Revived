@@ -84,13 +84,21 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
         ))
         Scaffold(containerColor = Color.Transparent,
             topBar = {
-                GlassTopAppBar(
-                    title = if (collapsed) "关于" else "",
-                    isContentScrolled = collapsed,
-                    expandable = false,
-                    backdrop = backdrop,
-                    navigationIcon = { BackButton(onBack) },
-                )
+                if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                    GlassTopAppBar(
+                        title = if (collapsed) "关于" else "",
+                        isContentScrolled = collapsed,
+                        expandable = false,
+                        backdrop = backdrop,
+                        navigationIcon = { BackButton(onBack) },
+                    )
+                } else {
+                    top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                        title = if (collapsed) "关于" else "",
+                        color = Color.Transparent,
+                        navigationIcon = { BackButton(onBack) },
+                    )
+                }
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -119,27 +127,48 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
 internal fun MiuixAboutDialog(onDismiss: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)
-    GlassDialog(
-        show = visible,
-        backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
-        modifier = Modifier.testTag("miuix-about-dialog"),
-        onDismissRequest = { visible = false },
-        onDismissFinished = onDismiss,
-    ) {
+    val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AboutHeader(compact = true)
                 Column { ProjectLinks() }
             }
-            GlassDialogButton(
-                onClick = { visible = false },
-                role = GlassDialogButtonRole.Primary,
-                modifier = Modifier.fillMaxWidth().testTag("about-dialog-close"),
-            ) {
-                Text("关闭", style = MiuixTheme.textStyles.button)
+            if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                GlassDialogButton(
+                    onClick = { visible = false },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.fillMaxWidth().testTag("about-dialog-close"),
+                ) {
+                    Text("关闭", style = MiuixTheme.textStyles.button)
+                }
+            } else {
+                top.yukonga.miuix.kmp.basic.TextButton(
+                    text = "关闭",
+                    onClick = { visible = false },
+                    colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.fillMaxWidth().testTag("about-dialog-close"),
+                )
             }
         }
+    }
+    if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        GlassDialog(
+            show = visible,
+            backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
+            modifier = Modifier.testTag("miuix-about-dialog"),
+            onDismissRequest = { visible = false },
+            onDismissFinished = onDismiss,
+            content = body,
+        )
+    } else {
+        top.yukonga.miuix.kmp.overlay.OverlayDialog(
+            show = visible,
+            modifier = Modifier.testTag("miuix-about-dialog"),
+            onDismissRequest = { visible = false },
+            onDismissFinished = onDismiss,
+            content = body,
+        )
     }
 }
 

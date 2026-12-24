@@ -102,29 +102,37 @@ fun MessageScreen(
             .then(if (miuix) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
         topBar = {
             if (miuix) {
-                val scrolled = com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState.current?.effectiveScrolled ?: false
-                GlassTopAppBar(
-                    title = accountTitle,
-                    isContentScrolled = scrolled,
-                    expandable = true,
-                    progressiveBlur = true,
-                    scrollBehavior = pageScroll,
-                    backdrop = activeGlassBackdrop(),
-                    bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
-                    actions = {
-                        GlassIconButton(
-                            onClick = rememberHapticClick { showAccounts = true },
-                            surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
-                        ) {
-                            Icon(
-                                MiuixSymbols.Contacts,
-                                contentDescription = "账号管理",
-                                modifier = Modifier.size(22.dp),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                    },
-                )
+                val accountAction: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                    com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
+                        onClick = rememberHapticClick { showAccounts = true },
+                    ) {
+                        Icon(
+                            MiuixSymbols.Contacts,
+                            contentDescription = "账号管理",
+                            modifier = Modifier.size(22.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                    val scrolled = com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState.current?.effectiveScrolled ?: false
+                    GlassTopAppBar(
+                        title = accountTitle,
+                        isContentScrolled = scrolled,
+                        expandable = true,
+                        progressiveBlur = true,
+                        scrollBehavior = pageScroll,
+                        backdrop = activeGlassBackdrop(),
+                        bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
+                        actions = accountAction,
+                    )
+                } else {
+                    top.yukonga.miuix.kmp.basic.TopAppBar(
+                        title = accountTitle,
+                        scrollBehavior = pageScroll,
+                        actions = accountAction,
+                    )
+                }
             }
         },
     ) { paddingValues ->

@@ -19,14 +19,7 @@ fun ActionDialog(title: String, actions: List<MenuAction>, onDismiss: () -> Unit
     var selected by remember { mutableStateOf<(() -> Unit)?>(null) }
     if (isMiuix()) {
         GlobalPopupBlur(visible)
-        GlassDialog(
-            show = visible,
-            title = title,
-            backdrop = activeWindowGlassBackdrop(),
-            modifier = Modifier.testTag("miuix-action-dialog"),
-            onDismissRequest = { visible = false },
-            onDismissFinished = { onDismiss(); selected?.invoke() },
-        ) {
+        val body: @Composable () -> Unit = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 actions.forEach { action ->
                     BasicComponent(
@@ -36,6 +29,26 @@ fun ActionDialog(title: String, actions: List<MenuAction>, onDismiss: () -> Unit
                     )
                 }
             }
+        }
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            GlassDialog(
+                show = visible,
+                title = title,
+                backdrop = activeWindowGlassBackdrop(),
+                modifier = Modifier.testTag("miuix-action-dialog"),
+                onDismissRequest = { visible = false },
+                onDismissFinished = { onDismiss(); selected?.invoke() },
+                content = body,
+            )
+        } else {
+            top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                show = visible,
+                title = title,
+                modifier = Modifier.testTag("miuix-action-dialog"),
+                onDismissRequest = { visible = false },
+                onDismissFinished = { onDismiss(); selected?.invoke() },
+                content = body,
+            )
         }
     } else AlertDialog(onDismissRequest = onDismiss, title = { androidx.compose.material3.Text(title) },
         confirmButton = {}, text = {
@@ -59,10 +72,16 @@ fun ProgressContent() {
 @Composable
 fun ProgressDialog(message: String) {
     GlobalPopupBlur(true)
-    if (isMiuix()) GlassDialog(
+    if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) GlassDialog(
         show = true,
         title = message,
         backdrop = activeWindowGlassBackdrop(),
+        onDismissRequest = {},
+    ) {
+        ProgressContent()
+    } else if (isMiuix()) top.yukonga.miuix.kmp.overlay.OverlayDialog(
+        show = true,
+        title = message,
         onDismissRequest = {},
     ) {
         ProgressContent()

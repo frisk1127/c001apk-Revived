@@ -112,6 +112,30 @@ fun MiuixCascadingMenuButton(
         }
     }
 
+    if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        Box(modifier = modifier) {
+            top.yukonga.miuix.kmp.basic.IconButton(
+                onClick = { haptic(); expanded = true },
+                minWidth = 44.dp,
+                minHeight = 44.dp,
+            ) {
+                Icon(icon, contentDescription, modifier = Modifier.size(22.dp), tint = iconTint)
+            }
+            GlobalPopupBlur(expanded)
+            ConfiguredMenuHaptics {
+                OverlayDropdownPopup(
+                    entry = entry,
+                    show = expanded,
+                    onDismiss = { expanded = false },
+                    onDismissFinished = {},
+                    maxHeight = null,
+                    dropdownColors = DropdownDefaults.dropdownColors(),
+                    renderInRootScaffold = true,
+                )
+            }
+        }
+        return
+    }
     GlobalPopupBlur(expanded)
     if (inTopBar) {
         Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
@@ -231,6 +255,25 @@ fun MiuixActionMenuButton(
     val haptic = rememberHapticClick {}
     val iconTint = if (inTopBar) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantActions
 
+    if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+        Box(modifier = modifier) {
+            top.yukonga.miuix.kmp.basic.IconButton(
+                onClick = { if (enabled) { haptic(); expanded = true } },
+                enabled = enabled,
+                minWidth = 44.dp,
+                minHeight = 44.dp,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription,
+                    modifier = Modifier.size(22.dp),
+                    tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
+                )
+            }
+            MiuixActionMenu(expanded = expanded, onDismiss = { expanded = false }, actions = actions)
+        }
+        return
+    }
     GlobalPopupBlur(expanded)
     if (inTopBar) {
         Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {

@@ -306,12 +306,14 @@ private fun MiuixThemeSettingsContent(
                     )
                 },
                 {
-                    SwitchListItem(
-                        value = !prefs.miuixClassicStyle,
-                        leadingImageVector = Icons.Outlined.Palette,
-                        headlineText = "OS4 风格与悬浮底栏",
-                        supportingText = "关闭后回退至经典 OS3 样式与非悬浮底栏",
-                        onValueChanged = { os4 -> viewModel.setMiuixClassicStyle(!os4) },
+                    DropdownListItem(
+                        value = prefs.miuixClassicStyle,
+                        headlineText = "Miuix 风格",
+                        selections = listOf(
+                            SelectionItem("OS4（悬浮底栏）", false),
+                            SelectionItem("OS3（经典底栏）", true),
+                        ),
+                        onValueChanged = { _, classic -> viewModel.setMiuixClassicStyle(classic) },
                     )
                 },
                 {

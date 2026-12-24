@@ -231,7 +231,7 @@ fun TopicScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                GlassIconButton(
+                                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                                     onClick = rememberHapticClick {
                                         onSearch(
                                             viewModel.title,
@@ -239,7 +239,6 @@ fun TopicScreen(
                                             if (viewModel.entityType == "topic") viewModel.title else viewModel.id.orEmpty()
                                         )
                                     },
-                                    surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
                                 ) {
                                     top.yukonga.miuix.kmp.basic.Icon(
                                         MiuixSymbols.Search,

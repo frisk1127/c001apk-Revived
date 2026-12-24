@@ -47,32 +47,66 @@ fun DeleteCollectionDialog(
     if (isMiuix()) {
         var visible by remember { mutableStateOf(true) }
         GlobalPopupBlur(visible)
-        GlassDialog(
-            show = visible,
-            title = "删除收藏夹",
-            summary = message,
-            backdrop = activeWindowGlassBackdrop(),
-            modifier = Modifier.semantics { dialog() },
-            onDismissRequest = if (deleting) ({}) else ({ visible = false }),
-            onDismissFinished = onDismiss,
-        ) {
+        val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
+        val body: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 error?.let { Text(it, color = MiuixTheme.colorScheme.error) }
                 DialogActions(listOf({
-                    GlassDialogButton(
-                        onClick = rememberHapticClick { visible = false },
-                        enabled = !deleting,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("取消", style = MiuixTheme.textStyles.button) }
+                    if (os4) {
+                        GlassDialogButton(
+                            onClick = rememberHapticClick { visible = false },
+                            enabled = !deleting,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("取消", style = MiuixTheme.textStyles.button) }
+                    } else {
+                        top.yukonga.miuix.kmp.basic.TextButton(
+                            text = "取消",
+                            onClick = rememberHapticClick { visible = false },
+                            enabled = !deleting,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }, {
-                    GlassDialogButton(
-                        onClick = rememberHapticClick(onClick = onConfirm),
-                        enabled = !deleting,
-                        role = GlassDialogButtonRole.Destructive,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(if (deleting) "正在删除…" else "删除", style = MiuixTheme.textStyles.button) }
+                    if (os4) {
+                        GlassDialogButton(
+                            onClick = rememberHapticClick(onClick = onConfirm),
+                            enabled = !deleting,
+                            role = GlassDialogButtonRole.Destructive,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(if (deleting) "正在删除…" else "删除", style = MiuixTheme.textStyles.button) }
+                    } else {
+                        top.yukonga.miuix.kmp.basic.TextButton(
+                            text = if (deleting) "正在删除…" else "删除",
+                            onClick = rememberHapticClick(onClick = onConfirm),
+                            enabled = !deleting,
+                            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }))
             }
+        }
+        if (os4) {
+            GlassDialog(
+                show = visible,
+                title = "删除收藏夹",
+                summary = message,
+                backdrop = activeWindowGlassBackdrop(),
+                modifier = Modifier.semantics { dialog() },
+                onDismissRequest = if (deleting) ({}) else ({ visible = false }),
+                onDismissFinished = onDismiss,
+                content = body,
+            )
+        } else {
+            top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                show = visible,
+                title = "删除收藏夹",
+                summary = message,
+                modifier = Modifier.semantics { dialog() },
+                onDismissRequest = if (deleting) ({}) else ({ visible = false }),
+                onDismissFinished = onDismiss,
+                content = body,
+            )
         }
     } else {
         androidx.compose.material3.AlertDialog(

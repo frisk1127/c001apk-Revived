@@ -49,13 +49,21 @@ internal fun MiuixLoginForm(
     val canLogin = ready && !loggingIn && account.isNotBlank() && password.isNotEmpty()
     fun submit() { if (canLogin) { focus.clearFocus(); onLogin() } }
     Scaffold(topBar = {
-        GlassTopAppBar(
-            title = "登录",
-            progressiveBlur = true,
-            backdrop = activeGlassBackdrop(),
-            navigationIcon = { BackButton(onBack) },
-            scrollBehavior = behavior,
-        )
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            GlassTopAppBar(
+                title = "登录",
+                progressiveBlur = true,
+                backdrop = activeGlassBackdrop(),
+                navigationIcon = { BackButton(onBack) },
+                scrollBehavior = behavior,
+            )
+        } else {
+            top.yukonga.miuix.kmp.basic.TopAppBar(
+                title = "登录",
+                navigationIcon = { BackButton(onBack) },
+                scrollBehavior = behavior,
+            )
+        }
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth()

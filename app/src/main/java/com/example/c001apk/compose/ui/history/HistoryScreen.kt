@@ -130,7 +130,7 @@ fun HistoryScreen(
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                GlassIconButton(
+                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick {
                         if (!viewModel.isBackupBusy) showClearDialog = true
                     },
