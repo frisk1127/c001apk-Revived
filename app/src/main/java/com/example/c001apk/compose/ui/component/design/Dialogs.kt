@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
@@ -118,7 +119,6 @@ fun DropdownMenu(
         ) {
             androidx.compose.material3.DropdownMenuGroup(
                 shapes = androidx.compose.material3.MenuDefaults.groupShape(index = 0, count = 1),
-                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceBright,
                 modifier = Modifier.verticalScroll(scrollState),
                 content = content,
             )
@@ -152,7 +152,13 @@ fun DropdownMenuItem(
             }
         }
     } else {
-        androidx.compose.material3.DropdownMenuItem(text, onClick, modifier,
-            leadingIcon = leadingIcon, trailingIcon = trailingIcon, enabled = enabled)
+        androidx.compose.material3.DropdownMenuItem(
+            text = text,
+            onClick = onClick,
+            modifier = modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            enabled = enabled,
+        )
     }
 }

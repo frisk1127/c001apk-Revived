@@ -1,9 +1,16 @@
 package com.example.c001apk.compose.ui.settings
 
+import android.annotation.SuppressLint
+import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,41 +20,68 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.InvertColors
+import androidx.compose.material.icons.filled.Brightness1
+import androidx.compose.material.icons.filled.Brightness3
+import androidx.compose.material.icons.filled.Brightness4
+import androidx.compose.material.icons.filled.Brightness7
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Colorize
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DesignServices
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.BlurScope
+import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.ThemeType
 import com.example.c001apk.compose.UiStyle
+import com.example.c001apk.compose.constant.Constants.seedColors
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.Text
@@ -63,19 +97,47 @@ import com.example.c001apk.compose.ui.component.settings.SelectionItem
 import com.example.c001apk.compose.ui.component.settings.StateDropdownListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.ui.theme.PaletteStyle
+import com.example.c001apk.compose.ui.theme.computeDynamicColorScheme
 import com.example.c001apk.compose.ui.theme.isMiuix
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.example.c001apk.compose.ui.theme.toAmoled
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private data class SwatchPalette(
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val tertiaryContainer: Color,
+    val surfaceContainer: Color,
+)
+
+private fun ColorScheme.toSwatchPalette() = SwatchPalette(
+    primary = primary,
+    onPrimary = onPrimary,
+    primaryContainer = primaryContainer,
+    tertiaryContainer = tertiaryContainer,
+    surfaceContainer = surfaceBright,
+)
+
+private enum class KsuThemeModeOption(val label: String, val icon: ImageVector) {
+    SYSTEM("跟随系统", Icons.Filled.Brightness4),
+    LIGHT("浅色", Icons.Filled.Brightness7),
+    DARK("深色", Icons.Filled.Brightness3),
+    AMOLED("纯黑", Icons.Filled.Brightness1),
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val prefs = LocalUserPreferences.current
+    val context = LocalContext.current
     val miuix = isMiuix()
     val behavior = MiuixScrollBehavior()
     val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -87,20 +149,139 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
         ThemeMode.ALWAYS_OFF -> false
         else -> systemDark
     }
+    val resolvedStyle = PaletteStyle.entries.getOrElse(prefs.paletteStyle) { PaletteStyle.TonalSpot }
+    val currentModeOption = when {
+        prefs.themeMode == ThemeMode.FOLLOW_SYSTEM -> KsuThemeModeOption.SYSTEM
+        prefs.themeMode == ThemeMode.ALWAYS_OFF -> KsuThemeModeOption.LIGHT
+        prefs.pureBlack -> KsuThemeModeOption.AMOLED
+        else -> KsuThemeModeOption.DARK
+    }
+
+    val presetThemeTypes = remember {
+        ThemeType.entries.filter { it != ThemeType.Custom && it != ThemeType.UNRECOGNIZED }
+    }
+    var swatches by remember { mutableStateOf<Map<String, SwatchPalette>>(emptyMap()) }
+    LaunchedEffect(effectiveDark, prefs.pureBlack, resolvedStyle, prefs.seedColor) {
+        swatches = withContext(Dispatchers.Default) {
+            coroutineScope {
+                val jobs = buildList {
+                    add(async {
+                        val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val dynamic = if (effectiveDark) dynamicDarkColorScheme(context)
+                            else dynamicLightColorScheme(context)
+                            if (effectiveDark && prefs.pureBlack) dynamic.toAmoled() else dynamic
+                        } else {
+                            val base = computeDynamicColorScheme(Color(seedColors[0]), effectiveDark, resolvedStyle)
+                            if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
+                        }
+                        "monet" to scheme.toSwatchPalette()
+                    })
+                    presetThemeTypes.forEach { type ->
+                        add(async {
+                            val seed = Color(seedColors.getOrNull(ThemeType.entries.indexOf(type)) ?: seedColors[0])
+                            val base = computeDynamicColorScheme(seed, effectiveDark, resolvedStyle)
+                            val finalScheme = if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
+                            type.name to finalScheme.toSwatchPalette()
+                        })
+                    }
+                    add(async {
+                        val customSeed = Color("FF${prefs.seedColor}".toLongOrNull(16) ?: seedColors[0])
+                        val base = computeDynamicColorScheme(customSeed, effectiveDark, resolvedStyle)
+                        val finalScheme = if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
+                        ThemeType.Custom.name to finalScheme.toSwatchPalette()
+                    })
+                }
+                jobs.awaitAll().toMap()
+            }
+        }
+    }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize().testTag("theme-settings-page")
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("theme-settings-page")
             .nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
-        topBar = { PreferenceTopBar("主题设置", behavior, onBack = onBack, md3ScrollBehavior = md3ScrollBehavior) },
+        topBar = {
+            PreferenceTopBar(
+                title = "主题设置",
+                scrollBehavior = behavior,
+                onBack = onBack,
+                md3ScrollBehavior = md3ScrollBehavior,
+            )
+        },
     ) { padding ->
         ReportHeaderScroll(scroll.value > 0)
-        Column(Modifier.fillMaxSize().pageScroll(scroll, padding)) {
-            ThemeModePreviewRow(
-                isDark = effectiveDark,
-                pureBlack = prefs.pureBlack,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageScroll(scroll, padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Spacer(Modifier.height(4.dp))
+            KsuThemePreviewCard()
+
+            // KernelSU-style horizontal circular 3-tone color palette row (shared across MD3E & Miuix)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "monet") {
+                    KsuColorSwatchButton(
+                        palette = swatches["monet"],
+                        isSelected = prefs.materialYou,
+                        miuix = miuix,
+                        onClick = { viewModel.setMaterialYou(true) },
+                    )
+                }
+                items(presetThemeTypes, key = { it.name }) { type ->
+                    KsuColorSwatchButton(
+                        palette = swatches[type.name],
+                        isSelected = !prefs.materialYou && prefs.themeType == type,
+                        miuix = miuix,
+                        onClick = {
+                            if (prefs.materialYou) viewModel.setMaterialYou(false)
+                            viewModel.setThemeType(type)
+                        },
+                    )
+                }
+                item(key = ThemeType.Custom.name) {
+                    KsuColorSwatchButton(
+                        palette = swatches[ThemeType.Custom.name],
+                        isSelected = !prefs.materialYou && prefs.themeType == ThemeType.Custom,
+                        miuix = miuix,
+                        onClick = {
+                            if (prefs.materialYou) viewModel.setMaterialYou(false)
+                            viewModel.setThemeType(ThemeType.Custom)
+                            customColor = true
+                        },
+                    )
+                }
+            }
+
+            // KernelSU-style 4-way connected theme mode toggle bar (System / Light / Dark / AMOLED)
+            KsuThemeModeToggleBar(
+                selected = currentModeOption,
                 miuix = miuix,
-                onSelectDark = { dark ->
-                    viewModel.setDarkTheme(if (dark) ThemeMode.ALWAYS_ON else ThemeMode.ALWAYS_OFF)
+                onSelect = { mode ->
+                    when (mode) {
+                        KsuThemeModeOption.SYSTEM -> {
+                            viewModel.setPureBlack(false)
+                            viewModel.setDarkTheme(ThemeMode.FOLLOW_SYSTEM)
+                        }
+                        KsuThemeModeOption.LIGHT -> {
+                            viewModel.setPureBlack(false)
+                            viewModel.setDarkTheme(ThemeMode.ALWAYS_OFF)
+                        }
+                        KsuThemeModeOption.DARK -> {
+                            viewModel.setPureBlack(false)
+                            viewModel.setDarkTheme(ThemeMode.ALWAYS_ON)
+                        }
+                        KsuThemeModeOption.AMOLED -> {
+                            viewModel.setPureBlack(true)
+                            viewModel.setDarkTheme(ThemeMode.ALWAYS_ON)
+                        }
+                    }
                 },
             )
 
@@ -108,58 +289,27 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                 title = "",
                 items = listOf(
                     {
-                        SwitchListItem(
-                            value = prefs.themeMode == ThemeMode.FOLLOW_SYSTEM,
-                            leadingImageVector = Icons.Outlined.Palette,
-                            headlineText = "跟随系统",
-                            onValueChanged = { followSystem ->
-                                viewModel.setDarkTheme(
-                                    if (followSystem) ThemeMode.FOLLOW_SYSTEM
-                                    else if (effectiveDark) ThemeMode.ALWAYS_ON else ThemeMode.ALWAYS_OFF
-                                )
-                            },
-                        )
-                    },
-                    {
-                        SwitchListItem(
-                            value = prefs.materialYou,
-                            leadingImageVector = Icons.Outlined.Palette,
-                            headlineText = "启用 Monet 颜色",
-                            supportingText = "使用系统壁纸配色",
-                            onValueChanged = viewModel::setMaterialYou,
-                        )
-                    },
-                    {
-                        StateDropdownListItem(
-                            isEnable = !prefs.materialYou,
-                            value = prefs.themeType,
-                            headlineText = "强调色",
-                            selections = ThemeType.entries.filter { it != ThemeType.UNRECOGNIZED }
-                                .map { SelectionItem(stringResource(themeTypeLabelRes(it)), it) },
-                            onValueChanged = { _, value ->
-                                if (value == ThemeType.Custom) customColor = true
-                                viewModel.setThemeType(value)
-                            },
-                        )
-                    },
-                    {
                         StateDropdownListItem(
                             isEnable = !prefs.materialYou,
                             value = prefs.paletteStyle,
+                            leadingImageVector = Icons.Rounded.Style,
                             headlineText = "色彩风格",
                             selections = PaletteStyle.entries.mapIndexed { index, value ->
-                                SelectionItem(stringResource(paletteStyleLabelRes(value)), index)
+                                SelectionItem(value.name, index)
                             },
                             onValueChanged = { index, _ -> viewModel.setPaletteStyle(index) },
                         )
                     },
                     {
-                        SwitchListItem(
-                            value = prefs.pureBlack,
-                            leadingImageVector = Icons.Outlined.InvertColors,
-                            headlineText = "纯黑背景",
-                            supportingText = "深色模式下使用纯黑背景",
-                            onValueChanged = viewModel::setPureBlack,
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.Colorize,
+                            headlineText = "自定义种子色",
+                            supportingText = "#${prefs.seedColor.ifBlank { "6650A4" }}",
+                            onClick = {
+                                if (prefs.materialYou) viewModel.setMaterialYou(false)
+                                viewModel.setThemeType(ThemeType.Custom)
+                                customColor = true
+                            },
                         )
                     },
                 ),
@@ -171,6 +321,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                     add {
                         DropdownListItem(
                             value = prefs.uiStyle,
+                            leadingImageVector = Icons.Rounded.DesignServices,
                             headlineText = "界面风格",
                             selections = listOf(
                                 SelectionItem("MD3E", UiStyle.MD3),
@@ -222,158 +373,265 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
     }
 }
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
-private fun ThemeModePreviewRow(
-    isDark: Boolean,
-    pureBlack: Boolean,
+private fun KsuThemePreviewCard() {
+    val configuration = LocalConfiguration.current
+    val screenRatio = (configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat())
+        .coerceIn(0.45f, 0.62f)
+    val colorScheme = MaterialTheme.colorScheme
+
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.42f)
+                .aspectRatio(screenRatio),
+            color = colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, color = colorScheme.outlineVariant),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+
+                BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    val showInfoCard = maxHeight >= 72.dp
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            color = colorScheme.secondaryContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            content = {},
+                        )
+                        if (showInfoCard) {
+                            Surface(
+                                color = colorScheme.surfaceBright,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                content = {},
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    color = colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Home,
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KsuColorSwatchButton(
+    palette: SwatchPalette?,
+    isSelected: Boolean,
     miuix: Boolean,
-    onSelectDark: (Boolean) -> Unit,
+    onClick: () -> Unit,
 ) {
-    val selectLight = rememberHapticClick { onSelectDark(false) }
-    val selectDark = rememberHapticClick { onSelectDark(true) }
+    val haptic = rememberHapticClick(onClick = onClick)
+    val resolvedPalette = palette ?: if (isSelected) MaterialTheme.colorScheme.toSwatchPalette() else null
+    val containerColor = resolvedPalette?.surfaceContainer ?: MaterialTheme.colorScheme.surfaceBright
+    val contentAlpha by animateFloatAsState(targetValue = if (resolvedPalette != null) 1f else 0f, label = "swatchAlpha")
+    val selectedProgress by animateFloatAsState(targetValue = if (isSelected) 1f else 0f, label = "swatchSelected")
+    val showCheck by remember { derivedStateOf { selectedProgress > 0f } }
+
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .then(if (miuix) Modifier.squircleClip(20.dp) else Modifier.clip(RoundedCornerShape(20.dp)))
+            .background(containerColor)
+            .clickable(onClick = haptic),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val colors = resolvedPalette ?: return@Canvas
+            if (contentAlpha <= 0f) return@Canvas
+
+            val arcSize = 48.dp.toPx()
+            val arcOffset = Offset((size.width - arcSize) / 2f, (size.height - arcSize) / 2f)
+            val arcDim = Size(arcSize, arcSize)
+            drawArc(
+                color = colors.primaryContainer,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = arcOffset,
+                size = arcDim,
+                alpha = contentAlpha,
+            )
+            drawArc(
+                color = colors.tertiaryContainer,
+                startAngle = 0f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = arcOffset,
+                size = arcDim,
+                alpha = contentAlpha,
+            )
+
+            val progress = selectedProgress.coerceIn(0f, 1f)
+            val outerScale = 1f + 0.1f * progress
+
+            val unselectedAlpha = (1f - progress) * contentAlpha
+            if (unselectedAlpha > 0f) {
+                val unselectedScale = outerScale * (0.8f + 0.2f * (1f - progress))
+                drawCircle(
+                    color = colors.primary,
+                    radius = 10.dp.toPx() * unselectedScale,
+                    alpha = unselectedAlpha,
+                )
+            }
+
+            val selectedAlpha = progress * contentAlpha
+            if (selectedAlpha > 0f) {
+                val selectedScale = outerScale * (0.8f + 0.2f * progress)
+                drawCircle(
+                    color = colors.primary,
+                    radius = 27.dp.toPx() * selectedScale,
+                    style = Stroke(width = 2.dp.toPx() * selectedScale),
+                    alpha = selectedAlpha,
+                )
+                drawCircle(
+                    color = colors.primary,
+                    radius = 12.dp.toPx() * selectedScale,
+                    alpha = selectedAlpha,
+                )
+            }
+        }
+
+        if (resolvedPalette != null && showCheck) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = resolvedPalette.onPrimary,
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer {
+                        val progress = selectedProgress.coerceIn(0f, 1f)
+                        val s = (1f + 0.1f * progress) * (0.8f + 0.2f * progress)
+                        scaleX = s
+                        scaleY = s
+                        alpha = progress * contentAlpha
+                    },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun KsuThemeModeToggleBar(
+    selected: KsuThemeModeOption,
+    miuix: Boolean,
+    onSelect: (KsuThemeModeOption) -> Unit,
+) {
+    val options = KsuThemeModeOption.entries
+    val haptic = rememberHapticClick {}
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectableGroup()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            if (miuix) 4.dp else ButtonGroupDefaults.ConnectedSpaceBetween,
+        ),
     ) {
-        ThemeModePreview(
-            title = "浅色",
-            dark = false,
-            pureBlack = false,
-            miuix = miuix,
-            selected = !isDark,
-            onClick = selectLight,
-            modifier = Modifier.weight(1f),
-        )
-        ThemeModePreview(
-            title = "深色",
-            dark = true,
-            pureBlack = pureBlack,
-            miuix = miuix,
-            selected = isDark,
-            onClick = selectDark,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun ThemeModePreview(
-    title: String,
-    dark: Boolean,
-    pureBlack: Boolean,
-    miuix: Boolean,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val accent = if (miuix) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
-    val inactiveText = if (miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor = if (selected) accent else Color.Transparent
-    val illustrationModifier = Modifier
-        .fillMaxWidth()
-        .then(
-            if (miuix) Modifier.squircleBorder(3.dp, borderColor, 26.dp)
-            else Modifier.border(3.dp, borderColor, RoundedCornerShape(26.dp))
-        )
-        .padding(6.dp)
-
-    val previewContent: @Composable () -> Unit = {
-        Column(Modifier.padding(bottom = 6.dp)) {
-            ThemeModeIllustration(
-                dark = dark,
-                pureBlack = pureBlack,
-                miuix = miuix,
-                accent = accent,
-                modifier = illustrationModifier,
-            )
-            Text(
-                text = title,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                color = if (selected) accent else inactiveText,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-
-    if (miuix) {
-        Card(
-            modifier = modifier.selectable(
-                selected = selected,
-                interactionSource = null,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            ),
-            cornerRadius = 26.dp,
-            insideMargin = PaddingValues(0.dp),
-            colors = CardDefaults.defaultColors(color = Color.Transparent),
-        ) {
-            previewContent()
-        }
-    } else {
-        androidx.compose.material3.Surface(
-            modifier = modifier.selectable(
-                selected = selected,
-                interactionSource = null,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            ),
-            shape = RoundedCornerShape(26.dp),
-            color = Color.Transparent,
-            content = previewContent,
-        )
-    }
-}
-
-@Composable
-private fun ThemeModeIllustration(
-    dark: Boolean,
-    pureBlack: Boolean,
-    miuix: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    val background = when {
-        dark && pureBlack -> Color(0xFF000000)
-        dark -> Color(0xFF101413)
-        else -> Color(0xFFF7F9F8)
-    }
-    val topPanelColor = if (dark) accent.copy(alpha = 0.24f) else accent.copy(alpha = 0.20f)
-    val bottomPanelColor = if (dark) Color(0xFF1E2422) else Color(0xFFEBEEEC)
-    val topLineColor = if (dark) Color(0xFFD5E6DF).copy(alpha = 0.72f) else Color(0xFF283631).copy(alpha = 0.65f)
-    val bottomLineColor = if (dark) Color(0xFFC5CFCB).copy(alpha = 0.62f) else Color(0xFF3E4945).copy(alpha = 0.55f)
-
-    Canvas(
-        modifier = modifier
-            .aspectRatio(1f)
-            .then(if (miuix) Modifier.squircleClip(20.dp) else Modifier.clip(RoundedCornerShape(20.dp))),
-    ) {
-        drawRect(color = background)
-        val unitX = size.width / 680f
-        val unitY = size.height / 680f
-        val cornerUnit = minOf(unitX, unitY)
-        repeat(2) { panel ->
-            val top = 148f + 208f * panel
-            val containerColor = if (panel == 0) topPanelColor else bottomPanelColor
-            val contentColor = if (panel == 0) topLineColor else bottomLineColor
-            drawRoundRect(
-                color = containerColor,
-                topLeft = Offset(48f * unitX, top * unitY),
-                size = Size(584f * unitX, 176f * unitY),
-                cornerRadius = CornerRadius(44f * cornerUnit),
-            )
-            repeat(2) { line ->
-                drawRoundRect(
-                    color = contentColor,
-                    topLeft = Offset(112f * unitX, (top + 52f + 48f * line) * unitY),
-                    size = Size((if (line == 0) 460f else 312f) * unitX, 24f * unitY),
-                    cornerRadius = CornerRadius(12f * cornerUnit),
-                )
+        options.forEachIndexed { index, option ->
+            val isSelected = selected == option
+            if (miuix) {
+                val bg = if (isSelected) MiuixTheme.colorScheme.primaryContainer
+                else MiuixTheme.colorScheme.surfaceContainer
+                val fg = if (isSelected) MiuixTheme.colorScheme.onPrimaryContainer
+                else MiuixTheme.colorScheme.onSurface
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .squircleClip(16.dp)
+                        .background(bg)
+                        .semantics { role = Role.RadioButton }
+                        .clickable {
+                            haptic()
+                            onSelect(option)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = option.icon,
+                        contentDescription = option.label,
+                        tint = fg,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            } else {
+                val shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = {
+                        if (it) {
+                            haptic()
+                            onSelect(option)
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { role = Role.RadioButton },
+                    shapes = shapes,
+                    colors = ToggleButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceBright,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.38f),
+                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = option.icon,
+                        contentDescription = option.label,
+                    )
+                }
             }
         }
     }
@@ -381,36 +639,42 @@ private fun ThemeModeIllustration(
 
 @Composable
 private fun ScalePreference(title: String, value: Float, onCommit: (Float) -> Unit) {
-    var preview by remember(value) { mutableFloatStateOf(value) }
-    if (isMiuix()) {
-        top.yukonga.miuix.kmp.preference.SliderPreference(
-            title = title, summary = "${(preview * 100).roundToInt()}%",
-            value = preview, onValueChange = { preview = it }, valueRange = 0.8f..1.3f,
-            onValueChangeFinished = { onCommit(preview) },
-            modifier = Modifier.testTag("scale-$title"),
-            endActions = {
-                top.yukonga.miuix.kmp.basic.IconButton(onClick = { preview = 1f; onCommit(1f) }) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Reset, "重置$title")
+    var draft by remember(value) { mutableFloatStateOf(value) }
+    val miuix = isMiuix()
+    val reset = rememberHapticClick { draft = 1f; onCommit(1f) }
+    val percent = "${(draft * 100).roundToInt()}%"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    percent,
+                    color = if (miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if ((draft * 100).roundToInt() != 100) {
+                    TextButton(onClick = reset) { Text("重置") }
                 }
-            },
-            hapticEffect = top.yukonga.miuix.kmp.basic.SliderDefaults.SliderHapticEffect.None,
-        )
-    } else {
-        BasicListItem(
-            headlineText = title,
-            supportingText = "${(preview * 100).roundToInt()}%",
-            trailingContent = {
-                TextButton(onClick = { preview = 1f; onCommit(1f) }) {
-                    androidx.compose.material3.Text("重置")
-                }
-            },
-        )
-        androidx.compose.material3.Slider(
-            value = preview,
-            onValueChange = { preview = it },
-            valueRange = 0.8f..1.3f,
-            onValueChangeFinished = { onCommit(preview) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("scale-$title"),
-        )
+            }
+        }
+        if (miuix) {
+            top.yukonga.miuix.kmp.basic.Slider(
+                value = draft,
+                onValueChange = { draft = it },
+                valueRange = 0.8f..1.3f,
+                onValueChangeFinished = { onCommit(draft) },
+            )
+        } else {
+            androidx.compose.material3.Slider(
+                value = draft,
+                onValueChange = { draft = it },
+                valueRange = 0.8f..1.3f,
+                onValueChangeFinished = { onCommit(draft) },
+            )
+        }
     }
 }

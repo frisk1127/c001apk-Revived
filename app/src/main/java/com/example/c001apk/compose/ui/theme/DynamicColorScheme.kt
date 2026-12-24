@@ -31,13 +31,12 @@ enum class PaletteStyle {
     Content,
 }
 
-@Composable
-fun rememberDynamicColorScheme(
+fun computeDynamicColorScheme(
     seedColor: Color,
     isDark: Boolean,
     style: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
-): ColorScheme = remember(seedColor, isDark, style, contrastLevel) {
+): ColorScheme {
     val hct = Hct.fromInt(seedColor.toArgb())
     val scheme: DynamicScheme = when (style) {
         PaletteStyle.TonalSpot -> SchemeTonalSpot(hct, isDark, contrastLevel, ColorSpec.SpecVersion.SPEC_2025)
@@ -50,7 +49,17 @@ fun rememberDynamicColorScheme(
         PaletteStyle.Fidelity -> SchemeFidelity(hct, isDark, contrastLevel)
         PaletteStyle.Content -> SchemeContent(hct, isDark, contrastLevel)
     }
-    scheme.toColorScheme()
+    return scheme.toColorScheme()
+}
+
+@Composable
+fun rememberDynamicColorScheme(
+    seedColor: Color,
+    isDark: Boolean,
+    style: PaletteStyle = PaletteStyle.TonalSpot,
+    contrastLevel: Double = 0.0,
+): ColorScheme = remember(seedColor, isDark, style, contrastLevel) {
+    computeDynamicColorScheme(seedColor, isDark, style, contrastLevel)
 }
 
 private fun DynamicScheme.toColorScheme(): ColorScheme = ColorScheme(

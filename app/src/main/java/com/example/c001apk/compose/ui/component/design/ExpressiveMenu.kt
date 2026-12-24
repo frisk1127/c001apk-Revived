@@ -42,7 +42,6 @@ fun OffsetAnchoredExpressiveMenu(
         ) {
             DropdownMenuGroup(
                 shapes = MenuDefaults.groupShape(index = 0, count = 1),
-                containerColor = MaterialTheme.colorScheme.surfaceBright,
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 content = content,
             )

@@ -50,19 +50,17 @@ fun <T> StateDropdownListItem(
     var anchorOffset by remember { mutableStateOf(IntOffset.Zero) }
     val haptic = rememberHapticClick {}
     Box(modifier = Modifier.trackPressPosition { anchorOffset = it.round() }) {
+        val selectedLabel = selections.find { it.value == value }?.label ?: EMPTY_STRING
         StateBasicListItem(
             isEnable = isEnable,
             headlineText = headlineText,
-            supportingText = selections.find { it.value == value }?.label ?: EMPTY_STRING,
             onClick = { dropdownMenuExpanded = true },
             leadingImageVector = leadingImageVector,
             trailingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.UnfoldMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (isEnable) 1f else 0.38f,
-                    ),
+                Text(
+                    text = selectedLabel,
+                    color = if (isEnable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             },
         )

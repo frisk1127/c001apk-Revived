@@ -530,7 +530,8 @@ fun FeedReplyCard(
                 ReplyRows(
                     modifier = Modifier
                         .padding(start = 10.dp, top = 10.dp, end = 16.dp)
-                        .contentCard()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .constrainAs(replyRows) {
                             top.linkTo(dateLine.bottom)
                             start.linkTo(avatar.end)

@@ -51,16 +51,16 @@ fun <T> DropdownListItem(
     var anchorOffset by remember { mutableStateOf(IntOffset.Zero) }
     val haptic = rememberHapticClick {}
     Box(modifier = Modifier.trackPressPosition { anchorOffset = it.round() }) {
+        val selectedLabel = selections.find { it.value == value }?.label ?: EMPTY_STRING
         BasicListItem(
             headlineText = headlineText,
-            supportingText = selections.find { it.value == value }?.label ?: EMPTY_STRING,
             onClick = { dropdownMenuExpanded = true },
             leadingImageVector = leadingImageVector,
             trailingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.UnfoldMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    text = selectedLabel,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             },
         )
