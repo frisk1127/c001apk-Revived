@@ -100,8 +100,10 @@ internal fun MiuixHomeHeader(
         scrollableTabs = labels.size > 4,
         navigationIcon = {
             if (railCollapsed) {
-                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
+                IconButton(
                     onClick = rememberHapticClick(onClick = onSearch),
+                    minWidth = 44.dp,
+                    minHeight = 44.dp,
                     modifier = Modifier.focusProperties { canFocus = false },
                 ) {
                     Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
