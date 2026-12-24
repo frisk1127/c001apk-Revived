@@ -123,8 +123,23 @@ fun AppNavHost(
             modifier = modifier,
             enterTransition = { SlideTransition.slideLeft.enterTransition() },
             exitTransition = { SlideTransition.slideLeft.exitTransition() },
-            popEnterTransition = { SlideTransition.slideRight.enterTransition() },
-            popExitTransition = { SlideTransition.slideRight.exitTransition() },
+            popEnterTransition = {
+                androidx.compose.animation.scaleIn(
+                    initialScale = 0.94f,
+                    animationSpec = androidx.compose.animation.core.tween(260),
+                ) + androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(220),
+                )
+            },
+            popExitTransition = {
+                androidx.compose.animation.scaleOut(
+                    targetScale = 0.90f,
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f),
+                    animationSpec = androidx.compose.animation.core.tween(260),
+                ) + androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(220),
+                )
+            },
         )
     } else {
         MiuixNavHost(navController, navigator, entries, modifier, isPane, backEnabled, render)

@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.settings
 
+import androidx.compose.foundation.layout.widthIn
+
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
@@ -562,6 +564,7 @@ private fun KsuThemePreviewCard() {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Surface(
             modifier = Modifier
+                .widthIn(max = 200.dp)
                 .fillMaxWidth(0.42f)
                 .aspectRatio(screenRatio),
             color = colorScheme.surfaceContainer,
@@ -792,29 +795,35 @@ private fun MiuixThemeModePreviewRow(
 ) {
     val selectLight = rememberHapticClick { onSelectDark(false) }
     val selectDark = rememberHapticClick { onSelectDark(true) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectableGroup()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
     ) {
-        MiuixThemeModePreview(
-            title = "浅色",
-            dark = false,
-            pureBlack = false,
-            selected = !isDark,
-            onClick = selectLight,
-            modifier = Modifier.weight(1f),
-        )
-        MiuixThemeModePreview(
-            title = "深色",
-            dark = true,
-            pureBlack = pureBlack,
-            selected = isDark,
-            onClick = selectDark,
-            modifier = Modifier.weight(1f),
-        )
+        Row(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .selectableGroup()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MiuixThemeModePreview(
+                title = "浅色",
+                dark = false,
+                pureBlack = false,
+                selected = !isDark,
+                onClick = selectLight,
+                modifier = Modifier.weight(1f),
+            )
+            MiuixThemeModePreview(
+                title = "深色",
+                dark = true,
+                pureBlack = pureBlack,
+                selected = isDark,
+                onClick = selectDark,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

@@ -1,5 +1,9 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,15 +127,144 @@ fun MiuixCascadingMenuButton(
             }
             GlobalPopupBlur(expanded)
             ConfiguredMenuHaptics {
-                OverlayDropdownPopup(
-                    entry = entry,
+                top.yukonga.miuix.kmp.overlay.OverlayListPopup(
                     show = expanded,
-                    onDismiss = { expanded = false },
-                    onDismissFinished = {},
-                    maxHeight = null,
-                    dropdownColors = DropdownDefaults.dropdownColors(),
+                    onDismissRequest = {
+                        expanded = false
+                        activeChild = null
+                    },
+                    alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.End,
                     renderInRootScaffold = true,
-                )
+                ) {
+                    top.yukonga.miuix.kmp.basic.ListPopupColumn {
+                        val currentParent = activeChild
+                        if (currentParent == null) {
+                            entry.items.forEach { item ->
+                                val hasChildren = !item.children.isNullOrEmpty()
+                                val itemEnabled = entry.enabled && item.enabled
+                                val fg = if (itemEnabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSurface
+                                top.yukonga.miuix.kmp.basic.Surface(
+                                    onClick = {
+                                        haptic()
+                                        if (hasChildren) {
+                                            activeChild = item
+                                        } else {
+                                            expanded = false
+                                            item.onClick?.invoke()
+                                        }
+                                    },
+                                    enabled = itemEnabled,
+                                    color = Color.Transparent,
+                                    contentColor = fg,
+                                ) {
+                                    androidx.compose.foundation.layout.Row(
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    ) {
+                                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                                            top.yukonga.miuix.kmp.basic.Text(
+                                                text = item.text,
+                                                style = MiuixTheme.textStyles.main,
+                                                color = if (item.selected) MiuixTheme.colorScheme.primary else fg,
+                                            )
+                                            item.summary?.takeIf { it.isNotBlank() }?.let { summary ->
+                                                top.yukonga.miuix.kmp.basic.Text(
+                                                    text = summary,
+                                                    style = MiuixTheme.textStyles.footnote1,
+                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                )
+                                            }
+                                        }
+                                        if (hasChildren) {
+                                            Icon(
+                                                MiuixSymbols.ChevronForward,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                            )
+                                        } else if (item.selected) {
+                                            Icon(
+                                                MiuixSymbols.Ok,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = MiuixTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            top.yukonga.miuix.kmp.basic.Surface(
+                                onClick = {
+                                    haptic()
+                                    activeChild = null
+                                },
+                                color = Color.Transparent,
+                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            ) {
+                                androidx.compose.foundation.layout.Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        MiuixSymbols.Back,
+                                        contentDescription = "返回",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                    top.yukonga.miuix.kmp.basic.Text(
+                                        text = currentParent.text,
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                            currentParent.children.orEmpty().forEach { subItem ->
+                                val fg = if (subItem.enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSurface
+                                top.yukonga.miuix.kmp.basic.Surface(
+                                    onClick = {
+                                        haptic()
+                                        expanded = false
+                                        activeChild = null
+                                        subItem.onClick?.invoke()
+                                    },
+                                    enabled = subItem.enabled,
+                                    color = Color.Transparent,
+                                    contentColor = fg,
+                                ) {
+                                    androidx.compose.foundation.layout.Row(
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    ) {
+                                        top.yukonga.miuix.kmp.basic.Text(
+                                            text = subItem.text,
+                                            style = MiuixTheme.textStyles.main,
+                                            color = if (subItem.selected) MiuixTheme.colorScheme.primary else fg,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (subItem.selected) {
+                                            Icon(
+                                                MiuixSymbols.Ok,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = MiuixTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         return

@@ -201,9 +201,9 @@ fun MainScreen(
                     )
                 }
             }
-            LaunchedEffect(pagerState.isScrollInProgress, pagerState.currentPage, safeIndex, tabs.size) {
+            LaunchedEffect(pagerState.isScrollInProgress, tabs.size) {
                 if (!pagerState.isScrollInProgress &&
-                    (pagerState.currentPage != safeIndex || kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f)
+                    kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f
                 ) {
                     pagerState.scrollToPage(safeIndex)
                 }
