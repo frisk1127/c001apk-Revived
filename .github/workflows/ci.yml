@@ -2,12 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, miuix]
+    branches:
+      - '**'
     paths-ignore:
       - '**.md'
       - 'docs/**'
   pull_request:
-    branches: [main, dev, miuix]
+    branches:
+      - main
+      - dev
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -22,7 +25,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Debug build and unit tests
+    name: Build, test and publish CI APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -33,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf6074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: '21'
@@ -41,7 +44,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.2 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
 
       - name: Set up Gradle
@@ -49,17 +52,58 @@ jobs:
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Build Debug APK and run unit tests
+      - name: Prepare signing config
+        id: signing
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+            {
+              echo "KEYSTORE_PATH=$KEYSTORE_FILE"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=$KEY_ALIAS"
+              echo "KEY_PASSWORD=$KEY_PASSWORD"
+            } >> local.properties
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK and run unit tests
+        id: build
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
-            :app:assembleDebug :app:testDebugUnitTest :media-support:testDebugUnitTest
+          if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
+            ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
+              :app:assembleRelease :app:testDebugUnitTest :media-support:testDebugUnitTest
+            APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+            echo "build_type=Release" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew --no-daemon --stacktrace --continue --max-workers=2 \
+              :app:assembleDebug :app:testDebugUnitTest :media-support:testDebugUnitTest
+            APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
+            echo "build_type=Debug" >> "$GITHUB_OUTPUT"
+          fi
+          test -n "$APK_PATH"
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$(basename "$APK_PATH")" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Debug APK
+      - name: Clean up signing files
+        if: ${{ always() && steps.signing.outputs.has_signing == 'true' }}
+        run: |
+          rm -f "${RUNNER_TEMP}/release.jks" local.properties
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c001apk-Revived-debug-${{ github.run_number }}-${{ github.run_attempt }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: c001apk-Revived-${{ steps.build.outputs.build_type }}-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ steps.build.outputs.apk_path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -73,3 +117,49 @@ jobs:
             **/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Publish CI APK to Telegram
+        if: ${{ github.event_name != 'pull_request' && secrets.TELEGRAM_BOT_TOKEN != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: '@c001apk_Revived_CI'
+          APK_PATH: ${{ steps.build.outputs.apk_path }}
+          APK_NAME: ${{ steps.build.outputs.apk_name }}
+          BUILD_TYPE: ${{ steps.build.outputs.build_type }}
+        run: |
+          python3 - <<'PY' > "${RUNNER_TEMP}/tg_caption.txt"
+          import html, os, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["GITHUB_SHA"]
+          short_sha = sha[:8]
+          branch = os.environ["GITHUB_REF_NAME"]
+          run_id = os.environ["GITHUB_RUN_ID"]
+          build_type = os.environ["BUILD_TYPE"]
+          apk_name = os.environ["APK_NAME"]
+
+          subject = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip()
+          author = subprocess.check_output(["git", "log", "-1", "--pretty=%an"], text=True).strip()
+
+          commit_url = f"https://github.com/{repo}/commit/{sha}"
+          run_url = f"https://github.com/{repo}/actions/runs/{run_id}"
+
+          caption = (
+              f"<b>c001apk-Revived CI ({html.escape(build_type)})</b>\n"
+              f"<b>分支</b>: <code>{html.escape(branch)}</code>\n"
+              f"<b>提交</b>: <a href=\"{commit_url}\">{short_sha}</a> by {html.escape(author)}\n"
+              f"<b>内容</b>: {html.escape(subject)}\n"
+              f"<b>产物</b>: <code>{html.escape(apk_name)}</code>\n"
+              f"<a href=\"{run_url}\">查看 Actions 构建日志</a>"
+          )
+          print(caption[:1024], end="")
+          PY
+
+          RESPONSE="$(curl -fsS -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@${APK_PATH}" \
+            -F "parse_mode=HTML" \
+            -F "caption=<${RUNNER_TEMP}/tg_caption.txt")"
+          echo "$RESPONSE"
+          echo "$RESPONSE" | grep -q '"ok":true'
