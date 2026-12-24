@@ -187,6 +187,8 @@ fun MiuixTopBarIconButton(
         top.yukonga.miuix.kmp.glass.GlassIconButton(
             onClick = onClick,
             modifier = modifier,
+            inheritTopBarMaterial = false,
+            backdrop = activeGlassBackdrop(),
             surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
             content = content,
         )
