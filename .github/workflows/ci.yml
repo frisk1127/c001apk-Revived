@@ -119,7 +119,7 @@ jobs:
           retention-days: 14
 
       - name: Publish CI APK to Telegram
-        if: ${{ github.event_name != 'pull_request' && secrets.TELEGRAM_BOT_TOKEN != '' }}
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: '@c001apk_Revived_CI'
@@ -127,6 +127,10 @@ jobs:
           APK_NAME: ${{ steps.build.outputs.apk_name }}
           BUILD_TYPE: ${{ steps.build.outputs.build_type }}
         run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "TELEGRAM_BOT_TOKEN is not configured; skipping Telegram upload."
+            exit 0
+          fi
           python3 - <<'PY' > "${RUNNER_TEMP}/tg_caption.txt"
           import html, os, subprocess
 
