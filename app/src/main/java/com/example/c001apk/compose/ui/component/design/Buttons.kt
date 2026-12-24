@@ -7,7 +7,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,7 +30,13 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -44,7 +53,17 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glass
+import top.yukonga.miuix.kmp.glass.glassShadow
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import top.yukonga.miuix.kmp.material.drawGlassMask
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 internal val LocalPrimaryDialogAction = compositionLocalOf { false }
 internal val NoNativeHaptics = object : HapticFeedback {
@@ -184,14 +203,79 @@ fun MiuixTopBarIconButton(
     content: @Composable () -> Unit,
 ) {
     if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-        top.yukonga.miuix.kmp.glass.GlassIconButton(
-            onClick = onClick,
-            modifier = modifier,
-            inheritTopBarMaterial = false,
-            backdrop = activeGlassBackdrop(),
-            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
-            content = content,
-        )
+        val size = GlassTopAppBarDefaults.ButtonSize
+        val shape = remember(size) { GlassShape(size / 2) }
+        val surfaceAlpha = rememberTopBarButtonSurfaceAlpha().coerceIn(0f, 1f)
+        val keepMaterial = surfaceAlpha > 0.001f
+        val effectiveBackdrop = activeGlassBackdrop()?.takeIf { isRuntimeShaderSupported() }
+        val material = GlassTopAppBarDefaults.buttonMaterial()
+        val stroke = GlassTopAppBarDefaults.buttonStroke()
+        val fill = GlassTopAppBarDefaults.buttonFill()
+        val pressedOverlay = GlassTopAppBarDefaults.buttonPressedOverlay()
+        val interactionSource = remember { MutableInteractionSource() }
+        val indication = remember(pressedOverlay) {
+            MiuixIndication(
+                color = pressedOverlay.copy(alpha = 1f),
+                pressAlpha = pressedOverlay.alpha,
+                hoverAlpha = 0f,
+                focusAlpha = 0f,
+            )
+        }
+        Box(
+            modifier = modifier
+                .size(size)
+                .glassShadow(shape, GlassShadows.Regular, surfaceAlpha)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = surfaceAlpha }
+                    .then(
+                        if (effectiveBackdrop != null) {
+                            Modifier.glass(
+                                backdrop = effectiveBackdrop,
+                                shape = shape,
+                                style = GlassDefaults.Style,
+                                alpha = surfaceAlpha,
+                                material = material,
+                                stroke = stroke.takeIf { keepMaterial },
+                                enabled = keepMaterial,
+                                shading = false,
+                            )
+                        } else {
+                            Modifier
+                                .then(
+                                    if (isRuntimeShaderSupported()) {
+                                        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                    } else {
+                                        Modifier.clip(shape)
+                                    },
+                                )
+                                .background(fill.copy(alpha = fill.alpha * surfaceAlpha))
+                                .drawWithContent {
+                                    drawContent()
+                                    if (keepMaterial) {
+                                        drawEdgeStroke(shape, stroke, surfaceAlpha)
+                                    }
+                                    drawGlassMask(shape)
+                                }
+                        },
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(shape)
+                    .indication(interactionSource, indication),
+            )
+            content()
+        }
     } else {
         MiuixIconButton(
             onClick = onClick,
