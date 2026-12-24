@@ -260,14 +260,23 @@ private fun MiuixThemeSettingsContent(
                     )
                 },
                 {
-                    StateDropdownListItem(
-                        isEnable = !prefs.materialYou,
+                    DropdownListItem(
                         value = prefs.paletteStyle,
                         headlineText = "色彩风格",
                         selections = PaletteStyle.entries.mapIndexed { index, value ->
                             SelectionItem(value.name, index)
                         },
                         onValueChanged = { index, _ -> viewModel.setPaletteStyle(index) },
+                    )
+                },
+                {
+                    DropdownListItem(
+                        value = prefs.colorSpec,
+                        headlineText = "色彩标准",
+                        selections = com.example.c001apk.compose.ui.theme.ColorSpecOption.entries.mapIndexed { index, value ->
+                            SelectionItem(value.label, index)
+                        },
+                        onValueChanged = { index, _ -> viewModel.setColorSpec(index) },
                     )
                 },
                 {
@@ -294,6 +303,15 @@ private fun MiuixThemeSettingsContent(
                             SelectionItem("miuix", UiStyle.MIUIX),
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
+                    )
+                },
+                {
+                    SwitchListItem(
+                        value = !prefs.miuixClassicStyle,
+                        leadingImageVector = Icons.Outlined.Palette,
+                        headlineText = "OS4 风格与悬浮底栏",
+                        supportingText = "关闭后回退至经典 OS3 样式与非悬浮底栏",
+                        onValueChanged = { os4 -> viewModel.setMiuixClassicStyle(!os4) },
                     )
                 },
                 {
@@ -340,6 +358,9 @@ private fun Md3eThemeSettingsContent(
     val prefs = LocalUserPreferences.current
     val context = LocalContext.current
     val resolvedStyle = PaletteStyle.entries.getOrElse(prefs.paletteStyle) { PaletteStyle.TonalSpot }
+    val resolvedSpec = com.example.c001apk.compose.ui.theme.ColorSpecOption.entries.getOrElse(prefs.colorSpec) {
+        com.example.c001apk.compose.ui.theme.ColorSpecOption.SPEC_2025
+    }.spec
     val currentModeOption = when {
         prefs.themeMode == ThemeMode.FOLLOW_SYSTEM -> KsuThemeModeOption.SYSTEM
         prefs.themeMode == ThemeMode.ALWAYS_OFF -> KsuThemeModeOption.LIGHT
@@ -351,32 +372,29 @@ private fun Md3eThemeSettingsContent(
         ThemeType.entries.filter { it != ThemeType.Custom && it != ThemeType.UNRECOGNIZED }
     }
     var swatches by remember { mutableStateOf<Map<String, SwatchPalette>>(emptyMap()) }
-    LaunchedEffect(effectiveDark, prefs.pureBlack, resolvedStyle, prefs.seedColor) {
+    LaunchedEffect(effectiveDark, prefs.pureBlack, resolvedStyle, resolvedSpec, prefs.seedColor) {
         swatches = withContext(Dispatchers.Default) {
             coroutineScope {
                 val jobs = buildList {
                     add(async {
-                        val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            val dynamic = if (effectiveDark) dynamicDarkColorScheme(context)
-                            else dynamicLightColorScheme(context)
-                            if (effectiveDark && prefs.pureBlack) dynamic.toAmoled() else dynamic
-                        } else {
-                            val base = computeDynamicColorScheme(Color(seedColors[0]), effectiveDark, resolvedStyle)
-                            if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
-                        }
+                        val monetSeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Color(androidx.core.content.ContextCompat.getColor(context, android.R.color.system_accent1_500))
+                        } else Color(seedColors[0])
+                        val base = computeDynamicColorScheme(monetSeed, effectiveDark, resolvedStyle, colorSpec = resolvedSpec)
+                        val scheme = if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
                         "monet" to scheme.toSwatchPalette()
                     })
                     presetThemeTypes.forEach { type ->
                         add(async {
                             val seed = Color(seedColors.getOrNull(ThemeType.entries.indexOf(type)) ?: seedColors[0])
-                            val base = computeDynamicColorScheme(seed, effectiveDark, resolvedStyle)
+                            val base = computeDynamicColorScheme(seed, effectiveDark, resolvedStyle, colorSpec = resolvedSpec)
                             val finalScheme = if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
                             type.name to finalScheme.toSwatchPalette()
                         })
                     }
                     add(async {
                         val customSeed = Color("FF${prefs.seedColor}".toLongOrNull(16) ?: seedColors[0])
-                        val base = computeDynamicColorScheme(customSeed, effectiveDark, resolvedStyle)
+                        val base = computeDynamicColorScheme(customSeed, effectiveDark, resolvedStyle, colorSpec = resolvedSpec)
                         val finalScheme = if (effectiveDark && prefs.pureBlack) base.toAmoled() else base
                         ThemeType.Custom.name to finalScheme.toSwatchPalette()
                     })
@@ -469,8 +487,7 @@ private fun Md3eThemeSettingsContent(
             title = "",
             items = listOf(
                 {
-                    StateDropdownListItem(
-                        isEnable = !prefs.materialYou,
+                    DropdownListItem(
                         value = prefs.paletteStyle,
                         leadingImageVector = Icons.Rounded.Style,
                         headlineText = "色彩风格",
@@ -478,6 +495,17 @@ private fun Md3eThemeSettingsContent(
                             SelectionItem(value.name, index)
                         },
                         onValueChanged = { index, _ -> viewModel.setPaletteStyle(index) },
+                    )
+                },
+                {
+                    DropdownListItem(
+                        value = prefs.colorSpec,
+                        leadingImageVector = Icons.Rounded.DesignServices,
+                        headlineText = "色彩标准",
+                        selections = com.example.c001apk.compose.ui.theme.ColorSpecOption.entries.mapIndexed { index, value ->
+                            SelectionItem(value.label, index)
+                        },
+                        onValueChanged = { index, _ -> viewModel.setColorSpec(index) },
                     )
                 },
                 {
@@ -819,8 +847,12 @@ private fun MiuixThemeModePreview(
                 .fillMaxWidth()
                 .aspectRatio(0.95f)
                 .squircleClip(20.dp)
-                .squircleBorder(if (selected) 2.dp else 1.dp, if (selected) borderColor else MiuixTheme.colorScheme.outline.copy(alpha = 0.25f), 20.dp)
                 .background(bgColor)
+                .squircleBorder(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) borderColor else MiuixTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    cornerRadius = 20.dp,
+                )
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(14.dp),
         ) {

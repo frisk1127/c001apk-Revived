@@ -21,6 +21,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setUiStyle(value: UiStyle) = userPreferencesDataSource.setUiStyle(value)
 
+    suspend fun setColorSpec(value: Int) = userPreferencesDataSource.setColorSpec(value)
+
+    suspend fun setMiuixClassicStyle(value: Boolean) = userPreferencesDataSource.setMiuixClassicStyle(value)
+
     suspend fun setThemeMode(value: ThemeMode) = userPreferencesDataSource.setThemeMode(value)
 
     suspend fun setMaterialYou(value: Boolean) = userPreferencesDataSource.setMaterialYou(value)

@@ -58,6 +58,8 @@ message UserPreferences {
   int64 pendingDeviceIdLogin = 52;
   optional bool autoCheckClientUpdate = 53;
   int64 lastClientUpdateCheck = 54;
+  int32 colorSpec = 55;
+  bool miuixClassicStyle = 56;
 }
 
 message SavedAccount {

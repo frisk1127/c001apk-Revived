@@ -68,6 +68,8 @@ fun C001apkComposeTheme(
     materialYou: Boolean = true,
     pureBlack: Boolean = false,
     paletteStyle: Int = 0,
+    colorSpec: Int = LocalUserPreferences.current.colorSpec,
+    miuixClassicStyle: Boolean = LocalUserPreferences.current.miuixClassicStyle,
     fontScale: Float = 1.00f,
     contentScale: Float = 1.00f,
     uiStyle: UiStyle = LocalUserPreferences.current.uiStyle,
@@ -87,33 +89,28 @@ fun C001apkComposeTheme(
             false -> ColorSchemeMode.LIGHT
         }
 
-    val colorScheme = if (SDK_INT >= S && materialYou) {
-        val context = LocalContext.current
-        when (colorSchemeMode) {
-            ColorSchemeMode.LIGHT -> dynamicLightColorScheme(context)
-            ColorSchemeMode.DARK -> dynamicDarkColorScheme(context)
-            ColorSchemeMode.BLACK -> dynamicDarkColorScheme(context).toAmoled()
-        }
+    val context = LocalContext.current
+    val resolvedStyle = PaletteStyle.entries.getOrElse(paletteStyle) { PaletteStyle.TonalSpot }
+    val resolvedSpec = ColorSpecOption.entries.getOrElse(colorSpec) { ColorSpecOption.SPEC_2025 }.spec
+    val activeSeedColor = if (SDK_INT >= S && materialYou) {
+        Color(androidx.core.content.ContextCompat.getColor(context, android.R.color.system_accent1_500))
     } else {
-        val color = Color(
+        Color(
             seedColors.getOrNull(ThemeType.entries.indexOf(themeType))
                 ?: "FF$seedColor".toLongOrNull(16) ?: seedColors[0]
         )
-        val resolvedStyle = PaletteStyle.entries.getOrElse(paletteStyle) { PaletteStyle.TonalSpot }
-        when (colorSchemeMode) {
-            ColorSchemeMode.LIGHT ->
-                rememberDynamicColorScheme(color, false, style = resolvedStyle)
+    }
 
-            ColorSchemeMode.DARK ->
-                rememberDynamicColorScheme(color, true, style = resolvedStyle)
+    val colorScheme = when (colorSchemeMode) {
+        ColorSchemeMode.LIGHT ->
+            rememberDynamicColorScheme(activeSeedColor, false, style = resolvedStyle, colorSpec = resolvedSpec)
 
-            ColorSchemeMode.BLACK ->
-                rememberDynamicColorScheme(
-                    color,
-                    true,
-                    style = resolvedStyle
-                ).toAmoled()
-        }
+        ColorSchemeMode.DARK ->
+            rememberDynamicColorScheme(activeSeedColor, true, style = resolvedStyle, colorSpec = resolvedSpec)
+
+        ColorSchemeMode.BLACK ->
+            rememberDynamicColorScheme(activeSeedColor, true, style = resolvedStyle, colorSpec = resolvedSpec)
+                .toAmoled()
     }
 
     val view = LocalView.current
@@ -138,11 +135,10 @@ fun C001apkComposeTheme(
 
     val miuixController = rememberMiuixController(
         dark = darkTheme,
-        keyColor = if (SDK_INT >= S && materialYou) null else Color(
-            seedColors.getOrNull(ThemeType.entries.indexOf(themeType))
-                ?: "FF$seedColor".toLongOrNull(16) ?: seedColors[0]),
+        keyColor = activeSeedColor,
         pureBlack = pureBlack,
-        paletteStyle = PaletteStyle.entries.getOrElse(paletteStyle) { PaletteStyle.TonalSpot }.name,
+        paletteStyle = resolvedStyle.name,
+        colorSpec = colorSpec,
     )
     val miuixColors = miuixController.currentColors()
     MaterialExpressiveTheme(
@@ -162,7 +158,14 @@ fun C001apkComposeTheme(
                         LocalDensity.current.fontScale * fontScale,
                     )
                 ) {
-                    UiStyleTheme(uiStyle, miuixController, provideWindowHost, transparentWindowHost, content)
+                    UiStyleTheme(
+                        style = uiStyle,
+                        controller = miuixController,
+                        os4Style = !miuixClassicStyle,
+                        provideWindowHost = provideWindowHost,
+                        transparentWindowHost = transparentWindowHost,
+                        content = content,
+                    )
                 }
             }
         }

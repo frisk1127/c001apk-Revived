@@ -35,17 +35,29 @@ internal fun PreferenceDropdown(
     }
     PreferenceFrame {
         CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-            GlassDropdownPreference(
-                title = title,
-                summary = summary,
-                items = items,
-                selectedIndex = selectedIndex,
-                onSelectedIndexChange = onSelectedIndexChange,
-                backdrop = activeWindowGlassBackdrop(),
-                enabled = enabled,
-                modifier = modifier,
-                onExpandedChange = { expanded = it },
-            )
+            if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                GlassDropdownPreference(
+                    title = title,
+                    summary = summary,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = onSelectedIndexChange,
+                    backdrop = activeWindowGlassBackdrop(),
+                    enabled = enabled,
+                    modifier = modifier,
+                    onExpandedChange = { expanded = it },
+                )
+            } else {
+                top.yukonga.miuix.kmp.preference.OverlayDropdownPreference(
+                    title = title,
+                    summary = summary,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = onSelectedIndexChange,
+                    enabled = enabled,
+                    modifier = modifier,
+                )
+            }
         }
     }
 }

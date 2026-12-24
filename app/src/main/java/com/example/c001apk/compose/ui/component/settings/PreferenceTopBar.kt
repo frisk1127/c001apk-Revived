@@ -28,7 +28,7 @@ fun PreferenceTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val navigation: @Composable () -> Unit = { onBack?.let { BackButton(it) } }
-    if (isMiuix()) {
+    if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
         val displayDensity = LocalContext.current.resources.displayMetrics.density
         val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
         GlassTopAppBar(
@@ -41,6 +41,26 @@ fun PreferenceTopBar(
             actions = actions,
             modifier = Modifier.testTag(if (wide) "compact-preference-header" else "collapsing-preference-header"),
         )
+    } else if (isMiuix()) {
+        val displayDensity = LocalContext.current.resources.displayMetrics.density
+        val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
+        if (wide) {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = title,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = navigation,
+                actions = actions,
+                modifier = Modifier.testTag("compact-preference-header"),
+            )
+        } else {
+            top.yukonga.miuix.kmp.basic.TopAppBar(
+                title = title,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = navigation,
+                actions = actions,
+                modifier = Modifier.testTag("collapsing-preference-header"),
+            )
+        }
     } else {
         MediumFlexibleTopAppBar(
             title = { Text(title) },

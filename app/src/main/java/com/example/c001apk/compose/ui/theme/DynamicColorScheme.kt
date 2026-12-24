@@ -31,18 +31,24 @@ enum class PaletteStyle {
     Content,
 }
 
+enum class ColorSpecOption(val label: String, val spec: ColorSpec.SpecVersion) {
+    SPEC_2025("SPEC_2025", ColorSpec.SpecVersion.SPEC_2025),
+    SPEC_2021("SPEC_2021", ColorSpec.SpecVersion.SPEC_2021),
+}
+
 fun computeDynamicColorScheme(
     seedColor: Color,
     isDark: Boolean,
     style: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
+    colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2025,
 ): ColorScheme {
     val hct = Hct.fromInt(seedColor.toArgb())
     val scheme: DynamicScheme = when (style) {
-        PaletteStyle.TonalSpot -> SchemeTonalSpot(hct, isDark, contrastLevel, ColorSpec.SpecVersion.SPEC_2025)
-        PaletteStyle.Neutral -> SchemeNeutral(hct, isDark, contrastLevel, ColorSpec.SpecVersion.SPEC_2025)
-        PaletteStyle.Vibrant -> SchemeVibrant(hct, isDark, contrastLevel, ColorSpec.SpecVersion.SPEC_2025)
-        PaletteStyle.Expressive -> SchemeExpressive(hct, isDark, contrastLevel, ColorSpec.SpecVersion.SPEC_2025)
+        PaletteStyle.TonalSpot -> SchemeTonalSpot(hct, isDark, contrastLevel, colorSpec)
+        PaletteStyle.Neutral -> SchemeNeutral(hct, isDark, contrastLevel, colorSpec)
+        PaletteStyle.Vibrant -> SchemeVibrant(hct, isDark, contrastLevel, colorSpec)
+        PaletteStyle.Expressive -> SchemeExpressive(hct, isDark, contrastLevel, colorSpec)
         PaletteStyle.Rainbow -> SchemeRainbow(hct, isDark, contrastLevel)
         PaletteStyle.FruitSalad -> SchemeFruitSalad(hct, isDark, contrastLevel)
         PaletteStyle.Monochrome -> SchemeMonochrome(hct, isDark, contrastLevel)
@@ -58,8 +64,9 @@ fun rememberDynamicColorScheme(
     isDark: Boolean,
     style: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
-): ColorScheme = remember(seedColor, isDark, style, contrastLevel) {
-    computeDynamicColorScheme(seedColor, isDark, style, contrastLevel)
+    colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2025,
+): ColorScheme = remember(seedColor, isDark, style, contrastLevel, colorSpec) {
+    computeDynamicColorScheme(seedColor, isDark, style, contrastLevel, colorSpec)
 }
 
 private fun DynamicScheme.toColorScheme(): ColorScheme = ColorScheme(

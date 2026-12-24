@@ -34,9 +34,13 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 val LocalUiStyle = compositionLocalOf { UiStyle.MD3 }
+val LocalMiuixOs4Style = compositionLocalOf { true }
 
 @Composable
 fun isMiuix() = LocalUiStyle.current == UiStyle.MIUIX
+
+@Composable
+fun isMiuixOs4() = isMiuix() && LocalMiuixOs4Style.current
 
 @Composable
 fun rememberMiuixController(
@@ -44,12 +48,13 @@ fun rememberMiuixController(
     keyColor: Color?,
     pureBlack: Boolean,
     paletteStyle: String,
+    colorSpec: Int = 0,
 ): ThemeController {
-    val controller = remember(dark, keyColor, paletteStyle) {
+    val controller = remember(dark, keyColor, paletteStyle, colorSpec) {
         ThemeController(
             colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
             keyColor = keyColor,
-            colorSpec = ThemeColorSpec.Spec2025,
+            colorSpec = if (colorSpec == 1) ThemeColorSpec.Spec2021 else ThemeColorSpec.Spec2025,
             paletteStyle = ThemePaletteStyle.entries.firstOrNull { it.name == paletteStyle }
                 ?: ThemePaletteStyle.TonalSpot,
         )
@@ -95,6 +100,7 @@ fun ColorScheme.withMiuixSurfaces(colors: Colors): ColorScheme = copy(
 fun UiStyleTheme(
     style: UiStyle,
     controller: ThemeController,
+    os4Style: Boolean = true,
     provideWindowHost: Boolean = true,
     transparentWindowHost: Boolean = false,
     content: @Composable () -> Unit,
@@ -107,6 +113,7 @@ fun UiStyleTheme(
     MiuixTheme(controller = controller) {
         CompositionLocalProvider(
             LocalUiStyle provides style,
+            LocalMiuixOs4Style provides os4Style,
             LocalModalBlur provides modalBlur,
             LocalGlassOverlayHost provides overlayHost,
             LocalOverscrollFactory provides if (style == UiStyle.MIUIX) LocalOverscrollFactory.current else materialOverscroll,

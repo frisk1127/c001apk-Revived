@@ -68,6 +68,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userPreferencesRepository.setUiStyle(value) }
     }
 
+    fun setColorSpec(value: Int) {
+        viewModelScope.launch { userPreferencesRepository.setColorSpec(value) }
+    }
+
+    fun setMiuixClassicStyle(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setMiuixClassicStyle(value) }
+    }
+
     var launcherIcon by mutableStateOf(launcherIconManager.current)
         private set
     var isChangingIcon by mutableStateOf(false)

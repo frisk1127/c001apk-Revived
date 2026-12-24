@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.example.c001apk.compose.ui.theme.isMiuix
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
@@ -41,7 +42,8 @@ fun AppNavigationScaffold(
     content: @Composable () -> Unit,
 ) {
     val miuix = isMiuix()
-    val glassItems = if (miuix) destinations.mapIndexed { index, destination ->
+    val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
+    val glassItems = if (os4) destinations.mapIndexed { index, destination ->
         GlassNavigationItem(
             icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
             label = destination.label,
@@ -53,7 +55,7 @@ fun AppNavigationScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (compact) {
-                if (miuix) {
+                if (os4) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         GlassNavigationBar(
                             items = glassItems,
@@ -62,6 +64,17 @@ fun AppNavigationScaffold(
                             backdrop = activeGlassBackdrop(),
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
+                    }
+                } else if (miuix) {
+                    top.yukonga.miuix.kmp.basic.NavigationBar {
+                        destinations.forEachIndexed { index, destination ->
+                            NavigationBarItem(
+                                selected = selected == index,
+                                onClick = { onSelect(index) },
+                                icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
+                                label = destination.label,
+                            )
+                        }
                     }
                 } else {
                     ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
@@ -79,7 +92,7 @@ fun AppNavigationScaffold(
         },
     ) { padding ->
         // Only navigation controls change implementation; the page keeps its composition position.
-        if (!compact && miuix) {
+        if (!compact && os4) {
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
             Box(Modifier.fillMaxSize()) {
@@ -108,7 +121,7 @@ fun AppNavigationScaffold(
                 )
             }
         } else {
-            val floatBottom = miuix && compact
+            val floatBottom = os4 && compact
             Row(Modifier.fillMaxSize().padding(if (floatBottom) PaddingValues() else padding)) {
                 if (!compact) {
                     WideNavigationRail(

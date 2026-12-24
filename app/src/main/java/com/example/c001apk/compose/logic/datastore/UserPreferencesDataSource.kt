@@ -27,6 +27,14 @@ class UserPreferencesDataSource @Inject constructor(
         userPreferences.updateData { it.copy(uiStyle = value) }
     }
 
+    suspend fun setColorSpec(value: Int) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(colorSpec = value) }
+    }
+
+    suspend fun setMiuixClassicStyle(value: Boolean) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(miuixClassicStyle = value) }
+    }
+
     suspend fun setThemeMode(value: ThemeMode) = withContext(Dispatchers.IO) {
         userPreferences.updateData { it.copy(themeMode = value) }
     }

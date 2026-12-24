@@ -51,13 +51,7 @@ fun AlertDialog(
     if (isMiuix()) {
         var visible by remember { mutableStateOf(true) }
         GlobalPopupBlur(visible)
-        GlassDialog(
-            show = visible,
-            backdrop = activeWindowGlassBackdrop(),
-            modifier = modifier.semantics { dialog() },
-            onDismissRequest = { visible = false },
-            onDismissFinished = onDismissRequest,
-        ) {
+        val dialogBody: @Composable () -> Unit = {
             CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     icon?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() } }
@@ -73,6 +67,24 @@ fun AlertDialog(
                     DialogActions(actions)
                 }
             }
+        }
+        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            GlassDialog(
+                show = visible,
+                backdrop = activeWindowGlassBackdrop(),
+                modifier = modifier.semantics { dialog() },
+                onDismissRequest = { visible = false },
+                onDismissFinished = onDismissRequest,
+                content = dialogBody,
+            )
+        } else {
+            top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                show = visible,
+                modifier = modifier.semantics { dialog() },
+                onDismissRequest = { visible = false },
+                onDismissFinished = onDismissRequest,
+                content = dialogBody,
+            )
         }
     } else {
         androidx.compose.material3.AlertDialog(

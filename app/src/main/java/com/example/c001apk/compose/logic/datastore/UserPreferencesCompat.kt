@@ -68,6 +68,8 @@ data class UserPreferencesCompat(
     val pendingDeviceIdLogin: Long = 0,
     val autoCheckClientUpdate: Boolean = true,
     val lastClientUpdateCheck: Long = 0,
+    val colorSpec: Int = 0,
+    val miuixClassicStyle: Boolean = false,
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -124,6 +126,8 @@ data class UserPreferencesCompat(
         pendingDeviceIdLogin = original.pendingDeviceIdLogin,
         autoCheckClientUpdate = if (original.hasAutoCheckClientUpdate()) original.autoCheckClientUpdate else true,
         lastClientUpdateCheck = original.lastClientUpdateCheck,
+        colorSpec = original.colorSpec,
+        miuixClassicStyle = original.miuixClassicStyle,
     )
 
     @Composable
@@ -188,6 +192,8 @@ data class UserPreferencesCompat(
         .setPendingDeviceIdLogin(pendingDeviceIdLogin)
         .setAutoCheckClientUpdate(autoCheckClientUpdate)
         .setLastClientUpdateCheck(lastClientUpdateCheck)
+        .setColorSpec(colorSpec)
+        .setMiuixClassicStyle(miuixClassicStyle)
         .build()
 
     companion object {
