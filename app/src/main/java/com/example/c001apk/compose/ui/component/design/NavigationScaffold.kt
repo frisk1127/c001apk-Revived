@@ -6,11 +6,12 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -110,12 +111,18 @@ fun AppNavigationScaffold(
             val floatBottom = miuix && compact
             Row(Modifier.fillMaxSize().padding(if (floatBottom) PaddingValues() else padding)) {
                 if (!compact) {
-                    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    WideNavigationRail(
+                        colors = WideNavigationRailDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
+                    ) {
                         destinations.forEachIndexed { index, destination ->
-                            NavigationRailItem(
-                                selected = selected == index, onClick = { onSelect(index) },
+                            WideNavigationRailItem(
+                                railExpanded = false,
+                                selected = selected == index,
+                                onClick = { onSelect(index) },
                                 icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
-                                label = { Text(destination.label) }, alwaysShowLabel = false,
+                                label = { Text(destination.label) },
                             )
                         }
                     }

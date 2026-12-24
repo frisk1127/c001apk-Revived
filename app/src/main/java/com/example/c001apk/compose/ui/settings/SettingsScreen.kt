@@ -175,265 +175,179 @@ fun SettingsScreen(
                     onClearCache = { cacheSize = getTotalCacheSize(context); showCleanCacheDialog = true },
                 )
             } else {
-                BasicListItem(leadingText = stringResource(id = R.string.app_name))
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.Smartphone,
-                    headlineText = "数字联盟ID",
-                    supportingText = prefs.szlmId.ifEmpty { null }
-                ) {
-                    showSZLMIDDialog = true
-                }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.DeveloperMode,
-                    headlineText = "机型参数",
-                ) {
-                    onParamsClick()
-                }
-
-                BasicListItem(leadingText = "主题")
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.Palette,
-                    headlineText = "主题设置",
-                    supportingText = "界面风格、配色、深浅模式与缩放",
-                ) {
-                    onThemeSettingsClick()
-                }
-                DropdownListItem(
-                    leadingImageVector = Icons.Outlined.Palette,
-                    headlineText = "界面风格",
-                    value = prefs.uiStyle,
-                    selections = listOf(
-                        SelectionItem("MD3E", com.example.c001apk.compose.UiStyle.MD3),
-                        SelectionItem("miuix", com.example.c001apk.compose.UiStyle.MIUIX),
-                    ),
-                    onValueChanged = { _, value ->
-                        viewModel.setUiStyle(value)
-                    },
-                )
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.Image,
-                    headlineText = stringResource(R.string.app_icon),
-                    supportingText = stringResource(viewModel.launcherIcon.labelRes),
-                    trailingContent = {
-                        LauncherIconImage(Modifier.size(40.dp), viewModel.launcherIcon)
-                    },
-                ) {
-                    showLauncherIconDialog = true
-                }
-                SwitchListItem(
-                    value = prefs.materialYou,
-                    leadingImageVector = Icons.Outlined.Palette,
-                    headlineText = "系统主题色",
-                ) {
-                    viewModel.setMaterialYou(it)
-                }
-                StateDropdownListItem(
-                    isEnable = !prefs.materialYou,
-                    leadingImageVector = Icons.Outlined.FormatColorFill,
-                    headlineText = "主题颜色",
-                    value = prefs.themeType,
-                    selections = ThemeType.entries.toMutableList()
-                        .also { it.remove(ThemeType.UNRECOGNIZED) }.map {
-                            SelectionItem(stringResource(id = themeTypeLabelRes(it)), it)
-                        },
-                    onValueChanged = { _, value ->
-                        if (value == ThemeType.Custom)
-                            showThemeTypeDialog = true
-                        viewModel.setThemeType(value)
-                    }
-                )
-                StateDropdownListItem(
-                    isEnable = !prefs.materialYou,
-                    leadingImageVector = Icons.Rounded.Swatch,
-                    headlineText = "调色版风格",
-                    value = prefs.paletteStyle,
-                    selections = PaletteStyle.entries.mapIndexed { index, label ->
-                        SelectionItem(stringResource(id = paletteStyleLabelRes(label)), index)
-                    },
-                    onValueChanged = { index, _ ->
-                        viewModel.setPaletteStyle(index)
-                    }
-                )
-                DropdownListItem(
-                    leadingImageVector = Icons.Outlined.DarkMode,
-                    headlineText = "深色主题",
-                    value = prefs.themeMode.name,
-                    selections = (0..2).map {
-                        SelectionItem(
-                            themeList[it],
-                            ThemeMode.entries[it].name
-                        )
-                    }/*ThemeMode.entries.map {
-                        SelectionItem(it.name, it.name)
-                    }*/,
-                    onValueChanged = { index, _ ->
-                        viewModel.setDarkTheme(ThemeMode.forNumber(index))
-                    }
-                )
-                SwitchListItem(
-                    value = prefs.pureBlack,
-                    leadingImageVector = Icons.Outlined.InvertColors,
-                    headlineText = "纯黑主题",
-                ) {
-                    viewModel.setPureBlack(it)
-                }
-
-                BasicListItem(leadingText = "显示")
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.Block,
-                    headlineText = "用户黑名单",
-                ) {
-                    onViewBlackList(BlackListType.USER.name)
-                }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.Block,
-                    headlineText = "话题黑名单",
-                ) {
-                    onViewBlackList(BlackListType.TOPIC.name)
-                }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.TextFields,
-                    headlineText = "字体大小",
-                    supportingText = "${Formatter().format("%.2f", prefs.fontScale)}x"
-                ) {
-                    showFontScaleDialog = true
-                }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.ImageAspectRatio,
-                    headlineText = "内容大小",
-                    supportingText = "${Formatter().format("%.2f", prefs.contentScale)}x"
-                ) {
-                    showContentScaleDialog = true
-                }
-                DropdownListItem(
-                    leadingImageVector = Icons.Outlined.AddCircleOutline,
-                    headlineText = "关注分组",
-                    value = prefs.followType.name,
-                    selections = followList.mapIndexed { index, label ->
-                        SelectionItem(label, FollowType.entries[index].name)
-                    },
-                    onValueChanged = { index, _ ->
-                        viewModel.setFollowType(FollowType.forNumber(index))
-                    }
-                )
-                DropdownListItem(
-                    leadingImageVector = Icons.Outlined.Image,
-                    headlineText = "图片画质",
-                    value = prefs.imageQuality,
-                    selections = imageQualityList.mapIndexed { index, label ->
-                        SelectionItem(label, index)
-                    },
-                    onValueChanged = { index, _ ->
-                        viewModel.setImageQuality(index)
-                    }
-                )
-                /*BasicListItem(
-                    leadingImageVector = Icons.Outlined.Image,
-                    headlineText = "Image Quality",
-                    supportingText = imageQualityList[userPreferences.imageQuality]
-                ) {
-                    showImageQualityDialog = true
-                }*/
-                SwitchListItem(
-                    value = prefs.imageFilter,
-                    leadingImageVector = Icons.Outlined.PhotoLibrary,
-                    headlineText = "压暗图片",
-                ) {
-                    viewModel.setImageFilter(it)
-                }
-                SwitchListItem(
-                    value = prefs.openInBrowser,
-                    leadingImageVector = Icons.Outlined.TravelExplore,
-                    headlineText = "使用外部浏览器打开链接",
-                ) {
-                    viewModel.setOpenInBrowser(it)
-                }
-                SwitchListItem(
-                    value = prefs.showSquare,
-                    leadingImageVector = Icons.AutoMirrored.Outlined.Feed,
-                    headlineText = "头条显示广场",
-                ) {
-                    viewModel.setShowSquare(it)
-                }
-                SwitchListItem(
-                    value = prefs.recordHistory,
-                    leadingImageVector = Icons.Outlined.History,
-                    headlineText = "记录浏览历史",
-                ) {
-                    viewModel.setRecordHistory(it)
-                }
-                SwitchListItem(
-                    value = prefs.showEmoji,
-                    leadingImageVector = Icons.Outlined.EmojiEmotions,
-                    headlineText = "显示表情",
-                ) {
-                    viewModel.setShowEmoji(it)
-                }
-                SwitchListItem(
-                    value = prefs.checkUpdate,
-                    leadingImageVector = Icons.Outlined.SystemUpdate,
-                    headlineText = "检查已安装应用更新",
-                    supportingText = "检查酷安中的应用版本",
-                ) {
-                    viewModel.setCheckUpdate(it)
-                }
-                /*SwitchListItem(
-                    value = prefs.checkCount,
-                    leadingImageVector = Icons.Outlined.Notifications,
-                    headlineText = "检查通知",
-                ) {
-                    viewModel.setCheckCount(it)
-                }*/
-
-                BasicListItem(leadingText = "其他")
-                SwitchListItem(
-                    value = prefs.hapticFeedback,
-                    leadingImageVector = Icons.Outlined.TouchApp,
-                    headlineText = "触感反馈",
-                ) {
-                    viewModel.setHapticFeedback(it)
-                }
-                SwitchListItem(
-                    value = prefs.customHaptics,
-                    leadingImageVector = Icons.Outlined.TouchApp,
-                    headlineText = "自定义触感",
-                    supportingText = "关闭时跟随系统触感设置",
-                ) {
-                    viewModel.setCustomHaptics(it)
-                }
-                if (prefs.customHaptics) {
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("主题") {
                     BasicListItem(
-                        leadingImageVector = Icons.Outlined.TouchApp,
-                        headlineText = "触感强度",
-                        supportingText = prefs.hapticStrength.label,
-                        onClick = showHapticStrengthDialogClick
+                        leadingImageVector = Icons.Outlined.Palette,
+                        headlineText = "主题设置",
+                        supportingText = "界面风格、配色、深浅模式与缩放",
+                    ) {
+                        onThemeSettingsClick()
+                    }
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.Image,
+                        headlineText = stringResource(R.string.app_icon),
+                        supportingText = stringResource(viewModel.launcherIcon.labelRes),
+                        trailingContent = {
+                            LauncherIconImage(Modifier.size(36.dp), viewModel.launcherIcon)
+                        },
+                    ) {
+                        showLauncherIconDialog = true
+                    }
+                }
+
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("浏览") {
+                    DropdownListItem(
+                        leadingImageVector = Icons.Outlined.AddCircleOutline,
+                        headlineText = "关注分组",
+                        value = prefs.followType.name,
+                        selections = followList.mapIndexed { index, label ->
+                            SelectionItem(label, FollowType.entries[index].name)
+                        },
+                        onValueChanged = { index, _ ->
+                            viewModel.setFollowType(FollowType.forNumber(index))
+                        }
                     )
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        SwitchListItem(
-                            value = prefs.reverseHapticEffects,
+                    DropdownListItem(
+                        leadingImageVector = Icons.Outlined.Image,
+                        headlineText = "图片画质",
+                        value = prefs.imageQuality,
+                        selections = imageQualityList.mapIndexed { index, label ->
+                            SelectionItem(label, index)
+                        },
+                        onValueChanged = { index, _ ->
+                            viewModel.setImageQuality(index)
+                        }
+                    )
+                    SwitchListItem(
+                        value = prefs.imageFilter,
+                        leadingImageVector = Icons.Outlined.PhotoLibrary,
+                        headlineText = "压暗图片",
+                    ) {
+                        viewModel.setImageFilter(it)
+                    }
+                    SwitchListItem(
+                        value = prefs.openInBrowser,
+                        leadingImageVector = Icons.Outlined.TravelExplore,
+                        headlineText = "使用外部浏览器打开链接",
+                    ) {
+                        viewModel.setOpenInBrowser(it)
+                    }
+                    SwitchListItem(
+                        value = prefs.showSquare,
+                        leadingImageVector = Icons.AutoMirrored.Outlined.Feed,
+                        headlineText = "头条显示广场",
+                    ) {
+                        viewModel.setShowSquare(it)
+                    }
+                    SwitchListItem(
+                        value = prefs.recordHistory,
+                        leadingImageVector = Icons.Outlined.History,
+                        headlineText = "记录浏览历史",
+                    ) {
+                        viewModel.setRecordHistory(it)
+                    }
+                    SwitchListItem(
+                        value = prefs.showEmoji,
+                        leadingImageVector = Icons.Outlined.EmojiEmotions,
+                        headlineText = "显示表情",
+                    ) {
+                        viewModel.setShowEmoji(it)
+                    }
+                }
+
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("屏蔽") {
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.Block,
+                        headlineText = "用户黑名单",
+                    ) {
+                        onViewBlackList(BlackListType.USER.name)
+                    }
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.Block,
+                        headlineText = "话题黑名单",
+                    ) {
+                        onViewBlackList(BlackListType.TOPIC.name)
+                    }
+                }
+
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("触感") {
+                    SwitchListItem(
+                        value = prefs.hapticFeedback,
+                        leadingImageVector = Icons.Outlined.TouchApp,
+                        headlineText = "触感反馈",
+                    ) {
+                        viewModel.setHapticFeedback(it)
+                    }
+                    SwitchListItem(
+                        value = prefs.customHaptics,
+                        leadingImageVector = Icons.Outlined.TouchApp,
+                        headlineText = "自定义触感",
+                        supportingText = "关闭时跟随系统触感设置",
+                    ) {
+                        viewModel.setCustomHaptics(it)
+                    }
+                    if (prefs.customHaptics) {
+                        BasicListItem(
                             leadingImageVector = Icons.Outlined.TouchApp,
-                            headlineText = "触感兼容模式",
-                            supportingText = "轻重反馈与预期相反时开启",
-                        ) {
-                            viewModel.setReverseHapticEffects(it)
+                            headlineText = "触感强度",
+                            supportingText = prefs.hapticStrength.label,
+                            onClick = showHapticStrengthDialogClick
+                        )
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            SwitchListItem(
+                                value = prefs.reverseHapticEffects,
+                                leadingImageVector = Icons.Outlined.TouchApp,
+                                headlineText = "触感兼容模式",
+                                supportingText = "轻重反馈与预期相反时开启",
+                            ) {
+                                viewModel.setReverseHapticEffects(it)
+                            }
                         }
                     }
                 }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.AllInclusive,
-                    headlineText = "关于",
-                    supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
-                ) {
-                    onAboutClick()
+
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("高级") {
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.Smartphone,
+                        headlineText = "数字联盟ID",
+                        supportingText = prefs.szlmId.ifEmpty { null }
+                    ) {
+                        showSZLMIDDialog = true
+                    }
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.DeveloperMode,
+                        headlineText = "机型参数",
+                    ) {
+                        onParamsClick()
+                    }
                 }
-                BasicListItem(
-                    leadingImageVector = Icons.Outlined.CleaningServices,
-                    headlineText = "清理缓存",
-                    supportingText = cacheSize
-                ) {
-                    cacheSize = getTotalCacheSize(context)
-                    showCleanCacheDialog = true
+
+                com.example.c001apk.compose.ui.component.settings.PreferenceGroup("应用") {
+                    SwitchListItem(
+                        value = prefs.checkUpdate,
+                        leadingImageVector = Icons.Outlined.SystemUpdate,
+                        headlineText = "检查已安装应用更新",
+                        supportingText = "检查酷安中的应用版本",
+                    ) {
+                        viewModel.setCheckUpdate(it)
+                    }
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.CleaningServices,
+                        headlineText = "清理缓存",
+                        supportingText = cacheSize
+                    ) {
+                        cacheSize = getTotalCacheSize(context)
+                        showCleanCacheDialog = true
+                    }
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.AllInclusive,
+                        headlineText = "关于",
+                        supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
+                    ) {
+                        onAboutClick()
+                    }
                 }
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp))
             }
         }
 

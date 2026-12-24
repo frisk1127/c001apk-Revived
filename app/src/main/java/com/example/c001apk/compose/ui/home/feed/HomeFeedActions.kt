@@ -36,6 +36,7 @@ import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.util.isScrollingUp
 import kotlinx.coroutines.launch
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun HomeFeedActions(
     listState: LazyListState,
@@ -51,14 +52,16 @@ internal fun HomeFeedActions(
     val buttonColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
     val iconColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
 
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
         visible = isActive && scrollingUp && (canPublish || canScrollToTop),
-        enter = fadeIn(tween(180)) + slideInVertically(
-            animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f),
+        enter = fadeIn(if (miuix) tween(180) else effectsSpec) + slideInVertically(
+            animationSpec = if (miuix) spring(dampingRatio = 0.9f, stiffness = 500f) else spatialSpec,
             initialOffsetY = { it },
         ),
-        exit = fadeOut(tween(140)) + slideOutVertically(
-            animationSpec = tween(200, easing = FastOutLinearInEasing),
+        exit = fadeOut(if (miuix) tween(140) else effectsSpec) + slideOutVertically(
+            animationSpec = if (miuix) tween(200, easing = FastOutLinearInEasing) else spatialSpec,
             targetOffsetY = { it },
         ),
     ) {
