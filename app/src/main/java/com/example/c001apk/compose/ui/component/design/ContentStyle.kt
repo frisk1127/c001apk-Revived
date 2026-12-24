@@ -17,7 +17,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun Modifier.contentCard(): Modifier = if (isMiuix()) {
     squircleSurface(MiuixTheme.colorScheme.surfaceContainer, CardDefaults.CornerRadius)
-} else clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer)
+} else clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceBright)
 
 @Composable
 fun ColorScheme.surfaceColorAtElevation(elevation: Dp) =
@@ -25,4 +25,4 @@ fun ColorScheme.surfaceColorAtElevation(elevation: Dp) =
 
 @Composable
 fun secondaryTextColor() = if (isMiuix()) MiuixTheme.colorScheme.onSurfaceVariantSummary
-    else MaterialTheme.colorScheme.outline
+    else MaterialTheme.colorScheme.onSurfaceVariant

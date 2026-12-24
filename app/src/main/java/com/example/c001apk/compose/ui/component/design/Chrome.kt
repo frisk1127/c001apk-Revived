@@ -117,8 +117,18 @@ fun TopAppBar(
             }
         }
     } else {
-        androidx.compose.material3.TopAppBar(title, modifier, navigationIcon, actions,
-            windowInsets = windowInsets, colors = colors ?: TopAppBarDefaults.topAppBarColors(), scrollBehavior = scrollBehavior)
+        androidx.compose.material3.TopAppBar(
+            title = title,
+            modifier = modifier,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            windowInsets = windowInsets,
+            colors = colors ?: TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+            scrollBehavior = scrollBehavior,
+        )
     }
 }
 
@@ -148,9 +158,18 @@ fun TopAppBar(
             navigationIcon = navigationIcon,
             actions = actions,
         )
-    } else androidx.compose.material3.TopAppBar(title = { androidx.compose.material3.Text(title) },
-        modifier = modifier, navigationIcon = navigationIcon, actions = actions,
-        windowInsets = windowInsets, colors = colors ?: TopAppBarDefaults.topAppBarColors(), scrollBehavior = scrollBehavior)
+    } else androidx.compose.material3.TopAppBar(
+        title = { androidx.compose.material3.Text(title, style = MaterialTheme.typography.titleLarge) },
+        modifier = modifier,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        windowInsets = windowInsets,
+        colors = colors ?: TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        scrollBehavior = scrollBehavior,
+    )
 }
 
 @Composable
@@ -232,7 +251,7 @@ fun ElevatedCard(
             modifier = modifier,
             shape = if (shape == CardDefaults.elevatedShape) MaterialTheme.shapes.large else shape,
             colors = colors ?: CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
             ),
             content = content,
         )

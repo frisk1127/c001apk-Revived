@@ -215,8 +215,6 @@ fun LazyListScope.ItemCard(
                             isReply2Reply = if (index == 0) isReply2Reply else false,
                             onReply = onReply,
                         )
-                        if (item.fetchType == "feed_reply" && !isMiuix())
-                            HorizontalDivider()
                     }
 
                     "apk", "product", "user", "topic", "contacts", "recentHistory" -> AppCard(

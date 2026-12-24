@@ -590,8 +590,6 @@ fun HomeScreen(
                 }
             }
 
-            if (!com.example.c001apk.compose.ui.theme.isMiuix()) HorizontalDivider()
-
             CompositionLocalProvider(LocalHomePadding provides if (miuix) paddingValues else PaddingValues()) {
             HorizontalPager(
                 modifier = Modifier.weight(1f).fillMaxWidth(),

@@ -63,7 +63,7 @@ fun Scaffold(
             floatingActionButton = { Box(Modifier.padding(bottom = navigationPadding)) { floatingActionButton() } },
             contentWindowInsets = contentWindowInsets,
             containerColor = if (containerColor != Color.Unspecified) containerColor
-                else if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.background,
+                else if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
         ) { padding ->
             val bodyPadding = PaddingValues(
                 start = padding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),

@@ -100,14 +100,14 @@ fun FeedReplyCard(
 
     ConstraintLayout(
         modifier = modifier
-            .padding(horizontal = if (isFeedReply) 0.dp else 10.dp)
+            .padding(horizontal = 10.dp, vertical = if (isFeedReply) 4.dp else 0.dp)
             .fillMaxWidth()
-            .clip(if (isFeedReply) RectangleShape else MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.large)
             .background(
-                if ((isTotalReply && !isTopReply) || !isFeedReply)
-                    cardBg()
+                if (isTotalReply && isTopReply)
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 else
-                    Color.Transparent
+                    cardBg()
             )
             .combinedClickable(
                 onClick = {

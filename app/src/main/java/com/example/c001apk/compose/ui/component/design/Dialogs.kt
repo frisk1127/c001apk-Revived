@@ -88,6 +88,7 @@ fun AlertDialog(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DropdownMenu(
     expanded: Boolean,
@@ -109,16 +110,17 @@ fun DropdownMenu(
             }
         }
     } else {
-        androidx.compose.material3.DropdownMenu(
+        androidx.compose.material3.DropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             modifier = modifier,
-            offset = offset,
-            scrollState = scrollState,
-            shape = androidx.compose.material3.MaterialTheme.shapes.large,
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-            content = content,
-        )
+        ) {
+            androidx.compose.material3.DropdownMenuGroup(
+                shapes = androidx.compose.material3.MenuDefaults.groupShape(index = 0, count = 1),
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceBright,
+                content = content,
+            )
+        }
     }
 }
 

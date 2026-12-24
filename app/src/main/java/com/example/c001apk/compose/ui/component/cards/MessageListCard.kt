@@ -46,6 +46,7 @@ val iconList = listOf(
 )
 val titleList = listOf("@我的动态", "@我的评论", "我收到的赞", "好友关注", "私信")
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MessageListCard(
     modifier: Modifier = Modifier,
@@ -53,6 +54,8 @@ fun MessageListCard(
     imageVector: ImageVector,
     title: String,
     count: Int?,
+    segmentedIndex: Int? = null,
+    segmentedCount: Int = 1,
     onViewNotice: () -> Unit,
 ) {
 
@@ -68,6 +71,43 @@ fun MessageListCard(
                     top.yukonga.miuix.kmp.basic.Badge { top.yukonga.miuix.kmp.basic.Text(value.toString()) }
                 }
             })
+        return
+    }
+    if (segmentedIndex != null) {
+        androidx.compose.material3.SegmentedListItem(
+            onClick = { if (CookieUtil.isLogin) onViewNotice() },
+            enabled = CookieUtil.isLogin,
+            shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(segmentedIndex, segmentedCount),
+            colors = androidx.compose.material3.ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceBright,
+            ),
+            modifier = modifier.fillMaxWidth(),
+            leadingContent = {
+                MessageCardLogo(background = background, imageVector = imageVector)
+            },
+            trailingContent = {
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    count?.takeIf { it > 0 }?.let {
+                        Badge { Text(text = it.toString()) }
+                    }
+                    Image(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                    )
+                }
+            },
+            content = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
+        )
         return
     }
     ConstraintLayout(

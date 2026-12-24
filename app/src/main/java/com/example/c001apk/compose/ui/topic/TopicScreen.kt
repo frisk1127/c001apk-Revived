@@ -468,8 +468,6 @@ fun TopicScreen(
                                     )
                                 }
                             }
-
-                            HorizontalDivider()
                         }
 
                         HorizontalPager(

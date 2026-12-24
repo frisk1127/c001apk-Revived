@@ -284,7 +284,6 @@ fun FeedScreen(
             isRefreshing = showSortRefresh,
             updateSortReply = onSelectReplySort,
         )
-        if (!miuix) HorizontalDivider()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -636,7 +635,6 @@ fun FeedScreen(
                                                 launchReply()
                                             },
                                         )
-                                        if (!miuix) HorizontalDivider()
                                     }
                                 }
                             }
@@ -671,7 +669,6 @@ fun FeedScreen(
                                                 launchReply()
                                             },
                                         )
-                                        if (!miuix) HorizontalDivider()
                                     }
                                 }
                             }

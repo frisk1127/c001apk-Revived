@@ -197,6 +197,7 @@ fun ColorScheme.toAmoled(): ColorScheme {
         onBackground = onBackground.darken(0.15f),
         surface = Color.Black,
         onSurface = onSurface.darken(0.15f),
+        surfaceBright = Color(0xFF161616),
         surfaceVariant = surfaceVariant,
         onSurfaceVariant = onSurfaceVariant,
         surfaceTint = surfaceTint,
@@ -204,8 +205,9 @@ fun ColorScheme.toAmoled(): ColorScheme {
         inverseOnSurface = inverseOnSurface.darken(0.2f),
         outline = outline.darken(0.2f),
         outlineVariant = outlineVariant.darken(0.2f),
-        surfaceContainer = surfaceContainer.darken(),
-        surfaceContainerHigh = surfaceContainerHigh.darken(),
+        surfaceContainer = Color.Black,
+        surfaceContainerLow = Color(0xFF0E0E0E),
+        surfaceContainerHigh = Color(0xFF1A1A1A),
         surfaceContainerHighest = surfaceContainerHighest.darken(0.4f),
     )
 }

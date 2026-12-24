@@ -153,8 +153,6 @@ fun MessageScreen(
                     },
                     onViewUser = onViewUser
                 )
-
-                HorizontalDivider()
             }
 
             RefreshContainer(
@@ -236,18 +234,27 @@ fun MessageScreen(
                             }
                         }
                     } else {
-                        items(5) { index ->
-                            MessageListCard(
-                                modifier = Modifier.padding(horizontal = if (miuix) 16.dp else 10.dp),
-                                background = backgroundList[index],
-                                imageVector = iconList[index],
-                                title = titleList[index],
-                                count = viewModel.badgeList.getOrNull(index),
-                                onViewNotice = {
-                                    viewModel.clearBadge(index)
-                                    onViewNotice(NoticeType.entries[index].name)
+                        item(key = "notifications-md3e") {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                repeat(5) { index ->
+                                    MessageListCard(
+                                        modifier = Modifier,
+                                        background = backgroundList[index],
+                                        imageVector = iconList[index],
+                                        title = titleList[index],
+                                        count = viewModel.badgeList.getOrNull(index),
+                                        segmentedIndex = index,
+                                        segmentedCount = 5,
+                                        onViewNotice = {
+                                            viewModel.clearBadge(index)
+                                            onViewNotice(NoticeType.entries[index].name)
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
 

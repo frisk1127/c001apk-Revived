@@ -422,17 +422,22 @@ fun AppScreen(
                             .height(topBarHeight)
                     )
                     if (viewModel.appState !is LoadingState.Error) {
-                        AppInfoCard(
+                        androidx.compose.material3.Surface(
                             modifier = Modifier
-                                .padding(top = topBarHeight)
+                                .padding(top = topBarHeight + 6.dp, start = 10.dp, end = 10.dp, bottom = 6.dp)
                                 .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
                                 .parallax(0.5f)
                                 .graphicsLayer {
                                     alpha = state.toolbarState.progress
                                 },
-                            data = (viewModel.appState as? LoadingState.Success)?.response,
-                            onDownloadApk = viewModel::onGetDownloadLink
-                        )
+                            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceBright,
+                        ) {
+                            AppInfoCard(
+                                data = (viewModel.appState as? LoadingState.Success)?.response,
+                                onDownloadApk = viewModel::onGetDownloadLink,
+                            )
+                        }
                     }
                 }
             ) {
@@ -482,7 +487,6 @@ fun AppScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider()
 
                                 HorizontalPager(
                                     state = pagerState

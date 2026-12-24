@@ -45,18 +45,32 @@ fun SecondaryTabRow(
     labels: List<String>,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     indicator: @Composable TabIndicatorScope.() -> Unit = {},
     divider: @Composable () -> Unit = {},
     tabs: @Composable () -> Unit,
 ) {
     if (isMiuix()) NativeTabs(labels, selectedTabIndex, onTabSelected, modifier, scrollable = false)
-    else androidx.compose.material3.SecondaryTabRow(
-        selectedTabIndex = selectedTabIndex, modifier = modifier,
-        containerColor = containerColor, contentColor = contentColor,
-        indicator = indicator, divider = divider, tabs = tabs,
-    )
+    else {
+        val safeIndex = selectedTabIndex.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+        val haptic = rememberHapticClick {}
+        androidx.compose.material3.PrimaryTabRow(
+            selectedTabIndex = safeIndex,
+            modifier = modifier,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            divider = divider,
+        ) {
+            labels.forEachIndexed { index, label ->
+                ExpressiveTabPill(
+                    label = label,
+                    selected = safeIndex == index,
+                    onClick = { haptic(); onTabSelected(index) },
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +80,7 @@ fun SecondaryScrollableTabRow(
     labels: List<String>,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     edgePadding: Dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding,
     indicator: @Composable TabIndicatorScope.() -> Unit = {},
@@ -74,11 +88,69 @@ fun SecondaryScrollableTabRow(
     tabs: @Composable () -> Unit,
 ) {
     if (isMiuix()) NativeTabs(labels, selectedTabIndex, onTabSelected, modifier, scrollable = true)
-    else androidx.compose.material3.SecondaryScrollableTabRow(
-        selectedTabIndex = selectedTabIndex, modifier = modifier,
-        containerColor = containerColor, contentColor = contentColor,
-        edgePadding = edgePadding, indicator = indicator, divider = divider, tabs = tabs,
-    )
+    else {
+        val safeIndex = selectedTabIndex.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+        val haptic = rememberHapticClick {}
+        androidx.compose.material3.PrimaryScrollableTabRow(
+            selectedTabIndex = safeIndex,
+            modifier = modifier,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            edgePadding = edgePadding,
+            divider = divider,
+        ) {
+            labels.forEachIndexed { index, label ->
+                ExpressiveTabPill(
+                    label = label,
+                    selected = safeIndex == index,
+                    onClick = { haptic(); onTabSelected(index) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .height(48.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(vertical = 6.dp)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    role = Role.Tab,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Text(
+                text = label,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable
