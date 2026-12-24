@@ -57,12 +57,16 @@ fun BasicListItem(
         }
         return
     }
+    val segShape = LocalSegmentedItemShape.current
+    val itemModifier = (if (segShape != null) modifier.clip(segShape) else modifier).let { base ->
+        onClick?.let { base.clickable(enabled = enabled, onClick = it) } ?: base
+    }
     ListItem(
-        modifier = onClick?.let {
-            modifier.clickable(
-                onClick = onClick
-            )
-        } ?: modifier,
+        modifier = itemModifier,
+        colors = androidx.compose.material3.ListItemDefaults.colors(
+            containerColor = if (segShape != null) MaterialTheme.colorScheme.surfaceBright
+            else androidx.compose.ui.graphics.Color.Transparent,
+        ),
         headlineContent = {
             if (headlineText != null) {
                 Text(headlineText)

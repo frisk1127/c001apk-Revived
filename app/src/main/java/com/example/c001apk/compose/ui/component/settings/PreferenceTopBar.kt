@@ -24,6 +24,7 @@ fun PreferenceTopBar(
     title: String,
     scrollBehavior: ScrollBehavior,
     onBack: (() -> Unit)? = null,
+    md3ScrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val navigation: @Composable () -> Unit = { onBack?.let { BackButton(it) } }
@@ -45,6 +46,7 @@ fun PreferenceTopBar(
             title = { Text(title) },
             navigationIcon = navigation,
             actions = actions,
+            scrollBehavior = md3ScrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -278,7 +278,12 @@ fun LinearProgressIndicator(progress: () -> Float, modifier: Modifier = Modifier
     if (isMiuix()) {
         top.yukonga.miuix.kmp.basic.LinearProgressIndicator(progress = progress(), modifier = modifier)
     } else {
-        androidx.compose.material3.LinearWavyProgressIndicator(progress = progress, modifier = modifier)
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = progress,
+            modifier = modifier,
+            strokeCap = StrokeCap.Round,
+            drawStopIndicator = {},
+        )
     }
 }
 

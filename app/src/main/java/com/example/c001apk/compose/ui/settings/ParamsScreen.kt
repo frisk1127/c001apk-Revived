@@ -52,10 +52,11 @@ fun ParamsScreen(
     val prefs = LocalUserPreferences.current
     val miuix = isMiuix()
     val behavior = MiuixScrollBehavior()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.fillMaxSize().then(if (miuix) Modifier.nestedScroll(behavior.nestedScrollConnection) else Modifier),
-        topBar = { PreferenceTopBar(stringResource(R.string.params_title), behavior, onBack = onBackClick) },
+        modifier = Modifier.fillMaxSize().nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
+        topBar = { PreferenceTopBar(stringResource(R.string.params_title), behavior, onBack = onBackClick, md3ScrollBehavior = md3ScrollBehavior) },
     ) { paddingValues ->
         Column(
             Modifier

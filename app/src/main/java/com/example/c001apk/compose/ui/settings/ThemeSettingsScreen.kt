@@ -58,6 +58,7 @@ import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.DropdownListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.PreferenceTopBar
+import com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.SelectionItem
 import com.example.c001apk.compose.ui.component.settings.StateDropdownListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
@@ -71,11 +72,13 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val prefs = LocalUserPreferences.current
     val miuix = isMiuix()
     val behavior = MiuixScrollBehavior()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val scroll = rememberScrollState()
     var customColor by rememberSaveable { mutableStateOf(false) }
     val systemDark = isSystemInDarkTheme()
@@ -87,8 +90,8 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
 
     Scaffold(
         modifier = Modifier.fillMaxSize().testTag("theme-settings-page")
-            .then(if (miuix) Modifier.nestedScroll(behavior.nestedScrollConnection) else Modifier),
-        topBar = { PreferenceTopBar("主题设置", behavior, onBack = onBack) },
+            .nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
+        topBar = { PreferenceTopBar("主题设置", behavior, onBack = onBack, md3ScrollBehavior = md3ScrollBehavior) },
     ) { padding ->
         ReportHeaderScroll(scroll.value > 0)
         Column(Modifier.fillMaxSize().pageScroll(scroll, padding)) {
@@ -101,84 +104,106 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                 },
             )
 
-            PreferenceGroup("") {
-                SwitchListItem(
-                    value = prefs.themeMode == ThemeMode.FOLLOW_SYSTEM,
-                    leadingImageVector = Icons.Outlined.Palette,
-                    headlineText = "跟随系统",
-                    onValueChanged = { followSystem ->
-                        viewModel.setDarkTheme(
-                            if (followSystem) ThemeMode.FOLLOW_SYSTEM
-                            else if (effectiveDark) ThemeMode.ALWAYS_ON else ThemeMode.ALWAYS_OFF
+            SegmentedPreferenceGroup(
+                title = "",
+                items = listOf(
+                    {
+                        SwitchListItem(
+                            value = prefs.themeMode == ThemeMode.FOLLOW_SYSTEM,
+                            leadingImageVector = Icons.Outlined.Palette,
+                            headlineText = "跟随系统",
+                            onValueChanged = { followSystem ->
+                                viewModel.setDarkTheme(
+                                    if (followSystem) ThemeMode.FOLLOW_SYSTEM
+                                    else if (effectiveDark) ThemeMode.ALWAYS_ON else ThemeMode.ALWAYS_OFF
+                                )
+                            },
                         )
                     },
-                )
-                SwitchListItem(
-                    value = prefs.materialYou,
-                    leadingImageVector = Icons.Outlined.Palette,
-                    headlineText = "启用 Monet 颜色",
-                    supportingText = "使用系统壁纸配色",
-                    onValueChanged = viewModel::setMaterialYou,
-                )
-                StateDropdownListItem(
-                    isEnable = !prefs.materialYou,
-                    value = prefs.themeType,
-                    headlineText = "强调色",
-                    selections = ThemeType.entries.filter { it != ThemeType.UNRECOGNIZED }
-                        .map { SelectionItem(stringResource(themeTypeLabelRes(it)), it) },
-                    onValueChanged = { _, value ->
-                        if (value == ThemeType.Custom) customColor = true
-                        viewModel.setThemeType(value)
+                    {
+                        SwitchListItem(
+                            value = prefs.materialYou,
+                            leadingImageVector = Icons.Outlined.Palette,
+                            headlineText = "启用 Monet 颜色",
+                            supportingText = "使用系统壁纸配色",
+                            onValueChanged = viewModel::setMaterialYou,
+                        )
                     },
-                )
-                StateDropdownListItem(
-                    isEnable = !prefs.materialYou,
-                    value = prefs.paletteStyle,
-                    headlineText = "色彩风格",
-                    selections = PaletteStyle.entries.mapIndexed { index, value ->
-                        SelectionItem(stringResource(paletteStyleLabelRes(value)), index)
+                    {
+                        StateDropdownListItem(
+                            isEnable = !prefs.materialYou,
+                            value = prefs.themeType,
+                            headlineText = "强调色",
+                            selections = ThemeType.entries.filter { it != ThemeType.UNRECOGNIZED }
+                                .map { SelectionItem(stringResource(themeTypeLabelRes(it)), it) },
+                            onValueChanged = { _, value ->
+                                if (value == ThemeType.Custom) customColor = true
+                                viewModel.setThemeType(value)
+                            },
+                        )
                     },
-                    onValueChanged = { index, _ -> viewModel.setPaletteStyle(index) },
-                )
-                SwitchListItem(
-                    value = prefs.pureBlack,
-                    leadingImageVector = Icons.Outlined.InvertColors,
-                    headlineText = "纯黑背景",
-                    supportingText = "深色模式下使用纯黑背景",
-                    onValueChanged = viewModel::setPureBlack,
-                )
-            }
+                    {
+                        StateDropdownListItem(
+                            isEnable = !prefs.materialYou,
+                            value = prefs.paletteStyle,
+                            headlineText = "色彩风格",
+                            selections = PaletteStyle.entries.mapIndexed { index, value ->
+                                SelectionItem(stringResource(paletteStyleLabelRes(value)), index)
+                            },
+                            onValueChanged = { index, _ -> viewModel.setPaletteStyle(index) },
+                        )
+                    },
+                    {
+                        SwitchListItem(
+                            value = prefs.pureBlack,
+                            leadingImageVector = Icons.Outlined.InvertColors,
+                            headlineText = "纯黑背景",
+                            supportingText = "深色模式下使用纯黑背景",
+                            onValueChanged = viewModel::setPureBlack,
+                        )
+                    },
+                ),
+            )
 
-            PreferenceGroup("界面") {
-                DropdownListItem(
-                    value = prefs.uiStyle,
-                    headlineText = "界面风格",
-                    selections = listOf(
-                        SelectionItem("MD3E", UiStyle.MD3),
-                        SelectionItem("miuix", UiStyle.MIUIX),
-                    ),
-                    onValueChanged = { _, value -> viewModel.setUiStyle(value) },
-                )
-                if (miuix) {
-                    SwitchListItem(
-                        value = prefs.blurEnabled,
-                        leadingImageVector = Icons.Outlined.Palette,
-                        headlineText = "模糊",
-                        supportingText = "启用顶栏和底栏的模糊效果",
-                        onValueChanged = viewModel::setBlurEnabled,
-                    )
-                    StateDropdownListItem(
-                        isEnable = prefs.blurEnabled,
-                        value = prefs.blurScope,
-                        headlineText = "模糊范围",
-                        selections = listOf(
-                            SelectionItem("全局（包含弹窗）", BlurScope.GLOBAL),
-                            SelectionItem("仅顶栏、底栏和标签栏", BlurScope.BARS_ONLY),
-                        ),
-                        onValueChanged = { _, value -> viewModel.setBlurScope(value) },
-                    )
-                }
-            }
+            SegmentedPreferenceGroup(
+                title = "界面",
+                items = buildList {
+                    add {
+                        DropdownListItem(
+                            value = prefs.uiStyle,
+                            headlineText = "界面风格",
+                            selections = listOf(
+                                SelectionItem("MD3E", UiStyle.MD3),
+                                SelectionItem("miuix", UiStyle.MIUIX),
+                            ),
+                            onValueChanged = { _, value -> viewModel.setUiStyle(value) },
+                        )
+                    }
+                    if (miuix) {
+                        add {
+                            SwitchListItem(
+                                value = prefs.blurEnabled,
+                                leadingImageVector = Icons.Outlined.Palette,
+                                headlineText = "模糊",
+                                supportingText = "启用顶栏和底栏的模糊效果",
+                                onValueChanged = viewModel::setBlurEnabled,
+                            )
+                        }
+                        add {
+                            StateDropdownListItem(
+                                isEnable = prefs.blurEnabled,
+                                value = prefs.blurScope,
+                                headlineText = "模糊范围",
+                                selections = listOf(
+                                    SelectionItem("全局（包含弹窗）", BlurScope.GLOBAL),
+                                    SelectionItem("仅顶栏、底栏和标签栏", BlurScope.BARS_ONLY),
+                                ),
+                                onValueChanged = { _, value -> viewModel.setBlurScope(value) },
+                            )
+                        }
+                    }
+                },
+            )
 
             PreferenceGroup("显示") {
                 ScalePreference("字体大小", prefs.fontScale, viewModel::setFontScale)

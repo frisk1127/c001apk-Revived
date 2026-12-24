@@ -121,7 +121,7 @@ fun UserScreen(
     var pullOffsetDp by remember { mutableStateOf(0.dp) }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(if (!miuix) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
         topBarSurfaceAlpha = topBarSurfaceAlpha,
         topBar = {
             TopAppBar(

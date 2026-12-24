@@ -23,6 +23,7 @@ import com.example.c001apk.compose.ui.component.design.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,14 +55,19 @@ fun AboutScreen(
     }
 
 
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val miuixBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior()
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(md3ScrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    BackButton { onBackClick() }
-                },
+            com.example.c001apk.compose.ui.component.settings.PreferenceTopBar(
                 title = "关于",
+                scrollBehavior = miuixBehavior,
+                onBack = onBackClick,
+                md3ScrollBehavior = md3ScrollBehavior,
             )
         }
     ) { paddingValues ->
@@ -70,53 +76,85 @@ fun AboutScreen(
                 .fillMaxSize()
                 .pageScroll(rememberScrollState, paddingValues)
         ) {
-            Box(
-                Modifier
+            androidx.compose.material3.Surface(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .height(125.dp)
-                    .align(Alignment.CenterHorizontally)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceBright,
             ) {
-                LauncherIconImage(Modifier.align(Alignment.Center))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(125.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LauncherIconImage(Modifier.align(Alignment.Center))
+                }
             }
-            HorizontalDivider()
-            BasicListItem(
-                leadingImageVector = Icons.Outlined.AllInclusive,
-                headlineText = stringResource(id = R.string.app_name),
-                supportingText = "持续维护的酷安第三方客户端"
-            ) { }
-            BasicListItem(
-                leadingImageVector = Icons.Default.ErrorOutline,
-                headlineText = "版本",
-                supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
-            ) { }
-            BasicListItem(
-                leadingImageVector = Icons.Outlined.Code,
-                headlineText = "原项目地址",
-                supportingText = URL_SOURCE_CODE
-            ) {
-                context.openInBrowser(URL_SOURCE_CODE)
-            }
-            AboutClientUpdates()
-            BasicListItem(
-                leadingImageVector = Icons.Outlined.ForkRight,
-                headlineText = "本项目地址",
-                supportingText = URL_SOURCE_CODE_FORK
-            ) {
-                context.openInBrowser(URL_SOURCE_CODE_FORK)
-            }
-            BasicListItem(
-                leadingImageVector = Icons.Outlined.Source,
-                headlineText = "开源许可证"
-            ) {
-                onLicenseClick()
-            }
-            BasicListItem(
-                leadingImageVector = Icons.Outlined.Feedback,
-                headlineText = "反馈",
-                supportingText = "报告问题或提出建议",
-            ) {
-                context.openInBrowser("$URL_SOURCE_CODE_FORK/issues")
-            }
+            com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
+                title = "应用信息",
+                items = listOf(
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.AllInclusive,
+                            headlineText = stringResource(id = R.string.app_name),
+                            supportingText = "持续维护的酷安第三方客户端",
+                        ) { }
+                    },
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Default.ErrorOutline,
+                            headlineText = "版本",
+                            supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})",
+                        ) { }
+                    },
+                    {
+                        AboutClientUpdates()
+                    },
+                ),
+            )
+            com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
+                title = "开源与反馈",
+                items = listOf(
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.Code,
+                            headlineText = "原项目地址",
+                            supportingText = URL_SOURCE_CODE,
+                        ) {
+                            context.openInBrowser(URL_SOURCE_CODE)
+                        }
+                    },
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.ForkRight,
+                            headlineText = "本项目地址",
+                            supportingText = URL_SOURCE_CODE_FORK,
+                        ) {
+                            context.openInBrowser(URL_SOURCE_CODE_FORK)
+                        }
+                    },
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.Source,
+                            headlineText = "开源许可证",
+                        ) {
+                            onLicenseClick()
+                        }
+                    },
+                    {
+                        BasicListItem(
+                            leadingImageVector = Icons.Outlined.Feedback,
+                            headlineText = "反馈",
+                            supportingText = "报告问题或提出建议",
+                        ) {
+                            context.openInBrowser("$URL_SOURCE_CODE_FORK/issues")
+                        }
+                    },
+                ),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
 
         }
     }
