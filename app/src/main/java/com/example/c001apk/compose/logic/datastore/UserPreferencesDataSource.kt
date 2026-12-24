@@ -35,6 +35,10 @@ class UserPreferencesDataSource @Inject constructor(
         userPreferences.updateData { it.copy(miuixClassicStyle = value) }
     }
 
+    suspend fun setNavBarItems(value: String) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(navBarItems = value) }
+    }
+
     suspend fun setThemeMode(value: ThemeMode) = withContext(Dispatchers.IO) {
         userPreferences.updateData { it.copy(themeMode = value) }
     }

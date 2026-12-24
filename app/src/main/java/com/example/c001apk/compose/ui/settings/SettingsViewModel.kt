@@ -76,6 +76,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userPreferencesRepository.setMiuixClassicStyle(value) }
     }
 
+    fun setNavBarItems(value: String) {
+        viewModelScope.launch { userPreferencesRepository.setNavBarItems(value) }
+    }
+
     var launcherIcon by mutableStateOf(launcherIconManager.current)
         private set
     var isChangingIcon by mutableStateOf(false)

@@ -25,6 +25,8 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setMiuixClassicStyle(value: Boolean) = userPreferencesDataSource.setMiuixClassicStyle(value)
 
+    suspend fun setNavBarItems(value: String) = userPreferencesDataSource.setNavBarItems(value)
+
     suspend fun setThemeMode(value: ThemeMode) = userPreferencesDataSource.setThemeMode(value)
 
     suspend fun setMaterialYou(value: Boolean) = userPreferencesDataSource.setMaterialYou(value)

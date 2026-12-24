@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
                                     navController = navController,
                                     badge = viewModel.badge,
                                     resetBadge = viewModel::resetBadge,
+                                    onSaveNavBarItems = viewModel::setNavBarItems,
                                     widthSizeClass = widthSizeClass,
                                 )
                             }

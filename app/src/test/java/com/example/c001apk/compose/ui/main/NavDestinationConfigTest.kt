@@ -1,0 +1,41 @@
+package com.example.c001apk.compose.ui.main
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NavDestinationConfigTest {
+
+    @Test
+    fun emptyRawFallsBackToDefaultHomeNotificationsMine() {
+        val tabs = buildMainTabs("")
+        assertEquals(
+            listOf(MainTab.Home, MainTab.Custom(CustomNavItem.NOTIFICATIONS), MainTab.Mine),
+            tabs,
+        )
+    }
+
+    @Test
+    fun noneSentinelProducesMinimalTwoTabBar() {
+        assertEquals(emptyList<CustomNavItem>(), CustomNavItem.parseNavBarItems(CustomNavItem.NONE_SENTINEL))
+        assertEquals(listOf(MainTab.Home, MainTab.Mine), buildMainTabs(CustomNavItem.NONE_SENTINEL))
+    }
+
+    @Test
+    fun parseDeduplicatesFiltersUnknownAndCapsAtThreePinnedItems() {
+        val parsed = CustomNavItem.parseNavBarItems(
+            "SETTINGS,INVALID,FAVORITES,SETTINGS,HISTORY,NOTIFICATIONS,CLOUD_COLLECTION",
+        )
+        assertEquals(
+            listOf(CustomNavItem.SETTINGS, CustomNavItem.FAVORITES, CustomNavItem.HISTORY),
+            parsed,
+        )
+    }
+
+    @Test
+    fun encodeAndParseRoundTrip() {
+        val items = listOf(CustomNavItem.FAVORITES, CustomNavItem.SETTINGS)
+        val encoded = CustomNavItem.encodeNavBarItems(items)
+        assertEquals(items, CustomNavItem.parseNavBarItems(encoded))
+        assertEquals(CustomNavItem.NONE_SENTINEL, CustomNavItem.encodeNavBarItems(emptyList()))
+    }
+}

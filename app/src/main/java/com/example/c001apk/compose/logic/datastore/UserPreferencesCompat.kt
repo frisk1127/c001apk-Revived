@@ -70,6 +70,7 @@ data class UserPreferencesCompat(
     val lastClientUpdateCheck: Long = 0,
     val colorSpec: Int = 0,
     val miuixClassicStyle: Boolean = false,
+    val navBarItems: String = "",
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -128,6 +129,7 @@ data class UserPreferencesCompat(
         lastClientUpdateCheck = original.lastClientUpdateCheck,
         colorSpec = original.colorSpec,
         miuixClassicStyle = original.miuixClassicStyle,
+        navBarItems = original.navBarItems,
     )
 
     @Composable
@@ -194,6 +196,7 @@ data class UserPreferencesCompat(
         .setLastClientUpdateCheck(lastClientUpdateCheck)
         .setColorSpec(colorSpec)
         .setMiuixClassicStyle(miuixClassicStyle)
+        .setNavBarItems(navBarItems)
         .build()
 
     companion object {

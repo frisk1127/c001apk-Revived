@@ -117,6 +117,7 @@ import java.util.Formatter
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
+    onBack: (() -> Unit)? = null,
     onParamsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onThemeSettingsClick: () -> Unit,
@@ -138,6 +139,7 @@ fun SettingsScreen(
     val hapticStrengthList by lazy { HapticStrength.options.map { it.label } }
 
     var showSZLMIDDialog by rememberSaveable { mutableStateOf(false) }
+    var showNavLayoutEditor by rememberSaveable { mutableStateOf(false) }
     var showFontScaleDialog by rememberSaveable { mutableStateOf(false) }
     var showContentScaleDialog by rememberSaveable { mutableStateOf(false) }
     var showImageQualityDialog by rememberSaveable { mutableStateOf(false) }
@@ -159,6 +161,7 @@ fun SettingsScreen(
             PreferenceTopBar(
                 title = "设置",
                 scrollBehavior = headerBehavior,
+                onBack = onBack,
                 md3ScrollBehavior = md3ScrollBehavior,
             )
         }
@@ -172,6 +175,7 @@ fun SettingsScreen(
                 MiuixSettingsContent(
                     viewModel = viewModel, cacheSize = cacheSize,
                     onThemeSettings = onThemeSettingsClick,
+                    onNavLayout = { showNavLayoutEditor = true },
                     onIcon = { showLauncherIconDialog = true },
                     onDeviceId = { showSZLMIDDialog = true },
                     onParams = onParamsClick, onAbout = onAboutClick, onBlacklist = onViewBlackList,
@@ -189,6 +193,15 @@ fun SettingsScreen(
                                 supportingText = "界面风格、配色、深浅模式与缩放",
                             ) {
                                 onThemeSettingsClick()
+                            }
+                        },
+                        {
+                            BasicListItem(
+                                leadingImageVector = Icons.AutoMirrored.Outlined.Feed,
+                                headlineText = "导航与我的页布局",
+                                supportingText = "自定义底栏显示项与顺序",
+                            ) {
+                                showNavLayoutEditor = true
                             }
                         },
                         {
@@ -459,6 +472,17 @@ fun SettingsScreen(
                     setData = {
                         viewModel.setSeedColor(it)
                     }
+                )
+            }
+
+            showNavLayoutEditor -> {
+                com.example.c001apk.compose.ui.main.NavLayoutEditorSheet(
+                    currentRaw = prefs.navBarItems,
+                    onConfirm = { encoded ->
+                        viewModel.setNavBarItems(encoded)
+                        showNavLayoutEditor = false
+                    },
+                    onDismiss = { showNavLayoutEditor = false },
                 )
             }
 

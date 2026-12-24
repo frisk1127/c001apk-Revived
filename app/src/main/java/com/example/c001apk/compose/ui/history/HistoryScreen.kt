@@ -82,7 +82,7 @@ enum class HistoryType { FAV, HISTORY }
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryScreen(
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     type: String,
     onViewUser: (String) -> Unit,
     onReport: (String, ReportType) -> Unit,
@@ -274,7 +274,7 @@ fun HistoryScreen(
                         windowInsets = WindowInsets.systemBars
                             .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
                         navigationIcon = {
-                            BackButton { onBackClick() }
+                            onBackClick?.let { BackButton(it) }
                         },
                         title = pageTitle,
                         actions = { miuixHeaderActions() },
@@ -282,7 +282,7 @@ fun HistoryScreen(
                 } else {
                     androidx.compose.material3.MediumFlexibleTopAppBar(
                         title = { Text(pageTitle) },
-                        navigationIcon = { BackButton { onBackClick() } },
+                        navigationIcon = { onBackClick?.let { BackButton(it) } },
                         actions = md3Actions,
                         scrollBehavior = md3ScrollBehavior,
                         colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(

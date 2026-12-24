@@ -40,6 +40,7 @@ fun AppNavigationScaffold(
     destinations: List<NavigationDestination>,
     compact: Boolean,
     badge: Int,
+    badgeIndex: Int = 1,
     onSelect: (Int) -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -49,7 +50,7 @@ fun AppNavigationScaffold(
         GlassNavigationItem(
             icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
             label = destination.label,
-            badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
+            badge = if (index == badgeIndex && badge > 0) ({ NativeBadge(badge) }) else null,
         )
     } else emptyList()
 
@@ -77,7 +78,7 @@ fun AppNavigationScaffold(
                                 onClick = { onSelect(index) },
                                 icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
                                 label = destination.label,
-                                badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
+                                badge = if (index == badgeIndex && badge > 0) ({ NativeBadge(badge) }) else null,
                             )
                         }
                     }
@@ -87,7 +88,7 @@ fun AppNavigationScaffold(
                             ShortNavigationBarItem(
                                 selected = selected == index,
                                 onClick = { onSelect(index) },
-                                icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
+                                icon = { DestinationIcon(destination, selected == index, if (index == badgeIndex) badge else 0) },
                                 label = { Text(destination.label) },
                             )
                         }
@@ -143,7 +144,7 @@ fun AppNavigationScaffold(
                                     onClick = { onSelect(index) },
                                     icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
                                     label = destination.label,
-                                    badge = if (index == 1 && badge > 0) ({ NativeBadge(badge) }) else null,
+                                    badge = if (index == badgeIndex && badge > 0) ({ NativeBadge(badge) }) else null,
                                 )
                             }
                         }
@@ -158,7 +159,7 @@ fun AppNavigationScaffold(
                                     railExpanded = false,
                                     selected = selected == index,
                                     onClick = { onSelect(index) },
-                                    icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
+                                    icon = { DestinationIcon(destination, selected == index, if (index == badgeIndex) badge else 0) },
                                     label = { Text(destination.label) },
                                 )
                             }

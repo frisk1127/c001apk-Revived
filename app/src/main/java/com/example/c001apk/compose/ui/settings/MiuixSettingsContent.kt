@@ -37,6 +37,7 @@ internal fun MiuixSettingsContent(
     viewModel: SettingsViewModel,
     cacheSize: String,
     onThemeSettings: () -> Unit,
+    onNavLayout: () -> Unit,
     onIcon: () -> Unit,
     onDeviceId: () -> Unit,
     onParams: () -> Unit,
@@ -52,6 +53,7 @@ internal fun MiuixSettingsContent(
 
     PreferenceGroup("主题") {
         PreferenceLink("主题设置", "界面风格、配色、深浅模式与缩放", onClick = onThemeSettings)
+        PreferenceLink("导航与我的页布局", "自定义底栏显示项与顺序", onClick = onNavLayout)
         PreferenceLink(stringResource(R.string.app_icon), stringResource(viewModel.launcherIcon.labelRes),
             onClick = onIcon, trailing = { LauncherIconImage(Modifier.size(32.dp), viewModel.launcherIcon) })
     }

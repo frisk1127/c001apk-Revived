@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.main
 
+import androidx.compose.runtime.remember
+
 import android.content.Context
 import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
@@ -85,26 +87,31 @@ fun MainNavigation(
     navController: NavHostController,
     badge: Int,
     resetBadge: () -> Unit,
+    onSaveNavBarItems: (String) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
 ) {
 
     val context = LocalContext.current
+    val prefs = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current
+    val mainTabs = remember(prefs.navBarItems) { buildMainTabs(prefs.navBarItems) }
     var initialPage = 0
     var selectIndex by rememberSaveable { mutableIntStateOf(0) }
+    val safeSelectIndex = selectIndex.coerceIn(0, (mainTabs.size - 1).coerceAtLeast(0))
+    val isSettingsTab = mainTabs.getOrNull(safeSelectIndex) == MainTab.Custom(CustomNavItem.SETTINGS)
     val isCompact = widthSizeClass == WindowWidthSizeClass.Compact
     var selectedFeedId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedFeedReply by rememberSaveable { mutableStateOf(false) }
     var isFeedPaneOpen by rememberSaveable { mutableStateOf(false) }
     var feedPaneOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeEntry by navController.currentBackStackEntryAsState()
-    val showFeedPane = (com.example.c001apk.compose.ui.theme.isMiuix() || selectIndex != 2) && !isCompact && isFeedPaneOpen
+    val showFeedPane = (com.example.c001apk.compose.ui.theme.isMiuix() || !isSettingsTab) && !isCompact && isFeedPaneOpen
 
     fun onReport(id: String, type: ReportType) {
         navController.navigateToWebView(getReportUrl(id, type))
     }
 
     fun onViewFeed(viewId: String, isViewReply: Boolean) {
-        if (selectIndex != 2 && !isCompact) {
+        if (!isSettingsTab && !isCompact) {
             selectedFeedId = viewId
             selectedFeedReply = isViewReply
             feedPaneOwnerId = navController.currentBackStackEntry?.id
@@ -141,6 +148,17 @@ fun MainNavigation(
                 navController.navigate(Router.ABOUT.name)
             },
             onThemeSettingsClick = { navController.navigate(Router.THEME_SETTINGS.name) },
+            onOpenSettings = {
+                val settingsTabIdx = mainTabs.indexOfFirst { it == MainTab.Custom(CustomNavItem.SETTINGS) }
+                if (settingsTabIdx >= 0) selectIndex = settingsTabIdx
+                else navController.navigate(Router.SETTINGS.name)
+            },
+            onOpenNotifications = {
+                val noticeTabIdx = mainTabs.indexOfFirst { it == MainTab.Custom(CustomNavItem.NOTIFICATIONS) }
+                if (noticeTabIdx >= 0) selectIndex = noticeTabIdx
+                else navController.navigate(Router.NOTIFICATIONS.name)
+            },
+            onSaveNavBarItems = onSaveNavBarItems,
             onViewUser = navController::navigateToUser,
             onViewFeed = ::onViewFeed,
             onSearch = {
@@ -160,6 +178,9 @@ fun MainNavigation(
             },
             onViewFFFList = { viewUid, viewType ->
                 navController.navigateToFFFList(viewUid, viewType, null, null)
+            },
+            onViewFFFListFull = { viewUid, viewType, viewId, viewTitle ->
+                navController.navigateToFFFList(viewUid, viewType, viewId, viewTitle)
             },
             onReport = ::onReport,
             onViewNotice = navController::navigateToNotice,
@@ -209,6 +230,28 @@ fun MainNavigation(
 
             appComposable(route = Router.THEME_SETTINGS.name) {
                 ThemeSettingsScreen(onBack = { navController.popBackStack() })
+            }
+
+            appComposable(route = Router.SETTINGS.name) {
+                com.example.c001apk.compose.ui.settings.SettingsScreen(
+                    onBack = navController::popBackStack,
+                    onParamsClick = { navController.navigate(Router.PARAMS.name) },
+                    onAboutClick = { navController.navigate(Router.ABOUT.name) },
+                    onThemeSettingsClick = { navController.navigate(Router.THEME_SETTINGS.name) },
+                    onViewBlackList = navController::navigateToBlackList,
+                )
+            }
+
+            appComposable(route = Router.NOTIFICATIONS.name) {
+                com.example.c001apk.compose.ui.message.NotificationsScreen(
+                    onBack = navController::popBackStack,
+                    onViewUser = navController::navigateToUser,
+                    onViewFeed = ::onViewFeed,
+                    onOpenLink = ::onOpenLink,
+                    onCopyText = navController::navigateToCopyText,
+                    onReport = ::onReport,
+                    onViewNotice = navController::navigateToNotice,
+                )
             }
 
             appComposable(route = Router.ABOUT.name) {

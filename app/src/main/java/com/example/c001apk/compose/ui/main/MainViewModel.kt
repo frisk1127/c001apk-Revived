@@ -105,4 +105,8 @@ class MainViewModel @Inject constructor(
     }
 
     fun resetBadge() { badge = 0 }
+
+    fun setNavBarItems(value: String) {
+        viewModelScope.launch { userPreferencesRepository.setNavBarItems(value) }
+    }
 }

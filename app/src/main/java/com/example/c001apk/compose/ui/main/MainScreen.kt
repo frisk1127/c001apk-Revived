@@ -1,7 +1,7 @@
 package com.example.c001apk.compose.ui.main
 
-import com.example.c001apk.compose.ui.component.design.PageBackAction
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -21,23 +21,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.SizeTransform
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.res.stringResource
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
-import com.example.c001apk.compose.ui.component.design.AppNavigationScaffold
-import com.example.c001apk.compose.ui.component.design.NavigationDestination
+import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.EmphasizedDecelerateEasing
+import com.example.c001apk.compose.ui.component.design.AppNavigationScaffold
+import com.example.c001apk.compose.ui.component.design.PageBackAction
 import com.example.c001apk.compose.ui.component.rememberHapticClick
-import com.example.c001apk.compose.ui.theme.isMiuix
+import com.example.c001apk.compose.ui.ffflist.FFFListScreen
+import com.example.c001apk.compose.ui.ffflist.FFFListType
+import com.example.c001apk.compose.ui.history.HistoryScreen
+import com.example.c001apk.compose.ui.history.HistoryType
 import com.example.c001apk.compose.ui.home.HomeScreen
 import com.example.c001apk.compose.ui.message.MessageScreen
+import com.example.c001apk.compose.ui.message.NotificationsScreen
 import com.example.c001apk.compose.ui.settings.SettingsScreen
+import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.util.ReportType
 
-/**
- * Created by bggRGjQaUbCoE on 2024/5/30
- */
 @Composable
 fun MainScreen(
     selectIndex: Int,
@@ -47,6 +48,9 @@ fun MainScreen(
     onParamsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onThemeSettingsClick: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onSaveNavBarItems: (String) -> Unit,
     onViewUser: (String) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onSearch: () -> Unit,
@@ -56,6 +60,7 @@ fun MainScreen(
     onLogin: () -> Unit,
     onCheckUpdate: (List<UpdateCheckItem>) -> Unit,
     onViewFFFList: (String?, String) -> Unit,
+    onViewFFFListFull: (String?, String, String?, String?) -> Unit,
     onReport: (String, ReportType) -> Unit,
     onViewNotice: (String) -> Unit,
     onViewBlackList: (String) -> Unit,
@@ -63,21 +68,27 @@ fun MainScreen(
     widthSizeClass: WindowWidthSizeClass,
     isActive: Boolean = true,
 ) {
+    val prefs = LocalUserPreferences.current
+    val tabs = remember(prefs.navBarItems) { buildMainTabs(prefs.navBarItems) }
+    val safeIndex = selectIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
+    LaunchedEffect(tabs.size, selectIndex) {
+        if (selectIndex != safeIndex) setSelectIndex(safeIndex)
+    }
 
-    val screens = listOf(
-        Router.HOME,
-        Router.MESSAGE,
-        Router.SETTINGS
-    )
+    val notificationsTabIndex = remember(tabs) {
+        tabs.indexOfFirst { it == MainTab.Custom(CustomNavItem.NOTIFICATIONS) }
+    }
+    val badgeIndex = if (notificationsTabIndex >= 0) notificationsTabIndex else tabs.lastIndex
 
     val savableStateHolder = rememberSaveableStateHolder()
     val performHapticClick = rememberHapticClick {}
     var refreshState by remember { mutableStateOf(false) }
     val miuix = isMiuix()
-    val renderPage: @Composable (Int) -> Unit = { page ->
-        savableStateHolder.SaveableStateProvider(key = page) {
-            when (page) {
-                0 -> HomeScreen(
+
+    val renderTab: @Composable (MainTab) -> Unit = { tab ->
+        savableStateHolder.SaveableStateProvider(key = tab.key) {
+            when (tab) {
+                MainTab.Home -> HomeScreen(
                     refreshState = refreshState,
                     onRefresh = { refreshState = true },
                     resetRefreshState = { refreshState = false },
@@ -91,61 +102,110 @@ fun MainScreen(
                     onReport = onReport,
                 )
 
-                1 -> MessageScreen(
+                MainTab.Mine -> MessageScreen(
+                    badge = badge,
                     onLogin = onLogin,
                     onViewUser = onViewUser,
-                    onViewFeed = onViewFeed,
-                    onOpenLink = onOpenLink,
-                    onCopyText = onCopyText,
                     onViewFFFList = onViewFFFList,
-                    onReport = onReport,
-                    onViewNotice = onViewNotice,
                     onViewHistory = onViewHistory,
+                    onOpenNotifications = {
+                        if (badge != 0) resetBadge()
+                        onOpenNotifications()
+                    },
+                    onOpenSettings = onOpenSettings,
+                    onOpenThemeSettings = onThemeSettingsClick,
+                    onSaveNavBarItems = onSaveNavBarItems,
                 )
 
-                2 -> SettingsScreen(
-                    onParamsClick = onParamsClick,
-                    onAboutClick = onAboutClick,
-                    onThemeSettingsClick = onThemeSettingsClick,
-                    onViewBlackList = onViewBlackList,
-                )
+                is MainTab.Custom -> when (tab.item) {
+                    CustomNavItem.NOTIFICATIONS -> NotificationsScreen(
+                        onBack = null,
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        onReport = onReport,
+                        onViewNotice = onViewNotice,
+                    )
+
+                    CustomNavItem.FAVORITES -> HistoryScreen(
+                        onBackClick = null,
+                        type = HistoryType.FAV.name,
+                        onViewUser = onViewUser,
+                        onReport = onReport,
+                        onOpenLink = onOpenLink,
+                        onViewFeed = onViewFeed,
+                        onCopyText = onCopyText,
+                    )
+
+                    CustomNavItem.HISTORY -> HistoryScreen(
+                        onBackClick = null,
+                        type = HistoryType.HISTORY.name,
+                        onViewUser = onViewUser,
+                        onReport = onReport,
+                        onOpenLink = onOpenLink,
+                        onViewFeed = onViewFeed,
+                        onCopyText = onCopyText,
+                    )
+
+                    CustomNavItem.CLOUD_COLLECTION -> FFFListScreen(
+                        onBackClick = null,
+                        uid = null,
+                        type = FFFListType.COLLECTION.name,
+                        id = null,
+                        title = null,
+                        onViewUser = onViewUser,
+                        onViewFeed = onViewFeed,
+                        onOpenLink = onOpenLink,
+                        onCopyText = onCopyText,
+                        onReport = onReport,
+                        onViewFFFList = onViewFFFListFull,
+                    )
+
+                    CustomNavItem.SETTINGS -> SettingsScreen(
+                        onBack = null,
+                        onParamsClick = onParamsClick,
+                        onAboutClick = onAboutClick,
+                        onThemeSettingsClick = onThemeSettingsClick,
+                        onViewBlackList = onViewBlackList,
+                    )
+                }
             }
         }
     }
 
     AppNavigationScaffold(
-        selected = selectIndex,
-        destinations = screens.map {
-            NavigationDestination(stringResource(it.stringId!!), it.unselectedIcon!!, it.selectedIcon!!)
-        },
+        selected = safeIndex,
+        destinations = tabs.map { it.destination },
         compact = widthSizeClass == WindowWidthSizeClass.Compact,
         badge = badge,
+        badgeIndex = badgeIndex,
         onSelect = { index ->
             performHapticClick()
-            if (selectIndex == 0 && index == 0) refreshState = true
-            else if (index == 1 && badge != 0) resetBadge()
+            val targetTab = tabs.getOrNull(index)
+            if (safeIndex == 0 && index == 0) refreshState = true
+            else if (targetTab == MainTab.Custom(CustomNavItem.NOTIFICATIONS) && badge != 0) resetBadge()
             setSelectIndex(index)
         },
     ) {
         if (miuix) {
-            val pagerState = rememberPagerState(initialPage = selectIndex, pageCount = { screens.size })
-            LaunchedEffect(selectIndex) {
-                if (pagerState.currentPage != selectIndex ||
+            val pagerState = rememberPagerState(initialPage = safeIndex, pageCount = { tabs.size })
+            LaunchedEffect(safeIndex, tabs.size) {
+                if (pagerState.currentPage != safeIndex ||
                     pagerState.isScrollInProgress ||
                     kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f
                 ) {
                     pagerState.animateScrollToPage(
-                        page = selectIndex,
+                        page = safeIndex,
                         animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
                     )
                 }
             }
-            // If a split-screen width change leaves the pager settled at a fractional offset, snap cleanly to selectIndex.
-            LaunchedEffect(pagerState.isScrollInProgress, pagerState.currentPage, selectIndex) {
+            LaunchedEffect(pagerState.isScrollInProgress, pagerState.currentPage, safeIndex, tabs.size) {
                 if (!pagerState.isScrollInProgress &&
-                    (pagerState.currentPage != selectIndex || kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f)
+                    (pagerState.currentPage != safeIndex || kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f)
                 ) {
-                    pagerState.scrollToPage(selectIndex)
+                    pagerState.scrollToPage(safeIndex)
                 }
             }
             HorizontalPager(
@@ -153,11 +213,14 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize().clipToBounds(),
                 userScrollEnabled = false,
                 beyondViewportPageCount = 1,
-                key = { it },
-            ) { page -> renderPage(page) }
+                key = { tabs.getOrNull(it)?.key ?: it },
+            ) { page ->
+                tabs.getOrNull(page)?.let { renderTab(it) }
+            }
         } else {
+            val activeTab = tabs[safeIndex]
             AnimatedContent(
-                targetState = selectIndex,
+                targetState = activeTab,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
                 transitionSpec = {
                     (fadeIn(tween(durationMillis = 210, delayMillis = 90, easing = LinearEasing)) +
@@ -166,12 +229,11 @@ fun MainScreen(
                         .using(SizeTransform(clip = true))
                 },
                 label = "main-navigation-fade-through",
-            ) { page -> renderPage(page) }
+            ) { tab -> renderTab(tab) }
         }
     }
 
-    PageBackAction(enabled = isActive && selectIndex != 0) {
+    PageBackAction(enabled = isActive && safeIndex != 0) {
         setSelectIndex(0)
     }
-
 }

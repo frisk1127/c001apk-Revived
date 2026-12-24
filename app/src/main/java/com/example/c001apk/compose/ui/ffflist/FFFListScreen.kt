@@ -56,7 +56,7 @@ enum class FFFListType {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FFFListScreen(
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     uid: String?,
     type: String,
     id: String?,
@@ -118,7 +118,7 @@ fun FFFListScreen(
                     selectedTabIndex = pagerState.currentPage,
                     onTabSelected = onTabSelected,
                     scrollableTabs = false,
-                    navigationIcon = { BackButton { onBackClick() } },
+                    navigationIcon = { onBackClick?.let { BackButton(it) } },
                 )
             } else FavoriteSearchHeader(
                 enabled = searchable,

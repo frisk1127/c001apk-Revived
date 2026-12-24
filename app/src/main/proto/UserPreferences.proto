@@ -60,6 +60,7 @@ message UserPreferences {
   int64 lastClientUpdateCheck = 54;
   int32 colorSpec = 55;
   bool miuixClassicStyle = 56;
+  string navBarItems = 57;
 }
 
 message SavedAccount {

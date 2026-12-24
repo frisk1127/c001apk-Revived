@@ -50,6 +50,7 @@ sealed class Router(
 
     data object ABOUT : Router(name = "ABOUT")
     data object THEME_SETTINGS : Router(name = "THEME_SETTINGS")
+    data object NOTIFICATIONS : Router(name = "NOTIFICATIONS")
 
     data object LICENSE : Router(name = "LICENSE")
 

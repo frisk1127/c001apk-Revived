@@ -113,18 +113,19 @@ fun FavoriteSearchHeader(
                 },
             ) {}
         }
-        if (miuixTitle != null && miuixOnBack != null) {
+        if (miuixTitle != null) {
             val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
             val surfaceColor = MiuixTheme.colorScheme.surface
             if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+                val railCollapsed = miuixOnBack == null && LocalGlassRailCollapsed.current
                 GlassTopAppBar(
-                    title = miuixTitle,
+                    title = if (railCollapsed) "" else miuixTitle,
                     isContentScrolled = scrolled,
                     expandable = false,
                     progressiveBlur = true,
                     backdrop = activeGlassBackdrop(),
                     bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
-                    navigationIcon = { BackButton(onBackClick = miuixOnBack) },
+                    navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
                     actions = miuixActions,
                     bottomContent = searchContent,
                 )
@@ -133,7 +134,7 @@ fun FavoriteSearchHeader(
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = miuixTitle,
                         color = barBackground(surfaceColor),
-                        navigationIcon = { BackButton(onBackClick = miuixOnBack) },
+                        navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
                         actions = miuixActions,
                     )
                     searchContent()
