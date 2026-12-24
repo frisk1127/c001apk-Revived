@@ -255,31 +255,52 @@ private fun ThemeModePreview(
         )
         .padding(6.dp)
 
-    Card(
-        modifier = modifier.selectable(
-            selected = selected,
-            interactionSource = null,
-            indication = null,
-            role = Role.RadioButton,
-            onClick = onClick,
-        ),
-        cornerRadius = 26.dp,
-        insideMargin = PaddingValues(bottom = 6.dp),
-        colors = CardDefaults.defaultColors(color = Color.Transparent),
-    ) {
-        ThemeModeIllustration(
-            dark = dark,
-            pureBlack = pureBlack,
-            miuix = miuix,
-            accent = accent,
-            modifier = illustrationModifier,
-        )
-        Text(
-            text = title,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            color = if (selected) accent else inactiveText,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
+    val previewContent: @Composable () -> Unit = {
+        Column(Modifier.padding(bottom = 6.dp)) {
+            ThemeModeIllustration(
+                dark = dark,
+                pureBlack = pureBlack,
+                miuix = miuix,
+                accent = accent,
+                modifier = illustrationModifier,
+            )
+            Text(
+                text = title,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                color = if (selected) accent else inactiveText,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+
+    if (miuix) {
+        Card(
+            modifier = modifier.selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
+            cornerRadius = 26.dp,
+            insideMargin = PaddingValues(0.dp),
+            colors = CardDefaults.defaultColors(color = Color.Transparent),
+        ) {
+            previewContent()
+        }
+    } else {
+        androidx.compose.material3.Surface(
+            modifier = modifier.selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
+            shape = RoundedCornerShape(26.dp),
+            color = Color.Transparent,
+            content = previewContent,
         )
     }
 }

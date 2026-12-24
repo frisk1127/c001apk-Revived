@@ -13,12 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -180,6 +185,7 @@ fun FilledTonalButton(
     content: @Composable RowScope.() -> Unit,
 ) = StyleButton(onClick, modifier, enabled, content = content)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TextButton(
     onClick: () -> Unit,
@@ -190,10 +196,17 @@ fun TextButton(
     if (isMiuix()) {
         StyleButton(onClick, modifier, enabled, LocalPrimaryDialogAction.current, content)
     } else {
-        androidx.compose.material3.TextButton(onClick, modifier, enabled, content = content)
+        androidx.compose.material3.TextButton(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            shapes = ButtonDefaults.shapes(),
+            content = content,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconButton(
     onClick: () -> Unit,
@@ -205,11 +218,18 @@ fun IconButton(
     if (isMiuix()) {
         MiuixIconButton(onClick, modifier, enabled, minHeight = 48.dp, minWidth = 48.dp, content = content)
     } else {
-        androidx.compose.material3.IconButton(onClick, modifier, enabled,
-            interactionSource = interactionSource, content = content)
+        androidx.compose.material3.IconButton(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes(),
+            interactionSource = interactionSource,
+            content = content,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OutlinedIconButton(
     onClick: () -> Unit,
@@ -226,7 +246,13 @@ fun OutlinedIconButton(
         }
         MiuixIconButton(onClick, outlined, minWidth = 48.dp, minHeight = 48.dp, content = content)
     } else {
-        androidx.compose.material3.OutlinedIconButton(onClick, modifier, border = border, content = content)
+        androidx.compose.material3.OutlinedIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            shapes = IconButtonDefaults.shapes(),
+            border = border,
+            content = content,
+        )
     }
 }
 
@@ -269,9 +295,14 @@ fun FloatingActionButton(
             }
         }
     } else {
-        androidx.compose.material3.FloatingActionButton(onClick, modifier,
+        androidx.compose.material3.FloatingActionButton(
+            onClick = onClick,
+            modifier = modifier,
+            shape = MaterialTheme.shapes.large,
             containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.primaryContainer },
-            contentColor = contentColor.takeOrElse { MaterialTheme.colorScheme.onPrimaryContainer }, content = content)
+            contentColor = contentColor.takeOrElse { MaterialTheme.colorScheme.onPrimaryContainer },
+            content = content,
+        )
     }
 }
 
@@ -298,6 +329,15 @@ fun Switch(
             },
             modifier = modifier,
             enabled = enabled,
+            thumbContent = if (checked) {
+                {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            } else null,
         )
     }
 }

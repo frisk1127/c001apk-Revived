@@ -73,8 +73,18 @@ fun AlertDialog(
             }
         }
     } else {
-        androidx.compose.material3.AlertDialog(onDismissRequest, confirmButton, modifier,
-            dismissButton = dismissButton, icon = icon, title = title, text = text, properties = properties)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            modifier = modifier,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = title,
+            text = text,
+            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+            properties = properties,
+        )
     }
 }
 
@@ -99,8 +109,16 @@ fun DropdownMenu(
             }
         }
     } else {
-        androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, modifier,
-            offset = offset, scrollState = scrollState, content = content)
+        androidx.compose.material3.DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            offset = offset,
+            scrollState = scrollState,
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+            content = content,
+        )
     }
 }
 

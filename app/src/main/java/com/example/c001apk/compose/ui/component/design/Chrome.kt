@@ -216,17 +216,26 @@ fun ElevatedCard(
     colors: CardColors? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val miuix = isMiuix()
-    val resolved = colors ?: if (miuix) null else CardDefaults.elevatedCardColors()
-    val nativeColors = resolved?.let {
-        top.yukonga.miuix.kmp.basic.CardColors(it.containerColor, it.contentColor)
-    } ?: top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors()
-    top.yukonga.miuix.kmp.basic.Card(
-        modifier = if (miuix) modifier else modifier.shadow(1.dp, shape).clip(shape),
-        cornerRadius = if (miuix) top.yukonga.miuix.kmp.basic.CardDefaults.CornerRadius else 0.dp,
-        colors = nativeColors,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides nativeColors.contentColor) { content() }
+    if (isMiuix()) {
+        val nativeColors = colors?.let {
+            top.yukonga.miuix.kmp.basic.CardColors(it.containerColor, it.contentColor)
+        } ?: top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors()
+        top.yukonga.miuix.kmp.basic.Card(
+            modifier = modifier,
+            cornerRadius = top.yukonga.miuix.kmp.basic.CardDefaults.CornerRadius,
+            colors = nativeColors,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides nativeColors.contentColor) { content() }
+        }
+    } else {
+        androidx.compose.material3.ElevatedCard(
+            modifier = modifier,
+            shape = if (shape == CardDefaults.elevatedShape) MaterialTheme.shapes.large else shape,
+            colors = colors ?: CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+            content = content,
+        )
     }
 }
 
@@ -240,7 +249,7 @@ fun CircularProgressIndicator(
     if (isMiuix()) {
         top.yukonga.miuix.kmp.basic.CircularProgressIndicator(modifier = modifier, strokeWidth = strokeWidth)
     } else {
-        androidx.compose.material3.CircularWavyProgressIndicator(modifier = modifier)
+        androidx.compose.material3.LoadingIndicator(modifier = modifier)
     }
 }
 
@@ -333,6 +342,8 @@ fun ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         content = content,
     )
 }

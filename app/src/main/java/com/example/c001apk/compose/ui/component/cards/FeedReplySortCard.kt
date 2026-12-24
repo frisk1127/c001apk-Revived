@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ToggleButton
+import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Text
-import com.example.c001apk.compose.ui.component.design.VerticalDivider
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +35,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * Created by bggRGjQaUbCoE on 2024/6/12
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FeedReplySortCard(
     modifier: Modifier = Modifier,
@@ -87,93 +91,65 @@ fun FeedReplySortCard(
         return
     }
 
+    val options = listOf("默认", "最新", "热门", "楼主")
+    val haptic = rememberHapticClick {}
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .background(MaterialTheme.colorScheme.surface),
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HorizontalDivider()
-
         Row(
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-
+            Text(
+                text = "评论",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
             Text(
                 text = "共 $replyCount 回复",
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp)
-                    .padding(vertical = 2.dp),
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-
-            VerticalDivider()
-
-            FeedReplySortCardItem(
-                title = "默认",
-                isSelected = selected == 0,
-                updateSortReply = {
-                    updateSortReply(0)
-                }
-            )
-
-            FeedReplySortCardItem(
-                title = "最新",
-                isSelected = selected == 1,
-                updateSortReply = {
-                    updateSortReply(1)
-                }
-            )
-
-            FeedReplySortCardItem(
-                title = "热门",
-                isSelected = selected == 2,
-                updateSortReply = {
-                    updateSortReply(2)
-                }
-            )
-
-            FeedReplySortCardItem(
-                modifier = Modifier.padding(end = 16.dp),
-                title = "楼主",
-                isSelected = selected == 3,
-                updateSortReply = {
-                    updateSortReply(3)
-                }
-            )
-
         }
-
-        HorizontalDivider()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            options.forEachIndexed { index, label ->
+                val isSelected = selected == index
+                val shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = {
+                        if (!isRefreshing) {
+                            haptic()
+                            updateSortReply(index)
+                        }
+                    },
+                    shapes = shapes,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
-
-}
-
-@Composable
-fun FeedReplySortCardItem(
-    modifier: Modifier = Modifier,
-    title: String,
-    isSelected: Boolean,
-    updateSortReply: () -> Unit,
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .clickable(onClick = rememberHapticClick { updateSortReply() })
-            .background(
-                if (isSelected)
-                    MaterialTheme.colorScheme.secondaryContainer
-                else
-                    MaterialTheme.colorScheme.surface
-            )
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-
-    VerticalDivider(modifier = modifier)
+    HorizontalDivider()
 }

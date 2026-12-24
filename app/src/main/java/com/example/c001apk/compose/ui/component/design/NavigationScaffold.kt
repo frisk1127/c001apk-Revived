@@ -3,12 +3,13 @@ package com.example.c001apk.compose.ui.component.design
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +29,7 @@ import kotlin.math.roundToInt
 
 data class NavigationDestination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppNavigationScaffold(
     selected: Int,
@@ -61,14 +63,13 @@ fun AppNavigationScaffold(
                         )
                     }
                 } else {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         destinations.forEachIndexed { index, destination ->
-                            NavigationBarItem(
+                            ShortNavigationBarItem(
                                 selected = selected == index,
                                 onClick = { onSelect(index) },
                                 icon = { DestinationIcon(destination, selected == index, if (index == 1) badge else 0) },
                                 label = { Text(destination.label) },
-                                alwaysShowLabel = false,
                             )
                         }
                     }

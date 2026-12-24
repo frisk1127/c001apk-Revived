@@ -115,11 +115,17 @@ fun Surface(
     tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null,
     content: @Composable () -> Unit,
 ) {
-    val background = if (!isMiuix() && color == MaterialTheme.colorScheme.surface)
-        MaterialTheme.colorScheme.materialSurfaceAtElevation(tonalElevation) else color
-    top.yukonga.miuix.kmp.basic.Surface(modifier = modifier, shape = shape,
-        color = background, contentColor = contentColor, border = border, shadowElevation = shadowElevation) {
-        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+    if (isMiuix()) {
+        top.yukonga.miuix.kmp.basic.Surface(modifier = modifier, shape = shape,
+            color = color, contentColor = contentColor, border = border, shadowElevation = shadowElevation) {
+            CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+        }
+    } else {
+        androidx.compose.material3.Surface(
+            modifier = modifier, shape = shape, color = color, contentColor = contentColor,
+            tonalElevation = tonalElevation, shadowElevation = shadowElevation, border = border,
+            content = content,
+        )
     }
 }
 
@@ -131,11 +137,18 @@ fun Surface(
     tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null,
     content: @Composable () -> Unit,
 ) {
-    val background = if (!isMiuix() && color == MaterialTheme.colorScheme.surface)
-        MaterialTheme.colorScheme.materialSurfaceAtElevation(tonalElevation) else color
-    top.yukonga.miuix.kmp.basic.Surface(onClick = onClick, enabled = enabled, modifier = modifier, shape = shape,
-        color = background, contentColor = contentColor, border = border, shadowElevation = shadowElevation) {
-        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+    if (isMiuix()) {
+        top.yukonga.miuix.kmp.basic.Surface(onClick = onClick, enabled = enabled, modifier = modifier, shape = shape,
+            color = color, contentColor = contentColor, border = border, shadowElevation = shadowElevation) {
+            CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+        }
+    } else {
+        androidx.compose.material3.Surface(
+            onClick = onClick, enabled = enabled, modifier = modifier, shape = shape,
+            color = color, contentColor = contentColor,
+            tonalElevation = tonalElevation, shadowElevation = shadowElevation, border = border,
+            content = content,
+        )
     }
 }
 
