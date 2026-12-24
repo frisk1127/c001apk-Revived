@@ -675,7 +675,7 @@ class ReplyActivity : AppCompatActivity(),
             replySessionGeneration = prefs.sessionGeneration
             currentUiStyle = prefs.uiStyle
             window.setMiuixBlurBehind(prefs.uiStyle == UiStyle.MIUIX && prefs.blurEnabled && prefs.blurScope == com.example.c001apk.compose.BlurScope.GLOBAL && SDK_INT >= 33)
-            predictiveReplyBack?.isEnabled = currentUiStyle == UiStyle.MIUIX
+            predictiveReplyBack?.isEnabled = currentUiStyle == UiStyle.MIUIX && prefs.predictiveBack
             styleDarkMode = dark
             viewPalette = palette
             applyUiStyle()

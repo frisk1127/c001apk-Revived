@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
+import com.example.c001apk.compose.C001Application
+import com.example.c001apk.compose.util.CookieUtil
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -294,10 +299,11 @@ private fun MiuixThemeSettingsContent(
             ),
         )
 
+        val context = androidx.compose.ui.platform.LocalContext.current
         SegmentedPreferenceGroup(
             title = "界面",
-            items = listOf(
-                {
+            items = buildList {
+                add {
                     DropdownListItem(
                         value = prefs.uiStyle,
                         headlineText = "界面风格",
@@ -307,8 +313,8 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
                     )
-                },
-                {
+                }
+                add {
                     DropdownListItem(
                         value = prefs.miuixClassicStyle,
                         headlineText = "Miuix 风格",
@@ -318,8 +324,8 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, classic -> viewModel.setMiuixClassicStyle(classic) },
                     )
-                },
-                {
+                }
+                add {
                     SwitchListItem(
                         value = prefs.blurEnabled,
                         leadingImageVector = Icons.Outlined.Palette,
@@ -327,8 +333,8 @@ private fun MiuixThemeSettingsContent(
                         supportingText = "启用顶栏和底栏的模糊效果",
                         onValueChanged = viewModel::setBlurEnabled,
                     )
-                },
-                {
+                }
+                add {
                     StateDropdownListItem(
                         isEnable = prefs.blurEnabled,
                         value = prefs.blurScope,
@@ -339,17 +345,24 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setBlurScope(value) },
                     )
-                },
-                {
-                    SwitchListItem(
-                        value = prefs.predictiveBack,
-                        leadingImageVector = Icons.Rounded.DesignServices,
-                        headlineText = "预测性返回",
-                        supportingText = "侧滑返回时实时缩放预览上一页",
-                        onValueChanged = viewModel::setPredictiveBack,
-                    )
-                },
-            ),
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    add {
+                        SwitchListItem(
+                            value = prefs.predictiveBack,
+                            leadingImageVector = Icons.Rounded.DesignServices,
+                            headlineText = "预测性返回",
+                            supportingText = "启用对预测性返回手势的支持",
+                            onValueChanged = { enabled ->
+                                viewModel.setPredictiveBack(enabled)
+                                CookieUtil.predictiveBack = enabled
+                                C001Application.setEnableOnBackInvokedCallback(context.applicationInfo, enabled)
+                                context.findActivity()?.recreate()
+                            },
+                        )
+                    }
+                }
+            },
         )
 
         PreferenceGroup("显示") {
@@ -537,10 +550,11 @@ private fun Md3eThemeSettingsContent(
             ),
         )
 
+        val context = androidx.compose.ui.platform.LocalContext.current
         SegmentedPreferenceGroup(
             title = "界面",
-            items = listOf(
-                {
+            items = buildList {
+                add {
                     DropdownListItem(
                         value = prefs.uiStyle,
                         leadingImageVector = Icons.Rounded.DesignServices,
@@ -551,17 +565,24 @@ private fun Md3eThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
                     )
-                },
-                {
-                    SwitchListItem(
-                        value = prefs.predictiveBack,
-                        leadingImageVector = Icons.Rounded.DesignServices,
-                        headlineText = "预测性返回",
-                        supportingText = "侧滑返回时实时缩放预览上一页",
-                        onValueChanged = viewModel::setPredictiveBack,
-                    )
-                },
-            ),
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    add {
+                        SwitchListItem(
+                            value = prefs.predictiveBack,
+                            leadingImageVector = Icons.Rounded.DesignServices,
+                            headlineText = "预测性返回",
+                            supportingText = "启用对预测性返回手势的支持",
+                            onValueChanged = { enabled ->
+                                viewModel.setPredictiveBack(enabled)
+                                CookieUtil.predictiveBack = enabled
+                                C001Application.setEnableOnBackInvokedCallback(context.applicationInfo, enabled)
+                                context.findActivity()?.recreate()
+                            },
+                        )
+                    }
+                }
+            },
         )
 
         PreferenceGroup("显示") {
@@ -959,4 +980,10 @@ private fun ScalePreference(title: String, value: Float, onCommit: (Float) -> Un
             )
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

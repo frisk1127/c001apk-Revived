@@ -19,6 +19,7 @@ coreSplashscreen = "1.2.0"
 espressoCore = "3.7.0"
 exifinterface = "1.3.7"
 hilt = "2.61"
+hiddenapibypass = "6.2"
 immersionbar = "3.2.2"
 jbcrypt = "0.4"
 jsoup = "1.18.1"
@@ -92,6 +93,7 @@ google-dagger-hilt-android = { module = "com.google.dagger:hilt-android", versio
 google-dagger-hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 google-protobuf-kotlin-lite = { group = "com.google.protobuf", name = "protobuf-kotlin-lite", version.ref = "protobuf" }
 google-protobuf-protoc = { group = "com.google.protobuf", name = "protoc", version.ref = "protobuf" }
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 jbcrypt = { module = "org.mindrot:jbcrypt", version.ref = "jbcrypt" }
 jp-wasabeef-transformers-coil = { module = "jp.wasabeef.transformers:coil", version.ref = "coilTransformers" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }

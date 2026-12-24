@@ -58,5 +58,6 @@ object CookieUtil {
     var hapticStrength = HapticStrength.Medium
     var customHaptics = false
     var reverseHapticEffects = false
+    var predictiveBack = true
 
 }

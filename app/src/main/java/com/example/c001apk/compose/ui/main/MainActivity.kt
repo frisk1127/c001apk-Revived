@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity() {
                 customHaptics = preferences.customHaptics
                 reverseHapticEffects = preferences.reverseHapticEffects
                 com.example.c001apk.compose.util.CookieUtil.uiStyle = preferences.uiStyle
+                com.example.c001apk.compose.util.CookieUtil.predictiveBack = preferences.predictiveBack
 
                 C001apkComposeTheme(
                     darkTheme = preferences.isDarkMode(),

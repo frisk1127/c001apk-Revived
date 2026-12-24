@@ -14,7 +14,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.*
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.LocalOwnersProvider
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -22,7 +21,6 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.example.c001apk.compose.UiStyle
-import com.example.c001apk.compose.ui.component.SlideTransition
 import com.example.c001apk.compose.ui.theme.LocalUiStyle
 import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.nav.core.*
@@ -74,15 +72,13 @@ fun AppNavHost(
     val latestEntryId = rememberUpdatedState(activeEntry?.id)
     val stateHolder = rememberSaveableStateHolder()
     val requestedStyle = LocalUiStyle.current
-    val predictiveBack = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current.predictiveBack
-    val requestedKey = requestedStyle to predictiveBack
-    var hostKey by remember { mutableStateOf(requestedKey) }
+    var hostStyle by remember { mutableStateOf(requestedStyle) }
     // Let the old host save and detach before the other runtime attaches the same entry.
-    LaunchedEffect(requestedKey) {
+    LaunchedEffect(requestedStyle) {
         withFrameNanos { }
-        hostKey = requestedKey
+        hostStyle = requestedStyle
     }
-    val contents = remember(hostKey) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
+    val contents = remember(hostStyle) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
     val render: @Composable (NavBackStackEntry) -> Unit = { entry ->
         // A fresh host gets a fresh composition with stable saveable keys, never a detached tree.
         contents.getOrPut(entry) {
@@ -117,20 +113,10 @@ fun AppNavHost(
         onDispose { }
     }
 
-    if (hostKey != requestedKey) {
+    if (hostStyle != requestedStyle) {
         Box(modifier)
-    } else if (!hostKey.second) {
-        NavHost(
-            navController = navController,
-            graph = graph,
-            modifier = modifier,
-            enterTransition = { SlideTransition.slideLeft.enterTransition() },
-            exitTransition = { SlideTransition.slideLeft.exitTransition() },
-            popEnterTransition = { SlideTransition.slideRight.enterTransition() },
-            popExitTransition = { SlideTransition.slideRight.exitTransition() },
-        )
     } else {
-        val backdropColor = if (hostKey.first == UiStyle.MIUIX) {
+        val backdropColor = if (hostStyle == UiStyle.MIUIX) {
             MiuixTheme.colorScheme.surface
         } else {
             androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer

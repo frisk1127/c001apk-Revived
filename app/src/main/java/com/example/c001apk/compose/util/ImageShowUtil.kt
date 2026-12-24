@@ -391,7 +391,7 @@ object ImageShowUtil {
         urls: List<String>,
         previewUrls: List<String>? = null,
     ): MutableMap<Int, MojitoMediaImageFactory> {
-        predictiveBackPreview(true)
+        predictiveBackPreview(CookieUtil.predictiveBack)
         val mediaFactories = mutableMapOf<Int, MojitoMediaImageFactory>()
         val mediaHints = urls.map(String::coolApkRichMediaHint)
         val richMediaPositions = urls.indices

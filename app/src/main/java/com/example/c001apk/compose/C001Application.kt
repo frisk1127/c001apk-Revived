@@ -1,21 +1,29 @@
 package com.example.c001apk.compose
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.util.Log
 import coil.Coil
 import coil.ImageLoader
 import coil.disk.DiskCache
 import com.example.c001apk.compose.dev.DevLog
+import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
+import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.CookieUtil.materialYou
 import com.example.c001apk.compose.util.AddCookiesInterceptor
 import com.example.c001apk.compose.util.dp
 import com.google.android.material.color.DynamicColors
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import me.zhanghai.android.appiconloader.coil.AppIconFetcher
 import me.zhanghai.android.appiconloader.coil.AppIconKeyer
 import com.example.c001apk.compose.util.MojitoOkHttpImageLoader
 import net.mikaelzero.mojito.Mojito
 import net.mikaelzero.mojito.view.sketch.SketchImageLoadFactory
 import okhttp3.OkHttpClient
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -27,12 +35,39 @@ lateinit var c001Application: C001Application
 @HiltAndroidApp
 class C001Application : Application() {
     @javax.inject.Inject lateinit var apiCookies: AddCookiesInterceptor
+    @javax.inject.Inject lateinit var userPreferencesRepository: UserPreferencesRepository
+
+    companion object {
+        fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enable: Boolean) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+            try {
+                val method = ApplicationInfo::class.java.getDeclaredMethod(
+                    "setEnableOnBackInvokedCallback",
+                    Boolean::class.javaPrimitiveType,
+                )
+                method.isAccessible = true
+                method.invoke(appInfo, enable)
+            } catch (error: ReflectiveOperationException) {
+                Log.w("C001Application", "Could not configure predictive back", error)
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
 
         c001Application = this
         DevLog.init(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            HiddenApiBypass.addHiddenApiExemptions(
+                "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
+            )
+            val enablePredictiveBack = runCatching {
+                runBlocking { userPreferencesRepository.data.first().predictiveBack }
+            }.getOrDefault(true)
+            CookieUtil.predictiveBack = enablePredictiveBack
+            setEnableOnBackInvokedCallback(applicationInfo, enablePredictiveBack)
+        }
         if (materialYou) {
             DynamicColors.applyToActivitiesIfAvailable(this)
         }
