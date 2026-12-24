@@ -116,7 +116,7 @@ fun MiuixCascadingMenuButton(
     if (inTopBar) {
         GlassIconButton(
             onClick = { haptic(); expanded = true },
-            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            surfaceAlpha = if (expanded) 1f else rememberTopBarButtonSurfaceAlpha(),
             modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
         ) {
             Icon(
@@ -234,7 +234,7 @@ fun MiuixActionMenuButton(
     if (inTopBar) {
         GlassIconButton(
             onClick = { if (enabled) { haptic(); expanded = true } },
-            surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
+            surfaceAlpha = if (expanded) 1f else rememberTopBarButtonSurfaceAlpha(),
             modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2),
         ) {
             Icon(

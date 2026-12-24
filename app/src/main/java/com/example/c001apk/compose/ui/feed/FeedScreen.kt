@@ -14,6 +14,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
@@ -23,27 +26,38 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Close
 import com.example.c001apk.compose.ui.component.design.DropdownMenu
 import com.example.c001apk.compose.ui.component.design.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import com.example.c001apk.compose.ui.component.design.FloatingActionButton
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
+import com.example.c001apk.compose.ui.component.design.IconButton
 import com.example.c001apk.compose.ui.component.design.ModalBottomSheet
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TopAppBar
 import com.example.c001apk.compose.ui.component.design.RefreshContainer
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -273,8 +287,9 @@ fun FeedScreen(
         if (!miuix) HorizontalDivider()
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 pinnedBottomContent = if (miuix && hasFeedSuccess) ({
@@ -727,36 +742,112 @@ fun FeedScreen(
         viewModel.resetReplyState()
     }
 
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    var isFeedResumed by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
-    }
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
-            isFeedResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    androidx.activity.compose.BackHandler(enabled = openBottomSheet) {
+        resetBottomSheet()
     }
 
-    if (openBottomSheet && isFeedResumed) {
-        val topInsetPx = WindowInsets.systemBars.getTop(LocalDensity.current)
-        val topInset = with(LocalDensity.current) { topInsetPx.toDp() }
+    val topInsetPx = WindowInsets.systemBars.getTop(LocalDensity.current)
+    val topInset = with(LocalDensity.current) { topInsetPx.toDp() }
+    val sheetBg = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
+        else MaterialTheme.colorScheme.surfaceContainerLow
+    val sheetShape = RoundedCornerShape(topStart = if (miuix) 26.dp else 28.dp, topEnd = if (miuix) 26.dp else 28.dp)
+    var dragOffsetPx by remember { mutableStateOf(0f) }
 
-        ModalBottomSheet(
-            onDismissRequest = {
-                resetBottomSheet()
-            },
-            modifier = Modifier.padding(top = topInset).then(
-                if (miuix) Modifier else Modifier.consumeWindowInsets(PaddingValues(top = topInset))
-            ),
-            sheetState = bottomSheetState,
-            title = "全部回复",
+    AnimatedVisibility(
+        visible = openBottomSheet,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = ::resetBottomSheet,
+                ),
+        )
+    }
+
+    AnimatedVisibility(
+        visible = openBottomSheet,
+        enter = slideInVertically(androidx.compose.animation.core.tween(260)) { it },
+        exit = slideOutVertically(androidx.compose.animation.core.tween(200)) { it },
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(top = topInset + 24.dp),
+    ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = dragOffsetPx.coerceAtLeast(0f) }
+                .clip(sheetShape)
+                .background(sheetBg)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (dragOffsetPx > 180f) {
+                                    dragOffsetPx = 0f
+                                    resetBottomSheet()
+                                } else {
+                                    dragOffsetPx = 0f
+                                }
+                            },
+                            onDragCancel = { dragOffsetPx = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
+                            },
+                        )
+                    }
+                    .padding(top = 10.dp, bottom = 8.dp, start = 16.dp, end = 8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(
+                            (if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.35f)
+                        ),
+                )
+                Text(
+                    text = "全部回复",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(top = 14.dp, bottom = 4.dp),
+                )
+                IconButton(
+                    onClick = rememberHapticClick { resetBottomSheet() },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(top = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = if (miuix) com.example.c001apk.compose.ui.component.design.MiuixSymbols.Close
+                            else Icons.Default.Close,
+                        contentDescription = "关闭",
+                    )
+                }
+            }
+            if (!miuix) HorizontalDivider()
             // 该界面没有横向手势语义，正文把拖拽交还给父级，斜向滑动同样能滚动
             CompositionLocalProvider(LocalDragHandoffToParent provides true) {
                 LazyColumn(
                     state = replyListState,
+                    contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     ItemCard(
@@ -818,6 +909,7 @@ fun FeedScreen(
                 }
             }
         }
+    }
     }
 
     viewModel.toastText?.let {

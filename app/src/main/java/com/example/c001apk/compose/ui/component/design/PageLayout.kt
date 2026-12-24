@@ -46,6 +46,7 @@ fun Scaffold(
     CompositionLocalProvider(
         androidx.compose.material3.LocalContentColor provides contentColor,
         LocalPageBackdrop provides backdrop,
+        LocalInsidePageBackdrop provides false,
         LocalHeaderScrollState provides headerScroll,
     ) {
         top.yukonga.miuix.kmp.basic.Scaffold(

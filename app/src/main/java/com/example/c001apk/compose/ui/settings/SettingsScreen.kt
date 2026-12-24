@@ -191,8 +191,6 @@ fun SettingsScreen(
                 }
 
                 BasicListItem(leadingText = "主题")
-                BasicListItem(headlineText = "界面风格", supportingText = "切换后立即生效")
-                UiStyleSelector(prefs.uiStyle, viewModel::setUiStyle)
                 BasicListItem(
                     leadingImageVector = Icons.Outlined.Image,
                     headlineText = stringResource(R.string.app_icon),

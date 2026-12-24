@@ -45,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.c001apk.compose.BlurScope
 import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.ThemeType
+import com.example.c001apk.compose.UiStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
@@ -54,6 +55,7 @@ import com.example.c001apk.compose.ui.component.design.TextButton
 import com.example.c001apk.compose.ui.component.design.pageScroll
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
+import com.example.c001apk.compose.ui.component.settings.DropdownListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.component.settings.PreferenceTopBar
 import com.example.c001apk.compose.ui.component.settings.SelectionItem
@@ -147,8 +149,17 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                 )
             }
 
-            if (miuix) {
-                PreferenceGroup("界面") {
+            PreferenceGroup("界面") {
+                DropdownListItem(
+                    value = prefs.uiStyle,
+                    headlineText = "界面风格",
+                    selections = listOf(
+                        SelectionItem("MD3E", UiStyle.MD3),
+                        SelectionItem("miuix", UiStyle.MIUIX),
+                    ),
+                    onValueChanged = { _, value -> viewModel.setUiStyle(value) },
+                )
+                if (miuix) {
                     SwitchListItem(
                         value = prefs.blurEnabled,
                         leadingImageVector = Icons.Outlined.Palette,
