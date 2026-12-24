@@ -43,12 +43,18 @@ fun StateBasicListItem(
             MaterialTheme.colorScheme.onSurfaceVariant
         else
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val segShape = LocalSegmentedItemShape.current
+    val baseModifier = if (segShape != null) modifier.clip(segShape) else modifier
     ListItem(
         modifier = onClick?.let {
             if (isEnable) {
-                modifier.clickable(onClick = onClick)
-            } else modifier
-        } ?: modifier,
+                baseModifier.clickable(onClick = onClick)
+            } else baseModifier
+        } ?: baseModifier,
+        colors = androidx.compose.material3.ListItemDefaults.colors(
+            containerColor = if (segShape != null) MaterialTheme.colorScheme.surfaceBright
+            else androidx.compose.ui.graphics.Color.Transparent,
+        ),
         headlineContent = {
             if (headlineText != null) {
                 Text(headlineText, color = textColor)
