@@ -91,8 +91,9 @@ internal fun MiuixHomeHeader(
         }
         return
     }
+    val railCollapsed = com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
     MiuixTabTopAppBar(
-        title = "主页",
+        title = if (railCollapsed) "" else "主页",
         tabs = labels,
         selectedTabIndex = selectedTabIndex,
         onTabSelected = onTabSelected,

@@ -31,9 +31,10 @@ fun PreferenceTopBar(
     if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
         val displayDensity = LocalContext.current.resources.displayMetrics.density
         val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
+        val hideForRail = onBack == null && com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
         GlassTopAppBar(
-            title = title,
-            expandable = !wide,
+            title = if (hideForRail) "" else title,
+            expandable = !wide && !hideForRail,
             progressiveBlur = true,
             backdrop = activeGlassBackdrop(),
             scrollBehavior = scrollBehavior,

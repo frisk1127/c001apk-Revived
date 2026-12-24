@@ -116,10 +116,11 @@ fun MessageScreen(
                 }
                 if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
                     val scrolled = com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState.current?.effectiveScrolled ?: false
+                    val railCollapsed = com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
                     GlassTopAppBar(
-                        title = accountTitle,
+                        title = if (railCollapsed) "" else accountTitle,
                         isContentScrolled = scrolled,
-                        expandable = true,
+                        expandable = !railCollapsed,
                         progressiveBlur = true,
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),

@@ -31,6 +31,8 @@ import kotlin.math.roundToInt
 
 data class NavigationDestination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
+internal val LocalGlassRailCollapsed = androidx.compose.runtime.compositionLocalOf { false }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppNavigationScaffold(
@@ -98,23 +100,22 @@ fun AppNavigationScaffold(
         if (!compact && os4) {
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
-            val collapsedBarHeight = 56.dp
+            val railCollapsed = railState.progress < 0.5f
             Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier.fillMaxSize().layout { measurable, constraints ->
                         val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
                             railState.progress).roundToInt()
-                        // When GlassNavigationRail collapses into its floating top pill, clear its height so topbar buttons never collide.
-                        val topInset = (collapsedBarHeight.toPx() * (1f - railState.progress)).roundToInt()
-                        val placeable = measurable.measure(
-                            constraints.offset(horizontal = -startInset, vertical = -topInset),
-                        )
-                        layout(constraints.maxWidth, placeable.height + topInset) {
-                            placeable.placeRelative(startInset, topInset)
+                        val placeable = measurable.measure(constraints.offset(horizontal = -startInset))
+                        layout(constraints.maxWidth, placeable.height) {
+                            placeable.placeRelative(startInset, 0)
                         }
                     },
                 ) {
-                    CompositionLocalProvider(LocalNavigationPadding provides 0.dp) {
+                    CompositionLocalProvider(
+                        LocalNavigationPadding provides 0.dp,
+                        LocalGlassRailCollapsed provides railCollapsed,
+                    ) {
                         content()
                     }
                 }

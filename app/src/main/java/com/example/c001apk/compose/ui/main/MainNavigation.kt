@@ -97,7 +97,7 @@ fun MainNavigation(
     var isFeedPaneOpen by rememberSaveable { mutableStateOf(false) }
     var feedPaneOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeEntry by navController.currentBackStackEntryAsState()
-    val showFeedPane = selectIndex != 2 && !isCompact && isFeedPaneOpen
+    val showFeedPane = !isCompact && isFeedPaneOpen
 
     fun onReport(id: String, type: ReportType) {
         navController.navigateToWebView(getReportUrl(id, type))
