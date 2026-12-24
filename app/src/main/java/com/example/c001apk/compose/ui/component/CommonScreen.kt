@@ -129,10 +129,12 @@ fun CommonScreen(
                 .fillMaxSize()
                 .then(beforeRefreshScrollConnection?.let { Modifier.nestedScroll(it) } ?: Modifier),
             contentPadding = PaddingValues(
-                top = 10.dp + if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
-                bottom = 10.dp + maxOf(paddingValues.calculateBottomPadding(), navigationPadding)
+                start = if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
+                end = if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
+                top = 12.dp + if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
+                bottom = 12.dp + maxOf(paddingValues.calculateBottomPadding(), navigationPadding)
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             state = lazyListState
         ) {
             if (headerContent != null) {

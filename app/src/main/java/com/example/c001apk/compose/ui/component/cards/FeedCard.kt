@@ -93,7 +93,7 @@ fun FeedCard(
             onOpenLink, onCopyText, onReport, onLike, onDelete, onBlockUser)
         return
     }
-    val horizontal = if (isFeedContent) 14.dp else 10.dp
+    val horizontal = if (isFeedContent) 16.dp else 14.dp
     // val vertical = if (isFeedContent) 12.dp else 10.dp
     Column(
         modifier = run {

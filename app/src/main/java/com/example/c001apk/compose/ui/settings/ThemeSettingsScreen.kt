@@ -310,8 +310,8 @@ private fun MiuixThemeSettingsContent(
                         value = prefs.miuixClassicStyle,
                         headlineText = "Miuix 风格",
                         selections = listOf(
-                            SelectionItem("OS4（悬浮底栏）", false),
-                            SelectionItem("OS3（经典底栏）", true),
+                            SelectionItem("OS4", false),
+                            SelectionItem("OS3", true),
                         ),
                         onValueChanged = { _, classic -> viewModel.setMiuixClassicStyle(classic) },
                     )

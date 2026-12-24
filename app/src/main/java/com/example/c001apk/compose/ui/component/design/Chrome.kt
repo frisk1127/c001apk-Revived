@@ -58,8 +58,37 @@ fun TopAppBar(
                 it.heightOffset = 0f
             }
         }
+        val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
         val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: true) || showPinnedBottom
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
+        if (!os4) {
+            Column(modifier = modifier.fillMaxWidth().background(barBackground(surfaceColor))) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(windowInsets)
+                        .height(64.dp)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    navigationIcon()
+                    Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                            LocalTextStyle provides MiuixTheme.textStyles.title3.copy(color = MiuixTheme.colorScheme.onSurface),
+                            content = title,
+                        )
+                    }
+                    actions()
+                }
+                if (showPinnedBottom && pinnedBottomContent != null) {
+                    Box(Modifier.fillMaxWidth()) {
+                        pinnedBottomContent()
+                    }
+                }
+            }
+            return
+        }
         val overhangPx = with(LocalDensity.current) { GlassTopAppBarDefaults.BandOverhang.roundToPx() }
         val backdropActive = activeGlassBackdrop() != null
         CompositionLocalProvider(

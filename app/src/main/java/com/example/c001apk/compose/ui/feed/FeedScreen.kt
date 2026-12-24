@@ -570,13 +570,13 @@ fun FeedScreen(
                                 androidx.compose.material3.Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
                                     shape = MaterialTheme.shapes.large,
                                     color = MaterialTheme.colorScheme.surfaceBright,
                                 ) {
                                     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
                                         FeedHeader(
-                                            modifier = Modifier.padding(horizontal = 14.dp),
+                                            modifier = Modifier.padding(horizontal = 16.dp),
                                             data = response,
                                             onViewUser = onViewUser,
                                             isFeedContent = true,

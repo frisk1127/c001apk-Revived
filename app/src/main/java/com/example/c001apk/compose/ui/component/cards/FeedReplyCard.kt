@@ -95,12 +95,12 @@ fun FeedReplyCard(
 
     val isFeedReply by lazy { data.fetchType == "feed_reply" }
     val isLikeReply by lazy { data.likeUserInfo != null }
-    val horizontal by lazy { if (isFeedReply) 16.dp else 10.dp }
-    val vertical by lazy { if (isFeedReply) 12.dp else 10.dp }
+    val horizontal by lazy { if (isFeedReply) 16.dp else 12.dp }
+    val vertical by lazy { if (isFeedReply) 14.dp else 12.dp }
 
     ConstraintLayout(
         modifier = modifier
-            .padding(horizontal = 10.dp, vertical = if (isFeedReply) 4.dp else 0.dp)
+            .padding(horizontal = 14.dp, vertical = if (isFeedReply) 5.dp else 0.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(
@@ -737,7 +737,7 @@ fun ReplyRows(
     val performHapticClick = rememberHapticClick {}
 
     Column(
-        modifier = modifier
+        modifier = modifier.padding(vertical = 4.dp)
     ) {
         data?.forEachIndexed { index, reply ->
             Box {
@@ -765,7 +765,7 @@ fun ReplyRows(
                                 dropdownMenuExpanded = index
                             }
                         )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     if (showReplyTargetAvatar && relation != null) {
                         ReplyRelationWithBodyRow(

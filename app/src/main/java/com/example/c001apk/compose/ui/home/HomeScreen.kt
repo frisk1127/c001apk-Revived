@@ -297,51 +297,80 @@ internal fun HomeTabEditorDialog(
                                 }
                             }
                         } else {
-                            ListItem(
-                                leadingContent = {
-                                    Icon(
-                                        imageVector = Icons.Default.DragHandle,
-                                        contentDescription = "长按拖动排序",
-                                        tint = MaterialTheme.colorScheme.outline,
-                                    )
-                                },
+                            val dragging = index == draggedItemIndex
+                            val dragScale by animateFloatAsState(
+                                targetValue = if (dragging) 1.03f else 1f,
+                                animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                                label = "md3-tab-drag-scale",
+                            )
+                            val outer = 18.dp
+                            val inner = 4.dp
+                            val segShape = when {
+                                tabs.size <= 1 -> RoundedCornerShape(outer)
+                                index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+                                index == tabs.lastIndex -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+                                else -> RoundedCornerShape(inner)
+                            }
+                            androidx.compose.material3.Surface(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .graphicsLayer {
-                                        translationY = if (index == draggedItemIndex) draggedItemOffset else 0f
-                                    }
-                                    .clickable(enabled = canToggle) {
-                                        selectedTabs = if (checked) {
-                                            selectedTabs - type
-                                        } else {
-                                            selectedTabs + type
-                                        }
-                                    },
-                                headlineContent = { Text(tabTitle(type)) },
-                                supportingContent = {
-                                    Text(
-                                        text = if (checked) "已显示" else "已隐藏",
-                                        color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
+                                    .animateItem(
+                                        placementSpec = if (dragging) null else spring(dampingRatio = 0.9f, stiffness = 450f),
                                     )
-                                },
-                                trailingContent = {
-                                    Switch(
-                                        checked = checked,
-                                        enabled = canToggle,
-                                        onCheckedChange = { enabled ->
-                                            selectedTabs = if (enabled) {
-                                                selectedTabs + type
-                                            } else {
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 1.dp)
+                                    .zIndex(if (dragging) 1f else 0f)
+                                    .graphicsLayer {
+                                        translationY = if (dragging) draggedItemOffset else 0f
+                                        scaleX = dragScale
+                                        scaleY = dragScale
+                                    },
+                                shape = if (dragging) RoundedCornerShape(outer) else segShape,
+                                color = if (dragging) MaterialTheme.colorScheme.secondaryContainer
+                                else MaterialTheme.colorScheme.surfaceBright,
+                                shadowElevation = if (dragging) 8.dp else 0.dp,
+                            ) {
+                                androidx.compose.material3.ListItem(
+                                    colors = androidx.compose.material3.ListItemDefaults.colors(
+                                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    ),
+                                    leadingContent = {
+                                        Icon(
+                                            imageVector = Icons.Default.DragHandle,
+                                            contentDescription = "长按拖动排序",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = canToggle) {
+                                            selectedTabs = if (checked) {
                                                 selectedTabs - type
+                                            } else {
+                                                selectedTabs + type
                                             }
                                         },
-                                    )
-                                },
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
+                                    headlineContent = { Text(tabTitle(type)) },
+                                    supportingContent = {
+                                        Text(
+                                            text = if (checked) "已显示" else "已隐藏",
+                                            color = com.example.c001apk.compose.ui.component.design.secondaryTextColor(),
+                                        )
+                                    },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = checked,
+                                            enabled = canToggle,
+                                            onCheckedChange = { enabled ->
+                                                selectedTabs = if (enabled) {
+                                                    selectedTabs + type
+                                                } else {
+                                                    selectedTabs - type
+                                                }
+                                            },
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -349,7 +378,7 @@ internal fun HomeTabEditorDialog(
         }
         if (miuix) {
             listBody(panelModifier)
-        } else Surface(modifier = panelModifier) {
+        } else Surface(modifier = panelModifier, color = MaterialTheme.colorScheme.surfaceContainer) {
             Scaffold(
                 modifier = Modifier,
                 contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
@@ -357,7 +386,10 @@ internal fun HomeTabEditorDialog(
                     PreferenceTopBar(
                         title = "编辑首页板块", scrollBehavior = pageScroll, onBack = { finishMd3(false) },
                         actions = {
-                            TextButton(onClick = { finishMd3(true) }) {
+                            androidx.compose.material3.FilledTonalButton(
+                                onClick = { finishMd3(true) },
+                                modifier = Modifier.padding(end = 8.dp),
+                            ) {
                                 Text("完成")
                             }
                         },
@@ -404,8 +436,14 @@ internal fun HomeTabEditorDialog(
     } else Dialog(onDismissRequest = { finishMd3(false) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         AnimatedVisibility(
             visibleState = md3Visible,
-            enter = fadeIn(tween(260)),
-            exit = fadeOut(tween(180)),
+            enter = fadeIn(tween(240)) + androidx.compose.animation.slideInVertically(
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
+                initialOffsetY = { it / 14 },
+            ),
+            exit = fadeOut(tween(180)) + androidx.compose.animation.slideOutVertically(
+                animationSpec = tween(180),
+                targetOffsetY = { it / 14 },
+            ),
         ) {
             editorContent(Modifier.fillMaxSize())
         }
