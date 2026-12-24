@@ -33,13 +33,13 @@ miuix 深色模式，点击图片可查看原图。
 <table>
   <tr>
     <th align="center">首页</th>
-    <th align="center">我的</th>
-    <th align="center">设置</th>
+    <th align="center">酷图</th>
+    <th align="center">主题设置</th>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-home.jpg"><img src="docs/assets/screenshots/miuix-home.jpg" width="260" alt="miuix 首页：板块标签、推荐内容和动态列表"></a></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-mine.jpg"><img src="docs/assets/screenshots/miuix-mine.jpg" width="260" alt="miuix 我的页面：账号概览、常用功能和互动通知"></a></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-settings.jpg"><img src="docs/assets/screenshots/miuix-settings.jpg" width="260" alt="miuix 设置页面：界面风格、主题设置和浏览选项"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-home.jpg"><img src="docs/assets/screenshots/miuix-home.jpg" width="260" alt="miuix OS4 首页：渐进模糊顶栏、胶囊标签与悬浮底栏"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-coolpic.jpg"><img src="docs/assets/screenshots/miuix-coolpic.jpg" width="260" alt="miuix OS4 酷图：壁纸九宫格与悬浮底栏"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/miuix-theme.jpg"><img src="docs/assets/screenshots/miuix-theme.jpg" width="260" alt="miuix 主题设置：色彩风格、OS4/OS3 风格、模糊与缩放"></a></td>
   </tr>
 </table>
 
