@@ -53,6 +53,7 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.glass.glassShadow
@@ -208,7 +209,7 @@ fun MiuixTopBarIconButton(
         val surfaceAlpha = rememberTopBarButtonSurfaceAlpha().coerceIn(0f, 1f)
         val keepMaterial = surfaceAlpha > 0.001f
         val effectiveBackdrop = activeGlassBackdrop()?.takeIf { isRuntimeShaderSupported() }
-        val material = GlassTopAppBarDefaults.buttonMaterial()
+        val material = GlassPopupDefaults.material()
         val stroke = GlassTopAppBarDefaults.buttonStroke()
         val fill = GlassTopAppBarDefaults.buttonFill()
         val pressedOverlay = GlassTopAppBarDefaults.buttonPressedOverlay()

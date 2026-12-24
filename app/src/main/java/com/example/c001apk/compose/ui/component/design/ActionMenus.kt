@@ -143,6 +143,7 @@ fun MiuixCascadingMenuButton(
                 onClick = { haptic(); expanded = true },
                 inheritTopBarMaterial = false,
                 backdrop = activeGlassBackdrop(),
+                material = top.yukonga.miuix.kmp.glass.GlassPopupDefaults.material(),
                 surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
             ) {
                 Icon(
@@ -283,6 +284,7 @@ fun MiuixActionMenuButton(
                 onClick = { if (enabled) { haptic(); expanded = true } },
                 inheritTopBarMaterial = false,
                 backdrop = activeGlassBackdrop(),
+                material = top.yukonga.miuix.kmp.glass.GlassPopupDefaults.material(),
                 surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
             ) {
                 Icon(
