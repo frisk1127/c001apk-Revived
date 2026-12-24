@@ -98,13 +98,25 @@ internal fun MiuixHomeHeader(
         selectedTabIndex = selectedTabIndex,
         onTabSelected = onTabSelected,
         scrollableTabs = labels.size > 4,
-        actions = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        navigationIcon = {
+            if (railCollapsed) {
                 com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onSearch),
                     modifier = Modifier.focusProperties { canFocus = false },
                 ) {
                     Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
+                }
+            }
+        },
+        actions = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!railCollapsed) {
+                    com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
+                        onClick = rememberHapticClick(onClick = onSearch),
+                        modifier = Modifier.focusProperties { canFocus = false },
+                    ) {
+                        Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
+                    }
                 }
                 com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onEditTabs),
