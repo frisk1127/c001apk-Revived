@@ -886,16 +886,26 @@ private fun ScalePreference(title: String, value: Float, onCommit: (Float) -> Un
     val miuix = isMiuix()
     val reset = rememberHapticClick { draft = 1f; onCommit(1f) }
     val percent = "${(draft * 100).roundToInt()}%"
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = title,
+                style = if (miuix) MiuixTheme.textStyles.headline1 else MaterialTheme.typography.titleMedium,
+                color = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    percent,
+                    text = percent,
+                    style = if (miuix) MiuixTheme.textStyles.body2 else MaterialTheme.typography.bodyMedium,
                     color = if (miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )

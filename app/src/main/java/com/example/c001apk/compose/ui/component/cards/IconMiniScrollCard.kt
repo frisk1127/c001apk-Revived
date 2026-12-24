@@ -92,7 +92,8 @@ fun IconMiniScrollCardItem(
                 else Modifier.clip(if (isGridCard) RectangleShape else RoundedCornerShape(8.dp))
             )
             .background(
-                if (isFeedContent) cardBg()
+                if (!miuix) MaterialTheme.colorScheme.surfaceContainer
+                else if (isFeedContent) cardBg()
                 else MaterialTheme.colorScheme.surface
             )
             .clickable {

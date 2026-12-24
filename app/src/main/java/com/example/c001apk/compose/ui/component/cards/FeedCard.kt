@@ -416,12 +416,7 @@ fun FeedMessage(
                 .padding(top = 10.dp)
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .background(
-                    if (isFeedContent)
-                        cardBg()
-                    else
-                        MaterialTheme.colorScheme.surface
-                )
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .clickable {
                     onOpenLink(data.extraUrl, data.extraTitle)
                 }
