@@ -340,6 +340,15 @@ private fun MiuixThemeSettingsContent(
                         onValueChanged = { _, value -> viewModel.setBlurScope(value) },
                     )
                 },
+                {
+                    SwitchListItem(
+                        value = prefs.predictiveBack,
+                        leadingImageVector = Icons.Rounded.DesignServices,
+                        headlineText = "预测性返回",
+                        supportingText = "侧滑返回时实时缩放预览上一页",
+                        onValueChanged = viewModel::setPredictiveBack,
+                    )
+                },
             ),
         )
 
@@ -541,6 +550,15 @@ private fun Md3eThemeSettingsContent(
                             SelectionItem("miuix", UiStyle.MIUIX),
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
+                    )
+                },
+                {
+                    SwitchListItem(
+                        value = prefs.predictiveBack,
+                        leadingImageVector = Icons.Rounded.DesignServices,
+                        headlineText = "预测性返回",
+                        supportingText = "侧滑返回时实时缩放预览上一页",
+                        onValueChanged = viewModel::setPredictiveBack,
                     )
                 },
             ),

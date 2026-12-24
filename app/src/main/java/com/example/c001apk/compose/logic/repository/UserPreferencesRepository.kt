@@ -27,6 +27,8 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setNavBarItems(value: String) = userPreferencesDataSource.setNavBarItems(value)
 
+    suspend fun setPredictiveBack(value: Boolean) = userPreferencesDataSource.setPredictiveBack(value)
+
     suspend fun setThemeMode(value: ThemeMode) = userPreferencesDataSource.setThemeMode(value)
 
     suspend fun setMaterialYou(value: Boolean) = userPreferencesDataSource.setMaterialYou(value)

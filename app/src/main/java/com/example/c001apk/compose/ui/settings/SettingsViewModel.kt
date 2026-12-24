@@ -80,6 +80,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userPreferencesRepository.setNavBarItems(value) }
     }
 
+    fun setPredictiveBack(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setPredictiveBack(value) }
+    }
+
     var launcherIcon by mutableStateOf(launcherIconManager.current)
         private set
     var isChangingIcon by mutableStateOf(false)

@@ -1,7 +1,13 @@
 package com.example.c001apk.compose.ui.component
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,6 +30,7 @@ fun BackButton(
     onBackClick = onBackClick,
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BackButton(
     modifier: Modifier = Modifier,
@@ -56,15 +63,21 @@ fun BackButton(
             }
         }
     } else {
-        IconButton(
-            modifier = modifier,
+        FilledTonalIconButton(
+            modifier = modifier.padding(start = 4.dp),
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
             onClick = composeClick {
                 onBackClick()
-            }
+            },
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "返回"
+                contentDescription = "返回",
+                modifier = Modifier.size(20.dp),
             )
         }
     }

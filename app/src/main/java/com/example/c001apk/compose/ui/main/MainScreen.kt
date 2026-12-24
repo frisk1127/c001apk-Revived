@@ -18,10 +18,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import com.example.c001apk.compose.logic.model.UpdateCheckItem
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.EmphasizedDecelerateEasing
@@ -82,8 +86,30 @@ fun MainScreen(
 
     val savableStateHolder = rememberSaveableStateHolder()
     val performHapticClick = rememberHapticClick {}
+    val scope = rememberCoroutineScope()
     var refreshState by remember { mutableStateOf(false) }
     val miuix = isMiuix()
+    val pagerState = rememberPagerState(initialPage = safeIndex, pageCount = { tabs.size })
+    var navJob by remember { mutableStateOf<Job?>(null) }
+
+    fun navigateToTab(targetIndex: Int) {
+        val clamped = targetIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
+        setSelectIndex(clamped)
+        if (miuix) {
+            navJob?.cancel()
+            navJob = scope.launch {
+                pagerState.springAnimateToPage(clamped)
+            }
+        }
+    }
+
+    LaunchedEffect(safeIndex, tabs.size, miuix) {
+        if (miuix && pagerState.currentPage != safeIndex && navJob?.isActive != true) {
+            navJob = scope.launch {
+                pagerState.springAnimateToPage(safeIndex)
+            }
+        }
+    }
 
     val renderTab: @Composable (MainTab) -> Unit = { tab ->
         savableStateHolder.SaveableStateProvider(key = tab.key) {
@@ -185,24 +211,13 @@ fun MainScreen(
             val targetTab = tabs.getOrNull(index)
             if (safeIndex == 0 && index == 0) refreshState = true
             else if (targetTab == MainTab.Custom(CustomNavItem.NOTIFICATIONS) && badge != 0) resetBadge()
-            setSelectIndex(index)
+            navigateToTab(index)
         },
     ) {
         if (miuix) {
-            val pagerState = rememberPagerState(initialPage = safeIndex, pageCount = { tabs.size })
-            LaunchedEffect(safeIndex, tabs.size) {
-                if (pagerState.currentPage != safeIndex ||
-                    pagerState.isScrollInProgress ||
-                    kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f
-                ) {
-                    pagerState.animateScrollToPage(
-                        page = safeIndex,
-                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
-                    )
-                }
-            }
             LaunchedEffect(pagerState.isScrollInProgress, tabs.size) {
                 if (!pagerState.isScrollInProgress &&
+                    navJob?.isActive != true &&
                     kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.001f
                 ) {
                     pagerState.scrollToPage(safeIndex)
@@ -212,7 +227,7 @@ fun MainScreen(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
                 userScrollEnabled = false,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = (tabs.size - 1).coerceAtLeast(1),
                 key = { tabs.getOrNull(it)?.key ?: it },
             ) { page ->
                 tabs.getOrNull(page)?.let { renderTab(it) }
@@ -234,6 +249,6 @@ fun MainScreen(
     }
 
     PageBackAction(enabled = isActive && safeIndex != 0) {
-        setSelectIndex(0)
+        navigateToTab(0)
     }
 }

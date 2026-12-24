@@ -74,13 +74,15 @@ fun AppNavHost(
     val latestEntryId = rememberUpdatedState(activeEntry?.id)
     val stateHolder = rememberSaveableStateHolder()
     val requestedStyle = LocalUiStyle.current
-    var hostStyle by remember { mutableStateOf(requestedStyle) }
+    val predictiveBack = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current.predictiveBack
+    val requestedKey = requestedStyle to predictiveBack
+    var hostKey by remember { mutableStateOf(requestedKey) }
     // Let the old host save and detach before the other runtime attaches the same entry.
-    LaunchedEffect(requestedStyle) {
+    LaunchedEffect(requestedKey) {
         withFrameNanos { }
-        hostStyle = requestedStyle
+        hostKey = requestedKey
     }
-    val contents = remember(hostStyle) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
+    val contents = remember(hostKey) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
     val render: @Composable (NavBackStackEntry) -> Unit = { entry ->
         // A fresh host gets a fresh composition with stable saveable keys, never a detached tree.
         contents.getOrPut(entry) {
@@ -88,7 +90,8 @@ fun AppNavHost(
                 entry.LocalOwnersProvider(stateHolder) {
                     val isTop = latestEntryId.value == entry.id
                     val pageBackground = if (LocalUiStyle.current == UiStyle.MIUIX)
-                        Modifier.background(MiuixTheme.colorScheme.surface) else Modifier
+                        Modifier.background(MiuixTheme.colorScheme.surface)
+                    else Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer)
                     Box(Modifier.fillMaxSize().then(pageBackground)
                         .then(if (isTop) Modifier else Modifier.clearAndSetSemantics {})) {
                         latestDefinitions.value.pages.first { it.route == entry.destination.route }.content(entry)
@@ -114,35 +117,25 @@ fun AppNavHost(
         onDispose { }
     }
 
-    if (hostStyle != requestedStyle) {
+    if (hostKey != requestedKey) {
         Box(modifier)
-    } else if (hostStyle == UiStyle.MD3) {
+    } else if (!hostKey.second) {
         NavHost(
             navController = navController,
             graph = graph,
             modifier = modifier,
             enterTransition = { SlideTransition.slideLeft.enterTransition() },
             exitTransition = { SlideTransition.slideLeft.exitTransition() },
-            popEnterTransition = {
-                androidx.compose.animation.scaleIn(
-                    initialScale = 0.94f,
-                    animationSpec = androidx.compose.animation.core.tween(260),
-                ) + androidx.compose.animation.fadeIn(
-                    animationSpec = androidx.compose.animation.core.tween(220),
-                )
-            },
-            popExitTransition = {
-                androidx.compose.animation.scaleOut(
-                    targetScale = 0.90f,
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f),
-                    animationSpec = androidx.compose.animation.core.tween(260),
-                ) + androidx.compose.animation.fadeOut(
-                    animationSpec = androidx.compose.animation.core.tween(220),
-                )
-            },
+            popEnterTransition = { SlideTransition.slideRight.enterTransition() },
+            popExitTransition = { SlideTransition.slideRight.exitTransition() },
         )
     } else {
-        MiuixNavHost(navController, navigator, entries, modifier, isPane, backEnabled, render)
+        val backdropColor = if (hostKey.first == UiStyle.MIUIX) {
+            MiuixTheme.colorScheme.surface
+        } else {
+            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
+        }
+        MiuixNavHost(navController, navigator, entries, modifier, isPane, backEnabled, backdropColor, render)
     }
 }
 
@@ -154,6 +147,7 @@ private fun MiuixNavHost(
     modifier: Modifier,
     isPane: Boolean,
     backEnabled: Boolean,
+    backdropColor: androidx.compose.ui.graphics.Color,
     render: @Composable (NavBackStackEntry) -> Unit,
 ) {
     val keys = entries.map(::PageKey)
@@ -192,7 +186,7 @@ private fun MiuixNavHost(
             transition = NavTransitions.MiuixDefault,
             effects = NavDisplayEffects(
                 cornerClipRadius = if (isPane) 0.dp else cornerRadius,
-                backdropColor = MiuixTheme.colorScheme.surface,
+                backdropColor = backdropColor,
             ),
         ) {
             entry<PageKey>(contentKey = { it.entry.id }) { page ->

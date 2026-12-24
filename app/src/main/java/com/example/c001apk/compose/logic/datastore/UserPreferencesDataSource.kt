@@ -39,6 +39,10 @@ class UserPreferencesDataSource @Inject constructor(
         userPreferences.updateData { it.copy(navBarItems = value) }
     }
 
+    suspend fun setPredictiveBack(value: Boolean) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(predictiveBack = value) }
+    }
+
     suspend fun setThemeMode(value: ThemeMode) = withContext(Dispatchers.IO) {
         userPreferences.updateData { it.copy(themeMode = value) }
     }

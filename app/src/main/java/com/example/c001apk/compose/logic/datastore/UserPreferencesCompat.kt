@@ -71,6 +71,7 @@ data class UserPreferencesCompat(
     val colorSpec: Int = 0,
     val miuixClassicStyle: Boolean = false,
     val navBarItems: String = "",
+    val predictiveBack: Boolean = true,
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -130,6 +131,7 @@ data class UserPreferencesCompat(
         colorSpec = original.colorSpec,
         miuixClassicStyle = original.miuixClassicStyle,
         navBarItems = original.navBarItems,
+        predictiveBack = if (original.hasPredictiveBack()) original.predictiveBack else true,
     )
 
     @Composable
@@ -197,6 +199,7 @@ data class UserPreferencesCompat(
         .setColorSpec(colorSpec)
         .setMiuixClassicStyle(miuixClassicStyle)
         .setNavBarItems(navBarItems)
+        .setPredictiveBack(predictiveBack)
         .build()
 
     companion object {

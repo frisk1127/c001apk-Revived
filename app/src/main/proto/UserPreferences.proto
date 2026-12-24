@@ -61,6 +61,7 @@ message UserPreferences {
   int32 colorSpec = 55;
   bool miuixClassicStyle = 56;
   string navBarItems = 57;
+  optional bool predictiveBack = 58;
 }
 
 message SavedAccount {
