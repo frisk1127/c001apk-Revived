@@ -59,7 +59,7 @@ enum class ActionType {
     REFRESH, COPY, OPEN, CLEAN, NONE
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WebViewScreen(
     onBackClick: () -> Unit,
@@ -219,10 +219,17 @@ fun WebViewScreen(
 
             // Keep the Chromium viewport fixed while page loading progresses.
             if (progress < 1f) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-                    progress = { animatedProgress }
-                )
+                if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                        progress = { animatedProgress }
+                    )
+                } else {
+                    androidx.compose.material3.LinearWavyProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                    )
+                }
             }
 
         }

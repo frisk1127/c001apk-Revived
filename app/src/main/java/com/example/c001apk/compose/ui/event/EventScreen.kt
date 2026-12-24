@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.SupervisorAccount
 import com.example.c001apk.compose.ui.component.design.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +62,7 @@ import java.util.Locale
 private const val EVENT_RULE_URL = "/page?url=V8_GOODS_ZHONGCE_README"
 private const val EVENT_RULE_TITLE = "酷品-众测规则"
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EventScreen(
     id: String,
@@ -74,15 +76,35 @@ fun EventScreen(
             factory.create(id)
         }
 
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val md3ScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (miuix) Modifier
+                else Modifier.nestedScroll(md3ScrollBehavior.nestedScrollConnection),
+            ),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                navigationIcon = { BackButton(onBackClick) },
-                title = "酷安众测",
-            )
+            if (miuix) {
+                TopAppBar(
+                    windowInsets = WindowInsets.systemBars
+                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    navigationIcon = { BackButton(onBackClick) },
+                    title = "酷安众测",
+                )
+            } else {
+                androidx.compose.material3.MediumFlexibleTopAppBar(
+                    title = { Text("酷安众测") },
+                    navigationIcon = { BackButton(onBackClick) },
+                    scrollBehavior = md3ScrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                )
+            }
         },
     ) { paddingValues ->
         when (val state = viewModel.eventState) {
@@ -236,9 +258,25 @@ private fun EventContent(
         event.sponsorUser?.takeIf { it.isNotEmpty() }?.let { sponsors ->
             item(key = "sponsors") {
                 EventSection(title = "主办方", icon = Icons.Outlined.SupervisorAccount) {
-                    sponsors.forEachIndexed { index, sponsor ->
-                        SponsorRow(sponsor = sponsor, onViewUser = onViewUser)
-                        if (index != sponsors.lastIndex) HorizontalDivider()
+                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                        sponsors.forEachIndexed { index, sponsor ->
+                            SponsorRow(sponsor = sponsor, onViewUser = onViewUser)
+                            if (index != sponsors.lastIndex) HorizontalDivider()
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            sponsors.forEachIndexed { index, sponsor ->
+                                val shape = eventSegmentedShape(index, sponsors.size)
+                                Surface(
+                                    shape = shape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) {
+                                    Box(Modifier.padding(horizontal = 12.dp)) {
+                                        SponsorRow(sponsor = sponsor, onViewUser = onViewUser)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -247,9 +285,25 @@ private fun EventContent(
         event.sponsorPrize?.takeIf { it.isNotEmpty() }?.let { prizes ->
             item(key = "prizes") {
                 EventSection(title = "活动奖品", icon = Icons.Outlined.CardGiftcard) {
-                    prizes.forEachIndexed { index, prize ->
-                        PrizeRow(prize)
-                        if (index != prizes.lastIndex) HorizontalDivider()
+                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                        prizes.forEachIndexed { index, prize ->
+                            PrizeRow(prize)
+                            if (index != prizes.lastIndex) HorizontalDivider()
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            prizes.forEachIndexed { index, prize ->
+                                val shape = eventSegmentedShape(index, prizes.size)
+                                Surface(
+                                    shape = shape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) {
+                                    Box(Modifier.padding(horizontal = 12.dp)) {
+                                        PrizeRow(prize)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -258,36 +312,84 @@ private fun EventContent(
         event.tabList?.takeIf { it.isNotEmpty() }?.let { tabs ->
             item(key = "tabs") {
                 EventSection(title = "相关内容") {
-                    tabs.forEachIndexed { index, tab ->
-                        val title = tab.title.orEmpty()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    enabled = !tab.url.isNullOrBlank(),
-                                    onClick = rememberHapticClick {
-                                        tab.url?.let { onOpenTab(it, title) }
-                                    },
+                    if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                        tabs.forEachIndexed { index, tab ->
+                            val title = tab.title.orEmpty()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        enabled = !tab.url.isNullOrBlank(),
+                                        onClick = rememberHapticClick {
+                                            tab.url?.let { onOpenTab(it, title) }
+                                        },
+                                    )
+                                    .padding(vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                .padding(vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.outline,
-                            )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.outline,
+                                )
+                            }
+                            if (index != tabs.lastIndex) HorizontalDivider()
                         }
-                        if (index != tabs.lastIndex) HorizontalDivider()
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            tabs.forEachIndexed { index, tab ->
+                                val title = tab.title.orEmpty()
+                                val shape = eventSegmentedShape(index, tabs.size)
+                                Surface(
+                                    shape = shape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(
+                                                enabled = !tab.url.isNullOrBlank(),
+                                                onClick = rememberHapticClick {
+                                                    tab.url?.let { onOpenTab(it, title) }
+                                                },
+                                            )
+                                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.outline,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+private fun eventSegmentedShape(index: Int, total: Int): androidx.compose.foundation.shape.RoundedCornerShape {
+    val outer = 16.dp
+    val inner = 6.dp
+    return when {
+        total <= 1 -> androidx.compose.foundation.shape.RoundedCornerShape(outer)
+        index == 0 -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+        index == total - 1 -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+        else -> androidx.compose.foundation.shape.RoundedCornerShape(inner)
     }
 }
 

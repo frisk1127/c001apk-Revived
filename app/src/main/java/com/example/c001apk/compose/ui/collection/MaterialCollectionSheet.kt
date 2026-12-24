@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -115,15 +116,24 @@ internal fun MaterialCollectionSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        items(state.collections, key = { requireNotNull(it.id) }) { folder ->
+                        itemsIndexed(state.collections, key = { _, it -> requireNotNull(it.id) }) { index, folder ->
                             val checked = folder.id in state.selectedIds
+                            val total = state.collections.size
+                            val outer = 18.dp
+                            val inner = 6.dp
+                            val itemShape = when {
+                                total <= 1 -> androidx.compose.foundation.shape.RoundedCornerShape(outer)
+                                index == 0 -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+                                index == total - 1 -> androidx.compose.foundation.shape.RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+                                else -> androidx.compose.foundation.shape.RoundedCornerShape(inner)
+                            }
                             ListItem(headlineContent = { Text(folder.title?.takeIf(String::isNotBlank) ?: "默认收藏夹") },
                                 leadingContent = { Icon(Icons.Outlined.Folder, null) },
                                 trailingContent = { Checkbox(checked, onCheckedChange = null, enabled = !state.saving) },
-                                modifier = Modifier.clip(MaterialTheme.shapes.medium).toggleable(checked,
+                                modifier = Modifier.padding(vertical = 1.dp).clip(itemShape).toggleable(checked,
                                     enabled = !state.saving, role = Role.Checkbox, onValueChange = { haptic(); onToggle(requireNotNull(folder.id)) }),
                                 colors = ListItemDefaults.colors(containerColor = if (checked) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerLow))
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh))
                         }
                     }
                 }

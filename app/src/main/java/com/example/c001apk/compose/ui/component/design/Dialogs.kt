@@ -131,6 +131,7 @@ fun DropdownMenu(
         ) {
             androidx.compose.material3.DropdownMenuGroup(
                 shapes = androidx.compose.material3.MenuDefaults.groupShape(index = 0, count = 1),
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.verticalScroll(scrollState),
                 content = content,
             )

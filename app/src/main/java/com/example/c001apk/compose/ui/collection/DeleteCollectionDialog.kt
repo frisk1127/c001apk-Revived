@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeleteCollectionDialog(
     title: String,
@@ -116,19 +117,30 @@ fun DeleteCollectionDialog(
             text = {
                 Column {
                     Text(message)
-                    if (deleting) androidx.compose.material3.LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
+                    if (deleting) androidx.compose.material3.LinearWavyProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    )
                     error?.let { Text(it, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error) }
                 }
             },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = rememberHapticClick(onClick = onConfirm), enabled = !deleting,
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                androidx.compose.material3.TextButton(
+                    onClick = rememberHapticClick(onClick = onConfirm),
+                    enabled = !deleting,
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
                     Text(if (deleting) "正在删除…" else "删除")
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = rememberHapticClick(onClick = onDismiss), enabled = !deleting) { Text("取消") }
+                androidx.compose.material3.TextButton(
+                    onClick = rememberHapticClick(onClick = onDismiss),
+                    enabled = !deleting,
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                ) { Text("取消") }
             },
             properties = DialogProperties(dismissOnBackPress = !deleting, dismissOnClickOutside = !deleting),
         )

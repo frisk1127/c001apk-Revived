@@ -31,32 +31,41 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun SearchInputBar(query: String, onQueryChange: (String) -> Unit, onSearch: (String) -> Unit,
     hint: String, onBack: () -> Unit, focusRequester: FocusRequester) {
     if (!com.example.c001apk.compose.ui.theme.isMiuix()) {
-        TopAppBar(
-            navigationIcon = { BackButton(onBack) },
-            title = {
-                androidx.compose.material3.TextField(
-                    value = query, onValueChange = onQueryChange, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer)
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            BackButton(onBack)
+            androidx.compose.material3.Surface(
+                modifier = Modifier.weight(1f),
+                shape = CircleShape,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                androidx.compose.material3.SearchBarDefaults.InputField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    onSearch = onSearch,
+                    expanded = true,
+                    onExpandedChange = {},
                     placeholder = { androidx.compose.material3.Text(hint, maxLines = 1) },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null) },
                     trailingIcon = {
-                        if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { onQueryChange("") }) {
+                        if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
                             androidx.compose.material3.Icon(Icons.Default.Close, "清空搜索词")
                         }
                     },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
-            },
-            actions = {
-                androidx.compose.material3.IconButton(onClick = { onSearch(query) }) {
-                    androidx.compose.material3.Icon(Icons.Default.Search, "搜索")
-                }
-            },
-        )
+            }
+            IconButton(onClick = { onSearch(query) }) {
+                androidx.compose.material3.Icon(Icons.Default.Search, "搜索")
+            }
+        }
         return
     }
     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false

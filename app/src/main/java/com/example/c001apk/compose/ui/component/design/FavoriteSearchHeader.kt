@@ -160,7 +160,7 @@ fun FavoriteSearchHeader(
             Row(Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.IconButton(onClick = close) {
+                IconButton(onClick = close) {
                     androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, "退出搜索")
                 }
                 androidx.compose.material3.Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge,
@@ -171,7 +171,7 @@ fun FavoriteSearchHeader(
                         placeholder = { androidx.compose.material3.Text(hint, maxLines = 1) },
                         leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null) },
                         trailingIcon = {
-                            if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { onQueryChange("") }) {
+                            if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
                                 androidx.compose.material3.Icon(Icons.Default.Close, "清空搜索词")
                             }
                         }, modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),

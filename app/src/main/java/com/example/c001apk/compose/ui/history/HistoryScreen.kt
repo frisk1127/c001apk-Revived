@@ -1,5 +1,7 @@
 package com.example.c001apk.compose.ui.history
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -77,7 +79,7 @@ import java.util.Locale
 
 enum class HistoryType { FAV, HISTORY }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryScreen(
     onBackClick: () -> Unit,
@@ -180,8 +182,15 @@ fun HistoryScreen(
         }
     }
 
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (miuix) Modifier
+                else Modifier.nestedScroll(md3ScrollBehavior.nestedScrollConnection),
+            ),
         topBar = {
             FavoriteSearchHeader(
                 enabled = type == HistoryType.FAV.name,
@@ -192,86 +201,96 @@ fun HistoryScreen(
                 miuixOnBack = onBackClick,
                 miuixActions = miuixHeaderActions,
             ) {
-                TopAppBar(
-                    windowInsets = WindowInsets.systemBars
-                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                    navigationIcon = {
-                        BackButton { onBackClick() }
-                    },
-                    title = pageTitle,
-                    actions = {
-                        if (miuix) {
-                            miuixHeaderActions()
-                        } else {
-                            if (type == HistoryType.FAV.name) {
-                                IconButton(onClick = { searchMode = true }) {
-                                    Icon(Icons.Default.Search, contentDescription = "搜索收藏")
-                                }
-                            }
-                            AnimatedVisibility(
-                                visible = dataList.isNotEmpty(),
-                                enter = fadeIn(),
-                                exit = fadeOut()
+                val md3Actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                    if (type == HistoryType.FAV.name) {
+                        IconButton(onClick = { searchMode = true }) {
+                            Icon(Icons.Default.Search, contentDescription = "搜索收藏")
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = dataList.isNotEmpty(),
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        IconButton(
+                            enabled = !viewModel.isBackupBusy,
+                            onClick = rememberHapticClick { showClearDialog = true }
+                        ) {
+                            Icon(imageVector = Icons.Default.ClearAll, contentDescription = "清空列表")
+                        }
+                    }
+                    if (type == HistoryType.FAV.name) {
+                        Box {
+                            IconButton(
+                                enabled = !viewModel.isBackupBusy,
+                                onClick = rememberHapticClick { showBackupMenu = true }
                             ) {
-                                IconButton(
-                                    enabled = !viewModel.isBackupBusy,
-                                    onClick = rememberHapticClick { showClearDialog = true }
-                                ) {
-                                    Icon(imageVector = Icons.Default.ClearAll, contentDescription = "清空列表")
+                                if (viewModel.isBackupBusy) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "收藏备份")
                                 }
                             }
-                            if (type == HistoryType.FAV.name) {
-                                Box {
-                                    IconButton(
-                                        enabled = !viewModel.isBackupBusy,
-                                        onClick = rememberHapticClick { showBackupMenu = true }
-                                    ) {
-                                        if (viewModel.isBackupBusy) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(24.dp),
-                                                strokeWidth = 2.dp,
-                                            )
-                                        } else {
-                                            Icon(Icons.Default.MoreVert, contentDescription = "收藏备份")
+                            DropdownMenu(
+                                expanded = showBackupMenu,
+                                onDismissRequest = { showBackupMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("导入收藏") },
+                                    enabled = type == HistoryType.FAV.name,
+                                    leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                                    onClick = rememberHapticClick {
+                                        showBackupMenu = false
+                                        try {
+                                            importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                                        } catch (e: Exception) {
+                                            context.makeToast("无法打开文件选择器")
                                         }
-                                    }
-                                    DropdownMenu(
-                                        expanded = showBackupMenu,
-                                        onDismissRequest = { showBackupMenu = false },
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("导入收藏") },
-                                            enabled = type == HistoryType.FAV.name,
-                                            leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
-                                            onClick = rememberHapticClick {
-                                                showBackupMenu = false
-                                                try {
-                                                    importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                                                } catch (e: Exception) {
-                                                    context.makeToast("无法打开文件选择器")
-                                                }
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("导出收藏") },
-                                            leadingIcon = { Icon(Icons.Default.Upload, contentDescription = null) },
-                                            enabled = type == HistoryType.FAV.name && dataList.isNotEmpty(),
-                                            onClick = rememberHapticClick {
-                                                showBackupMenu = false
-                                                val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date())
-                                                try {
-                                                    exportLauncher.launch("c001apk_favorites_$date.json")
-                                                } catch (e: Exception) {
-                                                    context.makeToast("无法打开文件选择器")
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("导出收藏") },
+                                    leadingIcon = { Icon(Icons.Default.Upload, contentDescription = null) },
+                                    enabled = type == HistoryType.FAV.name && dataList.isNotEmpty(),
+                                    onClick = rememberHapticClick {
+                                        showBackupMenu = false
+                                        val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date())
+                                        try {
+                                            exportLauncher.launch("c001apk_favorites_$date.json")
+                                        } catch (e: Exception) {
+                                            context.makeToast("无法打开文件选择器")
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
-                )
+                }
+                if (miuix) {
+                    TopAppBar(
+                        windowInsets = WindowInsets.systemBars
+                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        navigationIcon = {
+                            BackButton { onBackClick() }
+                        },
+                        title = pageTitle,
+                        actions = { miuixHeaderActions() },
+                    )
+                } else {
+                    androidx.compose.material3.MediumFlexibleTopAppBar(
+                        title = { Text(pageTitle) },
+                        navigationIcon = { BackButton { onBackClick() } },
+                        actions = md3Actions,
+                        scrollBehavior = md3ScrollBehavior,
+                        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+                            scrolledContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                    )
+                }
             }
         },
     ) { paddingValues ->

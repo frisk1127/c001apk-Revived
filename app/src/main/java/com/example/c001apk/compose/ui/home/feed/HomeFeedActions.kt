@@ -73,24 +73,37 @@ internal fun HomeFeedActions(
                 exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.8f) +
                     shrinkVertically(shrinkTowards = Alignment.Bottom),
             ) {
-                FloatingActionButton(
-                    modifier = Modifier.padding(bottom = if (canPublish) 12.dp else 0.dp),
-                    containerColor = buttonColor,
-                    contentColor = iconColor,
-                    onClick = rememberHapticClick {
-                        if (!returningToTop) {
-                            returningToTop = true
-                            scope.launch {
-                                try {
-                                    listState.animateScrollToItem(0)
-                                } finally {
-                                    returningToTop = false
-                                }
+                val onScrollTop = rememberHapticClick {
+                    if (!returningToTop) {
+                        returningToTop = true
+                        scope.launch {
+                            try {
+                                listState.animateScrollToItem(0)
+                            } finally {
+                                returningToTop = false
                             }
                         }
-                    },
-                ) {
-                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "回到顶部")
+                    }
+                }
+                if (miuix) {
+                    FloatingActionButton(
+                        modifier = Modifier.padding(bottom = if (canPublish) 12.dp else 0.dp),
+                        containerColor = buttonColor,
+                        contentColor = iconColor,
+                        onClick = onScrollTop,
+                    ) {
+                        Icon(Icons.Rounded.ArrowUpward, contentDescription = "回到顶部")
+                    }
+                } else {
+                    androidx.compose.material3.SmallFloatingActionButton(
+                        modifier = Modifier.padding(bottom = if (canPublish) 12.dp else 0.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = onScrollTop,
+                    ) {
+                        Icon(Icons.Rounded.ArrowUpward, contentDescription = "回到顶部")
+                    }
                 }
             }
             if (canPublish) {

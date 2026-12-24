@@ -388,6 +388,7 @@ internal fun HomeTabEditorDialog(
                         actions = {
                             androidx.compose.material3.FilledTonalButton(
                                 onClick = { finishMd3(true) },
+                                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                                 modifier = Modifier.padding(end = 8.dp),
                             ) {
                                 Text("完成")

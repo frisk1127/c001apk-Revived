@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TopAppBar
@@ -50,7 +52,7 @@ import com.example.c001apk.compose.util.makeToast
 /**
  * Created by bggRGjQaUbCoE on 2024/6/21
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionScreen(
     onBackClick: () -> Unit,
@@ -72,20 +74,39 @@ fun CollectionScreen(
     val shouldShowTitle by remember {
         derivedStateOf { lazyListState.firstVisibleItemIndex > 0 }
     }
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val md3ScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (miuix) Modifier
+                else Modifier.nestedScroll(md3ScrollBehavior.nestedScrollConnection),
+            ),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                navigationIcon = {
-                    BackButton {
-                        onBackClick()
-                    }
-                },
-                title = if (shouldShowTitle) viewModel.title else "收藏单"
-            )
+            if (miuix) {
+                TopAppBar(
+                    windowInsets = WindowInsets.systemBars
+                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    navigationIcon = {
+                        BackButton {
+                            onBackClick()
+                        }
+                    },
+                    title = if (shouldShowTitle) viewModel.title else "收藏单"
+                )
+            } else {
+                androidx.compose.material3.MediumFlexibleTopAppBar(
+                    title = { Text(if (shouldShowTitle) viewModel.title else "收藏单") },
+                    navigationIcon = { BackButton { onBackClick() } },
+                    scrollBehavior = md3ScrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                )
+            }
         }
     ) { paddingValues ->
         val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()
