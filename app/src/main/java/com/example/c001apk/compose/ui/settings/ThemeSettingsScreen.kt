@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.settings
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 
 import android.annotation.SuppressLint
@@ -561,11 +562,12 @@ private fun KsuThemePreviewCard() {
         .coerceIn(0.45f, 0.62f)
     val colorScheme = MaterialTheme.colorScheme
 
+    val previewWidth = (configuration.screenWidthDp * 0.42f).dp.coerceIn(156.dp, 210.dp)
+
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 200.dp)
-                .fillMaxWidth(0.42f)
+                .width(previewWidth)
                 .aspectRatio(screenRatio),
             color = colorScheme.surfaceContainer,
             shape = RoundedCornerShape(20.dp),

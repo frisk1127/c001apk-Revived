@@ -340,7 +340,11 @@ fun NavLayoutEditorSheet(
                                             },
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(AppGlyphs.DragGrip, "长按拖动排序")
+                                            Icon(
+                                                AppGlyphs.DragGrip,
+                                                "长按拖动排序",
+                                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                            )
                                         }
                                     },
                                     onCheckedChange = { enabled ->

@@ -289,7 +289,11 @@ internal fun HomeTabEditorDialog(
                                                     onDrag = ::moveDraggedTab,
                                                 )
                                             }, contentAlignment = Alignment.Center) {
-                                                Icon(com.example.c001apk.compose.ui.component.design.AppGlyphs.DragGrip, "长按拖动排序")
+                                                Icon(
+                                                    com.example.c001apk.compose.ui.component.design.AppGlyphs.DragGrip,
+                                                    "长按拖动排序",
+                                                    tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                                )
                                             }
                                         },
                                         onCheckedChange = { enabled ->
