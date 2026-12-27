@@ -81,9 +81,12 @@ object ImageShowUtil {
             if (urlList.size != 1)
                 setIndicator(CircleIndexIndicator())
             views(nineGridView.getImageViews().toTypedArray())
+            exitTopClipPx(nineGridView.exitTopClipPx)
             autoLoadTarget(autoLoadOriginal)
-            fragmentCoverLoader {
-                DefaultTargetFragmentCover()
+            if (!autoLoadOriginal && thumbnailList.indices.any { thumbnailList[it] != originList[it] }) {
+                fragmentCoverLoader {
+                    DefaultTargetFragmentCover()
+                }
             }
             setOnMojitoListener(
                 object : SimpleMojitoViewCallback() {
@@ -155,18 +158,25 @@ object ImageShowUtil {
             when {
                 !autoLoadOriginal && originList[index].mayContainCoolApkRichMedia() -> originList[index]
                 url.contains(SUFFIX_THUMBNAIL) -> url.http2https
-                else -> "${originList[index]}$SUFFIX_THUMBNAIL"
+                else -> originList[index]
             }
         }
+        val hasDistinctThumbnails = thumbnailList.indices.any { thumbnailList[it] != originList[it] }
         Mojito.start(context) {
-            urls(thumbnailList, originList)
+            if (hasDistinctThumbnails) {
+                urls(thumbnailList, originList)
+            } else {
+                urls(originList)
+            }
             val mediaFactories = enableRichMedia(
                 urls = originList,
-                previewUrls = thumbnailList,
+                previewUrls = if (hasDistinctThumbnails) thumbnailList else null,
             )
-            autoLoadTarget(autoLoadOriginal)
-            fragmentCoverLoader {
-                DefaultTargetFragmentCover()
+            autoLoadTarget(autoLoadOriginal || !hasDistinctThumbnails)
+            if (!autoLoadOriginal && hasDistinctThumbnails) {
+                fragmentCoverLoader {
+                    DefaultTargetFragmentCover()
+                }
             }
             progressLoader {
                 DefaultPercentProgress()
@@ -210,6 +220,7 @@ object ImageShowUtil {
         url: String,
         cookie: String? = null,
         userAgent: String? = null,
+        exitTopClipPx: Int = 0,
     ) {
         imageView.mojito(
             url = url,
@@ -217,6 +228,7 @@ object ImageShowUtil {
                 val mediaFactories = enableRichMedia(
                     urls = listOf(url),
                 )
+                exitTopClipPx(exitTopClipPx)
                 progressLoader {
                     DefaultPercentProgress()
                 }
@@ -396,6 +408,9 @@ object ImageShowUtil {
         val mediaHints = urls.map(String::coolApkRichMediaHint)
         val richMediaPositions = urls.indices
             .filterTo(mutableSetOf()) { mediaHints[it] != RichMediaHint.NONE }
+        if (urls.any { it.contains("-uhdr", ignoreCase = true) || it.contains("-xhdr", ignoreCase = true) }) {
+            preferHdrColorMode(true)
+        }
         val gifPositions = urls.indices
             .filterTo(mutableSetOf()) { urls[it].isGifUrl }
         if (richMediaPositions.isEmpty() && gifPositions.isEmpty()) return mediaFactories

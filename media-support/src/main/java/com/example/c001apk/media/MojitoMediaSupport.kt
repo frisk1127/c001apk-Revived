@@ -197,7 +197,10 @@ class MojitoMediaImageFactory(
             if (mediaInfo.hasUltraHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 var ctx = view.context
                 while (ctx is android.content.ContextWrapper && ctx !is Activity) ctx = ctx.baseContext
-                (ctx as? Activity)?.window?.colorMode = ActivityInfo.COLOR_MODE_HDR
+                val win = (ctx as? Activity)?.window
+                if (win != null && win.colorMode != ActivityInfo.COLOR_MODE_HDR) {
+                    win.colorMode = ActivityInfo.COLOR_MODE_HDR
+                }
             }
             contentLoader?.bind(file, mediaInfo)
         }

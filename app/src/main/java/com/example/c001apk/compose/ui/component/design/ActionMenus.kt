@@ -165,13 +165,21 @@ fun MiuixCascadingMenuButton(
         }
     }
 
+    LaunchedEffect(expanded) {
+        if (!expanded && (stacked || activeChild != null)) {
+            kotlinx.coroutines.delay(260)
+            if (!expanded) {
+                stacked = false
+                activeChild = null
+            }
+        }
+    }
+
     RegisterGlassOverlay {
         GlassTransformPopup(
             show = expanded,
             onDismissRequest = {
                 showSecondary = false
-                stacked = false
-                activeChild = null
                 expanded = false
             },
             anchor = anchor,
@@ -216,7 +224,9 @@ fun MiuixCascadingMenuButton(
             backdrop = backdrop,
             materialAnchor = anchor,
             sizing = GlassPopupSizing(minWidth = primaryWidth),
-            onDismissFinished = { stacked = false },
+            onDismissFinished = {
+                if (expanded) stacked = false
+            },
         ) {
             activeChild?.children.orEmpty().forEach { subItem ->
                 GlassPopupItem(
@@ -227,8 +237,6 @@ fun MiuixCascadingMenuButton(
                     onClick = {
                         haptic()
                         showSecondary = false
-                        stacked = false
-                        activeChild = null
                         expanded = false
                         subItem.onClick?.invoke()
                     },

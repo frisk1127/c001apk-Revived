@@ -7,7 +7,16 @@ import android.os.Build.VERSION.SDK_INT
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.example.c001apk.compose.ui.component.LocalImageExitTopClipPx
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.animation.core.Spring.StiffnessLow
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -287,9 +296,22 @@ fun FeedScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+    var topHeaderBottomPx by remember { mutableIntStateOf(0) }
+    var md3SortBottomPx by remember { mutableIntStateOf(0) }
+    val activeExitTopClipPx = if (!miuix && shouldShowSortCard) {
+        maxOf(topHeaderBottomPx, md3SortBottomPx)
+    } else {
+        topHeaderBottomPx
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
+            Box(
+                modifier = Modifier.onGloballyPositioned {
+                    topHeaderBottomPx = it.boundsInWindow().bottom.toInt()
+                }
+            ) {
             TopAppBar(
                 pinnedBottomContent = if (miuix && hasFeedSuccess) ({
                     commentHeader(true)
@@ -459,6 +481,7 @@ fun FeedScreen(
                     }
                 }
             )
+            }
         },
         floatingActionButton = {
             if (isLogin && viewModel.feedState is LoadingState.Success) {
@@ -508,6 +531,7 @@ fun FeedScreen(
             }
         }
 
+        CompositionLocalProvider(LocalImageExitTopClipPx provides activeExitTopClipPx) {
         RefreshContainer(
             indicatorTopInset = if (overlayTop) effectiveTopPadding else 0.dp,
             modifier = Modifier.padding(
@@ -760,28 +784,50 @@ fun FeedScreen(
 
             }
             if (shouldShowSortCard && !miuix) {
-                FeedReplySortCard(
-                    replyCount = viewModel.replyCount,
-                    selected = selected,
-                    updateSortReply = { index ->
-                        setReplyType(index)
-                        viewModel.isViewReply = true
-                        viewModel.refresh()
+                Box(
+                    modifier = Modifier.onGloballyPositioned {
+                        md3SortBottomPx = it.boundsInWindow().bottom.toInt()
                     }
-                )
+                ) {
+                    FeedReplySortCard(
+                        replyCount = viewModel.replyCount,
+                        selected = selected,
+                        updateSortReply = { index ->
+                            setReplyType(index)
+                            viewModel.isViewReply = true
+                            viewModel.refresh()
+                        }
+                    )
+                }
             }
 
+        }
         }
 
     }
 
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+    var isDraggingSheet by remember { mutableStateOf(false) }
+    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    var sheetHeightPx by remember { mutableFloatStateOf(0f) }
+
     fun resetBottomSheet() {
         openBottomSheet = false
+        dragOffsetPx = 0f
+        isDraggingSheet = false
+        predictiveBackProgress = 0f
         viewModel.resetReplyState()
     }
 
-    androidx.activity.compose.BackHandler(enabled = openBottomSheet) {
-        resetBottomSheet()
+    PredictiveBackHandler(enabled = openBottomSheet) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                predictiveBackProgress = backEvent.progress.coerceIn(0f, 1f)
+            }
+            resetBottomSheet()
+        } catch (_: CancellationException) {
+            predictiveBackProgress = 0f
+        }
     }
 
     val topInsetPx = WindowInsets.systemBars.getTop(LocalDensity.current)
@@ -789,17 +835,28 @@ fun FeedScreen(
     val sheetBg = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
         else MaterialTheme.colorScheme.surfaceContainerLow
     val sheetShape = RoundedCornerShape(topStart = if (miuix) 26.dp else 28.dp, topEnd = if (miuix) 26.dp else 28.dp)
-    var dragOffsetPx by remember { mutableStateOf(0f) }
+    val animatedDragOffset by animateFloatAsState(
+        targetValue = dragOffsetPx,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "replySheetDrag",
+    )
+    val animatedPredictiveProgress by animateFloatAsState(
+        targetValue = predictiveBackProgress,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "replySheetPredictiveBack",
+    )
+    val effectiveDragOffset = if (isDraggingSheet) dragOffsetPx else animatedDragOffset
+    val effectivePredictive = if (predictiveBackProgress > 0f) predictiveBackProgress else animatedPredictiveProgress
 
     AnimatedVisibility(
         visible = openBottomSheet,
-        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)),
-        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(280, easing = FastOutSlowInEasing)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = 0.45f * (1f - effectivePredictive * 0.6f)))
                 .clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null,
@@ -810,8 +867,12 @@ fun FeedScreen(
 
     AnimatedVisibility(
         visible = openBottomSheet,
-        enter = slideInVertically(androidx.compose.animation.core.tween(260)) { it },
-        exit = slideOutVertically(androidx.compose.animation.core.tween(200)) { it },
+        enter = slideInVertically(
+            androidx.compose.animation.core.tween(320, easing = FastOutSlowInEasing)
+        ) { it },
+        exit = slideOutVertically(
+            androidx.compose.animation.core.tween(300, easing = FastOutSlowInEasing)
+        ) { it },
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(top = topInset + 24.dp),
@@ -819,7 +880,14 @@ fun FeedScreen(
         androidx.compose.foundation.layout.Column(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { translationY = dragOffsetPx.coerceAtLeast(0f) }
+                .onGloballyPositioned { sheetHeightPx = it.size.height.toFloat() }
+                .graphicsLayer {
+                    val predictiveOffset = effectivePredictive * (sheetHeightPx.coerceAtLeast(600f) * 0.32f)
+                    translationY = (effectiveDragOffset + predictiveOffset).coerceAtLeast(0f)
+                    val s = 1f - effectivePredictive * 0.04f
+                    scaleX = s
+                    scaleY = s
+                }
                 .clip(sheetShape)
                 .background(sheetBg)
                 .clickable(
@@ -833,15 +901,19 @@ fun FeedScreen(
                     .fillMaxWidth()
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
+                            onDragStart = { isDraggingSheet = true },
                             onDragEnd = {
+                                isDraggingSheet = false
                                 if (dragOffsetPx > 180f) {
-                                    dragOffsetPx = 0f
                                     resetBottomSheet()
                                 } else {
                                     dragOffsetPx = 0f
                                 }
                             },
-                            onDragCancel = { dragOffsetPx = 0f },
+                            onDragCancel = {
+                                isDraggingSheet = false
+                                dragOffsetPx = 0f
+                            },
                             onVerticalDrag = { _, dragAmount ->
                                 dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
                             },

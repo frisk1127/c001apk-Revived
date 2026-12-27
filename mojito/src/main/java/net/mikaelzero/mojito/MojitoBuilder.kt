@@ -35,9 +35,15 @@ class MojitoBuilder {
     private var footerSize: Int = 0
     private var autoLoadTarget: Boolean = true
     private var predictiveBackPreview: Boolean = false
+    private var exitTopClipPx: Int = 0
+    private var preferHdrColorMode: Boolean = false
     private val previewBitmaps = hashMapOf<Int, Bitmap>()
 
     fun predictiveBackPreview(enabled: Boolean) = apply { predictiveBackPreview = enabled }
+
+    fun exitTopClipPx(px: Int) = apply { exitTopClipPx = px.coerceAtLeast(0) }
+
+    fun preferHdrColorMode(enabled: Boolean) = apply { preferHdrColorMode = enabled }
 
     internal fun previewBitmaps(): Map<Int, Bitmap> = previewBitmaps
 
@@ -352,6 +358,8 @@ class MojitoBuilder {
             footerSize = this.footerSize,
             autoLoadTarget = this.autoLoadTarget,
             predictiveBackPreview = this.predictiveBackPreview,
+            exitTopClipPx = this.exitTopClipPx,
+            preferHdrColorMode = this.preferHdrColorMode,
             errorDrawableResIdList = this.errorDrawableResIdList
         )
     }

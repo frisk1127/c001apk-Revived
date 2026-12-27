@@ -33,6 +33,7 @@ fun ImageView(
 ) {
 
     val prefs = LocalUserPreferences.current
+    val exitTopClipPx = LocalImageExitTopClipPx.current
     val isDarkMode = prefs.isDarkMode()
     val cookie by lazy { "uid=$uid; username=$username; token=$token" }
 
@@ -64,6 +65,7 @@ fun ImageView(
                         url = if (isChat) url else url.http2https,
                         cookie = if (isChat) cookie else null,
                         userAgent = prefs.userAgent,
+                        exitTopClipPx = exitTopClipPx,
                     )
                 }
             }

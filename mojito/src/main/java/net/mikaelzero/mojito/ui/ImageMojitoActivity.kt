@@ -1,6 +1,7 @@
 package net.mikaelzero.mojito.ui
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -70,6 +71,14 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
         } else {
             ImmersionBar.with(this).transparentStatusBar().init()
         }
+        if (DataWrapUtil.config == null) {
+            finish()
+            return
+        }
+        activityConfig = DataWrapUtil.get()!!
+        if (activityConfig.preferHdrColorMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            window.colorMode = ActivityInfo.COLOR_MODE_HDR
+        }
         binding = ActivityImageBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -78,12 +87,6 @@ class ImageMojitoActivity : AppCompatActivity(), IMojitoActivity {
             attach(this@ImageMojitoActivity)
             binding.userCustomLayout.addView(providerView())
         }
-
-        if (DataWrapUtil.config == null) {
-            finish()
-            return
-        }
-        activityConfig = DataWrapUtil.get()!!
         val currentPosition = activityConfig.position
         viewParams = activityConfig.viewParams
 

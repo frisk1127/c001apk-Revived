@@ -61,6 +61,21 @@ public class MojitoView extends FrameLayout {
     private int mOriginWidth;
     private float mOriginCornerRadius = 0f;
     private float mCurrentCornerRadius = 0f;
+    private int mExitTopClipPx = 0;
+
+    public void setExitTopClipPx(int px) {
+        this.mExitTopClipPx = Math.max(0, px);
+    }
+
+    private void applyExitTopClipIfNeeded() {
+        if (mExitTopClipPx > 0 && mOriginTop < mExitTopClipPx && getWidth() > 0 && getHeight() > mExitTopClipPx) {
+            setClipBounds(new Rect(0, mExitTopClipPx, getWidth(), getHeight()));
+        }
+    }
+
+    private boolean isOriginFullyOccludedAboveClip() {
+        return mExitTopClipPx > 0 && mOriginHeight > 0 && (mOriginTop + mOriginHeight) <= mExitTopClipPx;
+    }
 
     private int screenWidth;
     private int screenHeight;
@@ -428,10 +443,11 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0) {
+        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginFullyOccludedAboveClip()) {
             backToMinWithoutViewFromPreview(previewContainer, fullScreenBg);
             return;
         }
+        applyExitTopClipIfNeeded();
         final float startScaleX = previewContainer != null ? previewContainer.getScaleX() : 1f;
         final float startScaleY = previewContainer != null ? previewContainer.getScaleY() : 1f;
         final float startTx = previewContainer != null ? previewContainer.getTranslationX() : 0f;
@@ -525,7 +541,7 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0) {
+        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginFullyOccludedAboveClip()) {
             backToMinWithoutView();
             return;
         }
@@ -643,6 +659,7 @@ public class MojitoView extends FrameLayout {
 
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private void backToMinWithTransition() {
+        applyExitTopClipIfNeeded();
         contentLayout.post(new Runnable() {
             @Override
             public void run() {

@@ -182,6 +182,8 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             handled
         }
 
+        val activityClip = (activity as? ImageMojitoActivity)?.activityConfig?.exitTopClipPx ?: 0
+        binding.mojitoView.setExitTopClipPx(activityClip)
         loadImage()
     }
 
@@ -304,6 +306,8 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        val activityClip = (activity as? ImageMojitoActivity)?.activityConfig?.exitTopClipPx ?: 0
+        binding.mojitoView.setExitTopClipPx(activityClip)
         loadImage()
     }
 

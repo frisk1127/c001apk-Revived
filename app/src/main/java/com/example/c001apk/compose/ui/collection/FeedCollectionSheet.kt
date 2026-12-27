@@ -11,27 +11,31 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.design.*
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
+import com.example.c001apk.compose.ui.theme.isMiuixOs4
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +49,7 @@ fun FeedCollectionSheet(
     onCreate: (String, Boolean) -> Unit,
 ) {
     val miuix = isMiuix()
+    val os4 = isMiuixOs4()
     val keyboard = LocalSoftwareKeyboardController.current
     val compactForm = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val performHaptic = rememberHapticClick {}
@@ -76,104 +81,229 @@ fun FeedCollectionSheet(
     }
     if (miuix) {
         GlobalPopupBlur(show)
-        GlassBottomSheet(
-            show = show, title = if (creating) "新建收藏夹" else "收藏到云端",
-            backdrop = activeWindowGlassBackdrop(),
-            allowDismiss = !state.saving, onDismissRequest = onDismiss,
-            onDismissFinished = { resetForm() },
-            startAction = {
-                CollectionSheetAction(enabled = !state.saving, compact = compactForm, onClick = cancel) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Close,
-                        if (creating) "取消新建" else "关闭", tint = MiuixTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(24.dp))
-                }
-            },
-            endAction = {
-                CollectionSheetAction(enabled = canSave, compact = compactForm, onClick = confirm) {
-                    top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Ok,
-                        if (creating) "新建并收藏" else "确认收藏",
-                        modifier = Modifier.size(24.dp),
-                        tint = if (canSave) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant)
-                }
-            },
-        ) { innerPadding ->
-            Column(Modifier.fillMaxWidth().padding(innerPadding).windowInsetsPadding(
-                WindowInsets.navigationBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Bottom),
-            )) {
-                LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 8.dp)) {
-                    if (state.loading || state.saving) item {
-                        Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            top.yukonga.miuix.kmp.basic.CircularProgressIndicator(Modifier.size(24.dp))
-                            top.yukonga.miuix.kmp.basic.Text(if (state.saving) "正在保存…" else "正在加载收藏夹")
+        val sheetTitle = if (creating) "新建收藏夹" else "收藏到云端"
+        val startBtn: @Composable () -> Unit = {
+            CollectionSheetAction(enabled = !state.saving, compact = compactForm, onClick = cancel) {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    MiuixSymbols.Close,
+                    if (creating) "取消新建" else "关闭",
+                    tint = MiuixTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        val endBtn: @Composable () -> Unit = {
+            CollectionSheetAction(enabled = canSave, compact = compactForm, onClick = confirm) {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    MiuixSymbols.Ok,
+                    if (creating) "新建并收藏" else "确认收藏",
+                    modifier = Modifier.size(22.dp),
+                    tint = if (canSave) MiuixTheme.colorScheme.primary
+                    else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                )
+            }
+        }
+        val sheetContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(innerPadding)
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Bottom),
+                    ),
+            ) {
+                LazyColumn(
+                    Modifier.weight(1f, fill = false),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (state.loading || state.saving) {
+                        item(key = "progress") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    top.yukonga.miuix.kmp.basic.CircularProgressIndicator(Modifier.size(22.dp))
+                                    top.yukonga.miuix.kmp.basic.Text(
+                                        if (state.saving) "正在保存…" else "正在加载收藏夹",
+                                        style = MiuixTheme.textStyles.body2,
+                                    )
+                                }
+                            }
                         }
                     }
-                    state.error?.let { error -> item {
-                        top.yukonga.miuix.kmp.basic.Text(error, color = MiuixTheme.colorScheme.error,
-                            modifier = Modifier.padding(vertical = 12.dp))
-                    } }
-                    if (!state.loading && !state.loaded) item {
-                        BasicComponent(title = "重试", modifier = Modifier.collectionSheetRow(),
-                            onClick = rememberHapticClick(onClick = onRetry))
+                    state.error?.let { error ->
+                        item(key = "error") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                            ) {
+                                top.yukonga.miuix.kmp.basic.Text(
+                                    error,
+                                    color = MiuixTheme.colorScheme.error,
+                                    style = MiuixTheme.textStyles.body2,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                )
+                            }
+                        }
+                    }
+                    if (!state.loading && !state.loaded) {
+                        item(key = "retry") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                            ) {
+                                BasicComponent(
+                                    title = "重新加载",
+                                    modifier = Modifier.collectionSheetRow(),
+                                    onClick = rememberHapticClick(onClick = onRetry),
+                                )
+                            }
+                        }
                     }
                     if (state.loaded) {
                         if (creating) {
-                            item {
-                                top.yukonga.miuix.kmp.basic.TextField(
-                                    value = title, onValueChange = { title = it }, label = "收藏夹名称",
-                                    singleLine = true, enabled = !state.saving,
-                                    useLabelAsPlaceholder = true,
-                                    insideMargin = DpSize(TextFieldDefaults.InsideMargin.width, if (compactForm) 8.dp else 14.dp),
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                    keyboardActions = KeyboardActions(onDone = { confirm() }),
-                                )
-                            }
-                            item {
-                                val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
-                                CompositionLocalProvider(LocalHapticFeedback provides switchHaptics.hapticFeedback) {
-                                    SwitchPreference(
-                                        title = "公开收藏夹", summary = "关闭后仅自己可见",
-                                        checked = isPublic,
-                                        onCheckedChange = {
-                                            switchHaptics.triggerIfNotHandledBySwitch()
-                                            isPublic = it
-                                        },
+                            item(key = "create-form") {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    top.yukonga.miuix.kmp.basic.TextField(
+                                        value = title,
+                                        onValueChange = { title = it },
+                                        label = "收藏夹名称",
+                                        singleLine = true,
                                         enabled = !state.saving,
-                                        modifier = Modifier.collectionSheetRow(enabled = !state.saving),
-                                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                        useLabelAsPlaceholder = true,
+                                        insideMargin = DpSize(
+                                            TextFieldDefaults.InsideMargin.width,
+                                            if (compactForm) 10.dp else 14.dp,
+                                        ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(onDone = { confirm() }),
+                                    )
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.defaultColors(
+                                            color = MiuixTheme.colorScheme.surfaceContainer,
+                                        ),
+                                    ) {
+                                        val switchHaptics =
+                                            com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
+                                        CompositionLocalProvider(LocalHapticFeedback provides switchHaptics.hapticFeedback) {
+                                            SwitchPreference(
+                                                title = "公开收藏夹",
+                                                summary = "关闭后仅自己可见",
+                                                checked = isPublic,
+                                                onCheckedChange = {
+                                                    switchHaptics.triggerIfNotHandledBySwitch()
+                                                    isPublic = it
+                                                },
+                                                enabled = !state.saving,
+                                                modifier = Modifier.collectionSheetRow(enabled = !state.saving),
+                                                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (state.collections.isEmpty()) {
+                            item(key = "empty") {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                                ) {
+                                    top.yukonga.miuix.kmp.basic.Text(
+                                        "暂无收藏夹，点击下方新建一个",
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
                                 }
                             }
                         } else {
-                            if (state.collections.isEmpty()) item {
-                                top.yukonga.miuix.kmp.basic.Text("暂无收藏夹", modifier = Modifier.padding(vertical = 16.dp),
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                            }
-                            items(state.collections, key = { requireNotNull(it.id) }) { collection ->
-                                CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
-                                    CheckboxPreference(
-                                        title = collection.title?.takeIf { it.isNotBlank() } ?: "默认收藏夹",
-                                        checked = collection.id in state.selectedIds,
-                                        onCheckedChange = { performHaptic(); onToggle(requireNotNull(collection.id)) },
-                                        checkboxLocation = CheckboxLocation.End, enabled = !state.saving,
-                                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                                        modifier = Modifier.collectionSheetRow(enabled = !state.saving),
+                            item(key = "collections-group") {
+                                Column {
+                                    SmallTitle(
+                                        text = "选择收藏夹",
+                                        insideMargin = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                                     )
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.defaultColors(
+                                            color = MiuixTheme.colorScheme.surfaceContainer,
+                                        ),
+                                    ) {
+                                        state.collections.forEach { collection ->
+                                            val id = requireNotNull(collection.id)
+                                            CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
+                                                CheckboxPreference(
+                                                    title = collection.title?.takeIf { it.isNotBlank() } ?: "默认收藏夹",
+                                                    checked = id in state.selectedIds,
+                                                    onCheckedChange = { performHaptic(); onToggle(id) },
+                                                    checkboxLocation = CheckboxLocation.End,
+                                                    enabled = !state.saving,
+                                                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                                    modifier = Modifier.collectionSheetRow(enabled = !state.saving),
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 if (state.loaded && !creating) {
-                    BasicComponent(
-                        title = "新建收藏夹", onClick = rememberHapticClick { creating = true }, enabled = !state.saving,
-                        modifier = Modifier.padding(bottom = 8.dp).collectionSheetRow(enabled = !state.saving),
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        startAction = { top.yukonga.miuix.kmp.basic.Icon(MiuixSymbols.Add, null,
-                            tint = MiuixTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp).size(24.dp)) },
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                    ) {
+                        BasicComponent(
+                            title = "新建收藏夹",
+                            onClick = rememberHapticClick { creating = true },
+                            enabled = !state.saving,
+                            modifier = Modifier.collectionSheetRow(enabled = !state.saving),
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            startAction = {
+                                top.yukonga.miuix.kmp.basic.Icon(
+                                    MiuixSymbols.Add,
+                                    null,
+                                    tint = MiuixTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(end = 10.dp).size(22.dp),
+                                )
+                            },
+                        )
+                    }
                 }
+            }
+        }
+        if (os4) {
+            GlassBottomSheet(
+                show = show,
+                title = sheetTitle,
+                backdrop = activeWindowGlassBackdrop(),
+                allowDismiss = !state.saving,
+                onDismissRequest = onDismiss,
+                onDismissFinished = { resetForm() },
+                startAction = startBtn,
+                endAction = endBtn,
+                content = sheetContent,
+            )
+        } else {
+            OverlayBottomSheet(
+                show = show,
+                title = sheetTitle,
+                allowDismiss = !state.saving,
+                onDismissRequest = onDismiss,
+                onDismissFinished = { resetForm() },
+                startAction = startBtn,
+                endAction = endBtn,
+            ) {
+                sheetContent(PaddingValues(horizontal = 16.dp))
             }
         }
     } else if (show) {
@@ -195,7 +325,7 @@ private fun Modifier.collectionSheetRow(enabled: Boolean = true): Modifier =
 private fun CollectionSheetAction(enabled: Boolean, compact: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     top.yukonga.miuix.kmp.basic.IconButton(
         onClick = rememberHapticClick(onClick = onClick), enabled = enabled,
-        minWidth = 48.dp, minHeight = if (compact) IconButtonDefaults.MinHeight else 48.dp,
+        minWidth = 44.dp, minHeight = if (compact) IconButtonDefaults.MinHeight else 44.dp,
         modifier = Modifier.contentPress(enabled = enabled, pressedScale = .92f)
             .semantics(mergeDescendants = true) { if (!enabled) disabled() },
         content = content,
