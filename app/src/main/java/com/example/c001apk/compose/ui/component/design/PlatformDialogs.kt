@@ -129,18 +129,36 @@ fun showAppDialog(
                     val close = { handle.dismiss() }
                     val body: @Composable () -> Unit = {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(if (!isMiuix() && choices.isNotEmpty()) 2.dp else 0.dp),
+                            ) {
                                 message?.let { Text(it) }
                                 content?.invoke()
-                                choices.forEach { choice ->
+                                choices.forEachIndexed { index, choice ->
                                     val select = { nextAction = choice.onClick; handle.dismiss() }
                                     if (isMiuix()) top.yukonga.miuix.kmp.basic.BasicComponent(
                                         title = choice.label,
                                         modifier = Modifier.squircleClip(12.dp),
                                         onClick = select,
                                     )
-                                    else TextButton(onClick = select, modifier = Modifier.fillMaxWidth()) {
-                                        Text(choice.label)
+                                    else {
+                                        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+                                        androidx.compose.material3.SegmentedListItem(
+                                            onClick = select,
+                                            shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(
+                                                index = index,
+                                                count = choices.size,
+                                            ),
+                                            colors = androidx.compose.material3.ListItemDefaults.segmentedColors(
+                                                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                                            ),
+                                        ) {
+                                            androidx.compose.material3.Text(
+                                                text = choice.label,
+                                                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -154,8 +172,13 @@ fun showAppDialog(
                                 button
                             }
                             if (isMiuix()) DialogActions(buttons)
-                            else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                buttons.forEach { it() }
+                            else if (buttons.isNotEmpty()) {
+                                FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
+                                ) {
+                                    buttons.forEach { it() }
+                                }
                             }
                         }
                     }
@@ -175,10 +198,29 @@ fun showAppDialog(
                             content = body,
                         )
                     } else if (visible.value) {
-                        androidx.compose.material3.AlertDialog(onDismissRequest = { if (cancelable) close() },
-                            title = { Text(title) }, text = body, confirmButton = {},
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { if (cancelable) close() },
+                            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+                            title = {
+                                androidx.compose.material3.Text(
+                                    text = title,
+                                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                                )
+                            },
+                            text = body,
+                            confirmButton = {
+                                if (actions.isEmpty() && cancelable) {
+                                    androidx.compose.material3.TextButton(onClick = close) {
+                                        androidx.compose.material3.Text("取消")
+                                    }
+                                }
+                            },
                             properties = androidx.compose.ui.window.DialogProperties(
-                                dismissOnBackPress = cancelable, dismissOnClickOutside = cancelable))
+                                dismissOnBackPress = cancelable,
+                                dismissOnClickOutside = cancelable,
+                            ),
+                        )
                     } else LaunchedEffect(Unit) { handler.removeCallbacks(finish); finish.run() }
                 }
             }

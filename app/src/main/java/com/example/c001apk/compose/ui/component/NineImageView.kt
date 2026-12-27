@@ -2,7 +2,6 @@ package com.example.c001apk.compose.ui.component
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
@@ -13,8 +12,6 @@ import com.example.c001apk.compose.util.isGifUrl
 import com.example.c001apk.compose.view.NineGridImageView
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-val LocalImageExitTopClipPx = compositionLocalOf { 0 }
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/5
@@ -28,7 +25,6 @@ fun NineImageView(
     isSingle: Boolean = false
 ) {
     val prefs = LocalUserPreferences.current
-    val exitTopClipPx = LocalImageExitTopClipPx.current
 
     val primaryContainer = (if (isMiuix()) MiuixTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer).toArgb()
     val onPrimaryContainer = (if (isMiuix()) MiuixTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer).toArgb()
@@ -41,13 +37,11 @@ fun NineImageView(
                 this.colorOnPrimaryContainer = onPrimaryContainer
                 this.isSingle = isSingle
                 this.userAgent = prefs.userAgent
-                this.exitTopClipPx = exitTopClipPx
             }
         },
         update = { imageView ->
             imageView.colorPrimaryContainer = primaryContainer
             imageView.colorOnPrimaryContainer = onPrimaryContainer
-            imageView.exitTopClipPx = exitTopClipPx
             if (!picArr.isNullOrEmpty()) {
                 if (picArr.size == 1 || feedType in listOf("feedArticle", "trade")) {
                     val imageLp = getImageLp(pic ?: picArr[0])

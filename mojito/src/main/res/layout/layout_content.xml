@@ -11,13 +11,7 @@
         android:layout_height="match_parent" />
 
     <FrameLayout
-        android:id="@+id/contentClipContainer"
+        android:id="@+id/contentLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <FrameLayout
-            android:id="@+id/contentLayout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </FrameLayout>
+        android:layout_height="match_parent" />
 </FrameLayout>

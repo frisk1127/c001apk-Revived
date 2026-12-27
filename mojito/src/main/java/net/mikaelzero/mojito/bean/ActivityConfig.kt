@@ -13,7 +13,6 @@ data class ActivityConfig(
     var footerSize: Int = 0,
     var autoLoadTarget: Boolean = true,
     var predictiveBackPreview: Boolean = false,
-    var exitTopClipPx: Int = 0,
     var preferHdrColorMode: Boolean = false,
     var errorDrawableResIdList: HashMap<Int, Int> = hashMapOf()
 ) : Parcelable

@@ -72,15 +72,8 @@ fun AppNavHost(
     val latestEntryId = rememberUpdatedState(activeEntry?.id)
     val stateHolder = rememberSaveableStateHolder()
     val requestedStyle = LocalUiStyle.current
-    var hostStyle by remember { mutableStateOf(requestedStyle) }
-    // Let the old host save and detach before the other runtime attaches the same entry.
-    LaunchedEffect(requestedStyle) {
-        withFrameNanos { }
-        hostStyle = requestedStyle
-    }
-    val contents = remember(hostStyle) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
+    val contents = remember(navController) { mutableMapOf<NavBackStackEntry, @Composable () -> Unit>() }
     val render: @Composable (NavBackStackEntry) -> Unit = { entry ->
-        // A fresh host gets a fresh composition with stable saveable keys, never a detached tree.
         contents.getOrPut(entry) {
             movableContentOf {
                 entry.LocalOwnersProvider(stateHolder) {
@@ -113,16 +106,12 @@ fun AppNavHost(
         onDispose { }
     }
 
-    if (hostStyle != requestedStyle) {
-        Box(modifier)
+    val backdropColor = if (requestedStyle == UiStyle.MIUIX) {
+        MiuixTheme.colorScheme.surface
     } else {
-        val backdropColor = if (hostStyle == UiStyle.MIUIX) {
-            MiuixTheme.colorScheme.surface
-        } else {
-            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
-        }
-        MiuixNavHost(navController, navigator, entries, modifier, isPane, backEnabled, backdropColor, render)
+        androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
     }
+    MiuixNavHost(navController, navigator, entries, modifier, isPane, backEnabled, backdropColor, render)
 }
 
 @Composable

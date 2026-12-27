@@ -51,7 +51,6 @@ public class MojitoView extends FrameLayout {
 
     private float MAX_TRANSLATE_Y;
 
-    FrameLayout contentClipContainer;
     FrameLayout contentLayout;
     View backgroundView;
 
@@ -62,15 +61,6 @@ public class MojitoView extends FrameLayout {
     private int mOriginWidth;
     private float mOriginCornerRadius = 0f;
     private float mCurrentCornerRadius = 0f;
-    private int mExitTopClipPx = 0;
-
-    public void setExitTopClipPx(int px) {
-        this.mExitTopClipPx = Math.max(0, px);
-    }
-
-    private boolean isOriginOccludedByTopBar() {
-        return mExitTopClipPx > 0 && mOriginHeight > 0 && mOriginTop < mExitTopClipPx;
-    }
 
     private int screenWidth;
     private int screenHeight;
@@ -121,7 +111,6 @@ public class MojitoView extends FrameLayout {
         }
 
         addView(LayoutInflater.from(getContext()).inflate(R.layout.layout_content, null), 0);
-        contentClipContainer = findViewById(R.id.contentClipContainer);
         contentLayout = findViewById(R.id.contentLayout);
         backgroundView = findViewById(R.id.backgroundView);
         contentLayout.setOutlineProvider(new ViewOutlineProvider() {
@@ -439,7 +428,7 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginOccludedByTopBar()) {
+        if (mOriginWidth == 0 || mOriginHeight == 0) {
             backToMinWithoutViewFromPreview(previewContainer, fullScreenBg);
             return;
         }
@@ -536,7 +525,7 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginOccludedByTopBar()) {
+        if (mOriginWidth == 0 || mOriginHeight == 0) {
             backToMinWithoutView();
             return;
         }
@@ -703,12 +692,7 @@ public class MojitoView extends FrameLayout {
 
 
     private void backToMinWithoutView() {
-        contentLayout.animate()
-                .alpha(0f)
-                .scaleX(0.90f)
-                .scaleY(0.90f)
-                .setDuration(animationDuration)
-                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+        contentLayout.animate().alpha(0f).setDuration(animationDuration)
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -717,11 +701,7 @@ public class MojitoView extends FrameLayout {
                         }
                     }
                 }).start();
-        backgroundView.animate()
-                .alpha(0f)
-                .setDuration(animationDuration)
-                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                .start();
+        backgroundView.animate().alpha(0f).setDuration(animationDuration).start();
         if (onMojitoViewCallback != null) {
             onMojitoViewCallback.onRelease(false, true);
         }

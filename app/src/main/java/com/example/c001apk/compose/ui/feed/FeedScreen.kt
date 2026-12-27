@@ -13,9 +13,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.example.c001apk.compose.ui.component.LocalImageExitTopClipPx
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.animation.core.Spring.StiffnessLow
 import androidx.compose.animation.core.spring
@@ -296,22 +294,9 @@ fun FeedScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-    var topHeaderBottomPx by remember { mutableIntStateOf(0) }
-    var md3SortBottomPx by remember { mutableIntStateOf(0) }
-    val activeExitTopClipPx = if (!miuix && shouldShowSortCard) {
-        maxOf(topHeaderBottomPx, md3SortBottomPx)
-    } else {
-        topHeaderBottomPx
-    }
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            Box(
-                modifier = Modifier.onGloballyPositioned {
-                    topHeaderBottomPx = it.boundsInWindow().bottom.toInt()
-                }
-            ) {
             TopAppBar(
                 pinnedBottomContent = if (miuix && hasFeedSuccess) ({
                     commentHeader(true)
@@ -481,7 +466,6 @@ fun FeedScreen(
                     }
                 }
             )
-            }
         },
         floatingActionButton = {
             if (isLogin && viewModel.feedState is LoadingState.Success) {
@@ -531,7 +515,6 @@ fun FeedScreen(
             }
         }
 
-        CompositionLocalProvider(LocalImageExitTopClipPx provides activeExitTopClipPx) {
         RefreshContainer(
             indicatorTopInset = if (overlayTop) effectiveTopPadding else 0.dp,
             modifier = Modifier.padding(
@@ -784,24 +767,17 @@ fun FeedScreen(
 
             }
             if (shouldShowSortCard && !miuix) {
-                Box(
-                    modifier = Modifier.onGloballyPositioned {
-                        md3SortBottomPx = it.boundsInWindow().bottom.toInt()
+                FeedReplySortCard(
+                    replyCount = viewModel.replyCount,
+                    selected = selected,
+                    updateSortReply = { index ->
+                        setReplyType(index)
+                        viewModel.isViewReply = true
+                        viewModel.refresh()
                     }
-                ) {
-                    FeedReplySortCard(
-                        replyCount = viewModel.replyCount,
-                        selected = selected,
-                        updateSortReply = { index ->
-                            setReplyType(index)
-                            viewModel.isViewReply = true
-                            viewModel.refresh()
-                        }
-                    )
-                }
+                )
             }
 
-        }
         }
 
     }

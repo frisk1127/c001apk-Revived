@@ -83,14 +83,24 @@ fun AppNavigationScaffold(
                         }
                     }
                 } else {
-                    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        destinations.forEachIndexed { index, destination ->
-                            ShortNavigationBarItem(
-                                selected = selected == index,
-                                onClick = { onSelect(index) },
-                                icon = { DestinationIcon(destination, selected == index, if (index == badgeIndex) badge else 0) },
-                                label = { Text(destination.label) },
-                            )
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        ShortNavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            windowInsets = WindowInsets.navigationBars.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            ),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                        ) {
+                            destinations.forEachIndexed { index, destination ->
+                                ShortNavigationBarItem(
+                                    selected = selected == index,
+                                    onClick = { onSelect(index) },
+                                    icon = { DestinationIcon(destination, selected == index, if (index == badgeIndex) badge else 0) },
+                                    label = { Text(destination.label) },
+                                )
+                            }
                         }
                     }
                 }

@@ -182,8 +182,6 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             handled
         }
 
-        val activityClip = (activity as? ImageMojitoActivity)?.activityConfig?.exitTopClipPx ?: 0
-        binding.mojitoView.setExitTopClipPx(activityClip)
         loadImage()
     }
 
@@ -262,6 +260,12 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                             initialWidth = previewBitmap.width
                             initialHeight = previewBitmap.height
                         }
+                    } else if (fragmentConfig.viewParams != null &&
+                        fragmentConfig.viewParams!!.getWidth() > 0 &&
+                        fragmentConfig.viewParams!!.getHeight() > 0
+                    ) {
+                        initialWidth = fragmentConfig.viewParams!!.getWidth()
+                        initialHeight = fragmentConfig.viewParams!!.getHeight()
                     } else {
                         initialWidth = ScreenUtils.getScreenWidth(context)
                         initialHeight = ScreenUtils.getScreenHeight(context)
@@ -320,8 +324,6 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val activityClip = (activity as? ImageMojitoActivity)?.activityConfig?.exitTopClipPx ?: 0
-        binding.mojitoView.setExitTopClipPx(activityClip)
         loadImage()
     }
 

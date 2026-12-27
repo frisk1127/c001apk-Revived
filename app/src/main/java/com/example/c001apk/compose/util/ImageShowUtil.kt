@@ -81,7 +81,6 @@ object ImageShowUtil {
             if (urlList.size != 1)
                 setIndicator(CircleIndexIndicator())
             views(nineGridView.getImageViews().toTypedArray())
-            exitTopClipPx(nineGridView.exitTopClipPx)
             autoLoadTarget(autoLoadOriginal)
             if (!autoLoadOriginal && thumbnailList.indices.any { thumbnailList[it] != originList[it] }) {
                 fragmentCoverLoader {
@@ -90,6 +89,26 @@ object ImageShowUtil {
             }
             setOnMojitoListener(
                 object : SimpleMojitoViewCallback() {
+                    override fun onStartAnim(position: Int) {
+                        nineGridView.getImageViewAt(position)?.apply {
+                            postDelayed({
+                                this.isVisible = false
+                            }, 64)
+                        }
+                    }
+
+                    override fun onMojitoViewFinish(pagePosition: Int) {
+                        nineGridView.getImageViews().forEach {
+                            it.isVisible = true
+                        }
+                    }
+
+                    override fun onViewPageSelected(position: Int) {
+                        nineGridView.getImageViews().forEachIndexed { index, imageView ->
+                            imageView.isVisible = position != index
+                        }
+                    }
+
                     override fun onLongClick(
                         fragmentActivity: FragmentActivity?,
                         view: View,
@@ -213,7 +232,6 @@ object ImageShowUtil {
         url: String,
         cookie: String? = null,
         userAgent: String? = null,
-        exitTopClipPx: Int = 0,
     ) {
         imageView.mojito(
             url = url,
@@ -221,7 +239,6 @@ object ImageShowUtil {
                 val mediaFactories = enableRichMedia(
                     urls = listOf(url),
                 )
-                exitTopClipPx(exitTopClipPx)
                 progressLoader {
                     DefaultPercentProgress()
                 }

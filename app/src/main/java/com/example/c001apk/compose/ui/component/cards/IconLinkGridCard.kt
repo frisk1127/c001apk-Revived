@@ -13,6 +13,7 @@ import com.example.c001apk.compose.ui.component.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import com.example.c001apk.compose.ui.component.design.contentCard
 import com.example.c001apk.compose.ui.component.design.contentPress
 import com.example.c001apk.compose.ui.component.rememberHapticClick
@@ -87,27 +88,26 @@ fun IconLinkGridCardItem(
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     Column(
         modifier = modifier
+            .padding(horizontal = 2.dp, vertical = 4.dp)
             .then(
                 if (miuix) Modifier
-                    .padding(horizontal = 2.dp, vertical = 4.dp)
                     .contentPress(pressedScale = 0.94f)
                     .squircleClip(12.dp)
                 else Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             )
             .clickable(
                 onClick = rememberHapticClick {
                     onOpenLink(url, title)
                 }
             )
-            .padding(vertical = if (miuix) 6.dp else 0.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
         CoilLoader(
             url = pic,
-            modifier = Modifier
-                .padding(top = if (miuix) 0.dp else 4.dp)
-                .size(30.dp)
+            modifier = Modifier.size(30.dp)
         )
 
         Text(
@@ -115,7 +115,7 @@ fun IconLinkGridCardItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontSize = 12.sp,
-            modifier = Modifier.padding(top = if (miuix) 4.dp else 0.dp, bottom = if (miuix) 0.dp else 2.dp)
+            modifier = Modifier.padding(top = 5.dp)
         )
     }
 

@@ -58,7 +58,6 @@ class NineGridImageView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr) {
 
     var userAgent = ""
-    var exitTopClipPx = 0
 
     var isSingle = false
 

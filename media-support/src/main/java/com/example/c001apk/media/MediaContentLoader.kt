@@ -1009,9 +1009,19 @@ internal class MediaContentLoader(
             }
             return
         }
+        val systemInsets = androidx.core.view.ViewCompat.getRootWindowInsets(root)?.getInsets(
+            androidx.core.view.WindowInsetsCompat.Type.statusBars() or
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout(),
+        )
+        val safeLeft = (systemInsets?.left ?: 0) + 12.dp(context)
+        val safeTop = (systemInsets?.top ?: 0) + 12.dp(context)
+        val safeRight = if (root.width > 0) root.width - (systemInsets?.right ?: 0) - 12.dp(context) else Int.MAX_VALUE
+        val safeBottom = if (root.height > 0) root.height - (systemInsets?.bottom ?: 0) - 16.dp(context) else Int.MAX_VALUE
+
         if (hasUltraHdr) {
-            hdrBadge.x = rect.left + 12.dp(context)
-            hdrBadge.y = rect.top + 12.dp(context)
+            hdrBadge.x = maxOf(rect.left + 12.dp(context), safeLeft.toFloat())
+            hdrBadge.y = maxOf(rect.top + 12.dp(context), safeTop.toFloat())
             hdrBadge.visibility = View.VISIBLE
         } else {
             hdrBadge.visibility = View.GONE
@@ -1021,13 +1031,15 @@ internal class MediaContentLoader(
             audioButton.visibility = View.GONE
             return
         }
-        livePhotoButton.x = rect.left + 14.dp(context)
-        livePhotoButton.y = rect.top + 8.dp(context)
-        livePhotoMenu.x = rect.left + 10.dp(context)
+        livePhotoButton.x = maxOf(rect.left + 14.dp(context), safeLeft.toFloat())
+        livePhotoButton.y = maxOf(rect.top + 8.dp(context), safeTop.toFloat())
+        livePhotoMenu.x = maxOf(rect.left + 10.dp(context), safeLeft.toFloat())
         livePhotoMenu.y = livePhotoButton.y +
             livePhotoButton.height.coerceAtLeast(24.dp(context)) + 4.dp(context)
-        audioButton.x = rect.right - audioButton.width - 12.dp(context)
-        audioButton.y = rect.bottom - audioButton.height - 10.dp(context)
+        val audioW = audioButton.width.coerceAtLeast(24.dp(context))
+        val audioH = audioButton.height.coerceAtLeast(24.dp(context))
+        audioButton.x = minOf(rect.right - audioW - 12.dp(context), (safeRight - audioW).toFloat())
+        audioButton.y = minOf(rect.bottom - audioH - 10.dp(context), (safeBottom - audioH).toFloat())
         livePhotoButton.visibility = View.VISIBLE
         audioButton.visibility = if (livePhotoEnabled) View.VISIBLE else View.GONE
     }

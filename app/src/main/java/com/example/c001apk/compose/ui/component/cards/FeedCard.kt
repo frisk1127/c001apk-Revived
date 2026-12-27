@@ -213,7 +213,7 @@ fun FeedRows(
             dataList.forEach {
                 item(key = it.url) {
                     IconMiniScrollCardItem(
-                        isFeedContent = isFeedContent,
+                        isFeedContent = true,
                         logoUrl = it.logo.orEmpty(),
                         linkUrl = it.url.orEmpty(),
                         titleText = it.title.orEmpty(),

@@ -151,6 +151,13 @@ fun MiuixCascadingMenuButton(
         }
     }
 
+    var renderedEntries by remember { mutableStateOf(listOf(entry)) }
+    LaunchedEffect(entry, expanded) {
+        if (expanded) {
+            renderedEntries = listOf(entry)
+        }
+    }
+
     RegisterGlassOverlay {
         GlassIconDropdownMenu(
             show = expanded,
@@ -159,7 +166,7 @@ fun MiuixCascadingMenuButton(
             anchorContent = {
                 Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
             },
-            entries = remember(entry) { listOf(entry) },
+            entries = renderedEntries,
             backdrop = backdrop,
             collapseOnSelection = true,
         )

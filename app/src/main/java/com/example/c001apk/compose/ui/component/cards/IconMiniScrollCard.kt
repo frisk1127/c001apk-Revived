@@ -79,36 +79,35 @@ fun IconMiniScrollCardItem(
     isGridCard: Boolean = false,
 ) {
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val containerColor = if (miuix) {
+        if (isGridCard) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface else cardBg()
+    } else {
+        if (isFeedContent || isGridCard) MaterialTheme.colorScheme.surfaceContainerHigh
+        else MaterialTheme.colorScheme.surfaceBright
+    }
+    val shape = if (miuix) null else RoundedCornerShape(if (isGridCard) 12.dp else 10.dp)
+
     ConstraintLayout(
         modifier = modifier
             .then(
-                if (miuix) {
-                    if (isGridCard) Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                    else Modifier
-                } else Modifier
+                if (miuix) Modifier.squircleClip(if (isGridCard) 10.dp else 10.dp)
+                else Modifier.clip(shape!!)
             )
-            .then(
-                if (miuix) Modifier.squircleClip(10.dp)
-                else Modifier.clip(if (isGridCard) RectangleShape else RoundedCornerShape(8.dp))
-            )
-            .background(
-                if (!miuix) {
-                    if (isFeedContent) MaterialTheme.colorScheme.surfaceContainer
-                    else MaterialTheme.colorScheme.surfaceBright
-                } else cardBg()
-            )
+            .background(containerColor)
             .clickable {
                 onOpenLink(linkUrl, titleText)
             }
-            .padding(start = if (isGridCard) 8.dp else 5.dp, end = if (isGridCard && miuix) 8.dp else 5.dp)
-            .padding(vertical = if (isGridCard && miuix) 7.dp else 5.dp)
+            .padding(
+                horizontal = if (isGridCard) 10.dp else 8.dp,
+                vertical = if (isGridCard) 9.dp else 6.dp,
+            )
     ) {
         val (logo, title) = createRefs()
 
         CoilLoader(
             url = logoUrl,
             modifier = Modifier
-                .then(if (miuix) Modifier.squircleClip(5.dp) else Modifier.clip(RoundedCornerShape(4.dp)))
+                .then(if (miuix) Modifier.squircleClip(5.dp) else Modifier.clip(RoundedCornerShape(5.dp)))
                 .aspectRatio(1f)
                 .constrainAs(logo) {
                     start.linkTo(parent.start)
@@ -120,10 +119,10 @@ fun IconMiniScrollCardItem(
 
         Text(
             text = titleText,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = if (miuix) 7.dp else 5.dp)
+                .padding(start = 7.dp)
                 .constrainAs(title) {
                     start.linkTo(logo.end)
                     top.linkTo(parent.top)
