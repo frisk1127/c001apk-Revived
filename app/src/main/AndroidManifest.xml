@@ -29,7 +29,7 @@
         <activity
             android:name="net.mikaelzero.mojito.ui.ImageMojitoActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:theme="@style/AppThemeTranslucent"
+            android:theme="@style/AppThemeImageViewer"
             tools:replace="android:theme" />
 
         <activity

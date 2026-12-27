@@ -44,4 +44,8 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialAlertDialog.Rounded</item>
     </style>
 
+    <style name="AppThemeImageViewer" parent="AppThemeTranslucent">
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
 </resources>

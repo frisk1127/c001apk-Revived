@@ -68,16 +68,8 @@ public class MojitoView extends FrameLayout {
         this.mExitTopClipPx = Math.max(0, px);
     }
 
-    private void applyExitTopClipIfNeeded() {
-        View clipTarget = contentClipContainer != null ? contentClipContainer : contentLayout;
-        if (mExitTopClipPx > 0 && mOriginTop < mExitTopClipPx && clipTarget != null
-                && clipTarget.getWidth() > 0 && clipTarget.getHeight() > mExitTopClipPx) {
-            clipTarget.setClipBounds(new Rect(0, mExitTopClipPx, clipTarget.getWidth(), clipTarget.getHeight()));
-        }
-    }
-
-    private boolean isOriginFullyOccludedAboveClip() {
-        return mExitTopClipPx > 0 && mOriginHeight > 0 && (mOriginTop + mOriginHeight) <= mExitTopClipPx;
+    private boolean isOriginOccludedByTopBar() {
+        return mExitTopClipPx > 0 && mOriginHeight > 0 && mOriginTop < mExitTopClipPx;
     }
 
     private int screenWidth;
@@ -447,11 +439,10 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginFullyOccludedAboveClip()) {
+        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginOccludedByTopBar()) {
             backToMinWithoutViewFromPreview(previewContainer, fullScreenBg);
             return;
         }
-        applyExitTopClipIfNeeded();
         final float startScaleX = previewContainer != null ? previewContainer.getScaleX() : 1f;
         final float startScaleY = previewContainer != null ? previewContainer.getScaleY() : 1f;
         final float startTx = previewContainer != null ? previewContainer.getTranslationX() : 0f;
@@ -545,7 +536,7 @@ public class MojitoView extends FrameLayout {
         if (isAnimating) {
             return;
         }
-        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginFullyOccludedAboveClip()) {
+        if (mOriginWidth == 0 || mOriginHeight == 0 || isOriginOccludedByTopBar()) {
             backToMinWithoutView();
             return;
         }
@@ -663,7 +654,6 @@ public class MojitoView extends FrameLayout {
 
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private void backToMinWithTransition() {
-        applyExitTopClipIfNeeded();
         contentLayout.post(new Runnable() {
             @Override
             public void run() {
@@ -713,7 +703,12 @@ public class MojitoView extends FrameLayout {
 
 
     private void backToMinWithoutView() {
-        contentLayout.animate().alpha(0f).setDuration(animationDuration)
+        contentLayout.animate()
+                .alpha(0f)
+                .scaleX(0.90f)
+                .scaleY(0.90f)
+                .setDuration(animationDuration)
+                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -722,7 +717,11 @@ public class MojitoView extends FrameLayout {
                         }
                     }
                 }).start();
-        backgroundView.animate().alpha(0f).setDuration(animationDuration).start();
+        backgroundView.animate()
+                .alpha(0f)
+                .setDuration(animationDuration)
+                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                .start();
         if (onMojitoViewCallback != null) {
             onMojitoViewCallback.onRelease(false, true);
         }

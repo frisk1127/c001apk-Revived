@@ -958,71 +958,88 @@ fun FeedScreen(
                 }
             }
             // 该界面没有横向手势语义，正文把拖拽交还给父级，斜向滑动同样能滚动
-            val replyListShape = RoundedCornerShape(
-                topStart = if (miuix) 20.dp else 24.dp,
-                topEnd = if (miuix) 20.dp else 24.dp,
-            )
-            CompositionLocalProvider(LocalDragHandoffToParent provides true) {
-                LazyColumn(
-                    state = replyListState,
-                    contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp),
-                    modifier = Modifier.fillMaxSize().clip(replyListShape)
-                ) {
-                    ItemCard(
-                        loadingState = viewModel.replyLoadingState,
-                        loadMore = viewModel::loadMoreReply,
-                        isEnd = viewModel.isEndReply,
-                        onViewUser = { uid ->
-                            onViewUser(uid)
-                        },
-                        onViewFeed = { id, isViewReply ->
-                            resetBottomSheet()
-                            onViewFeed(id, isViewReply)
-                        },
-                        onOpenLink = { url, title ->
-                            onOpenLink(url, title)
-                        },
-                        onCopyText = {
-                            context.copyText(it?.getAllLinkAndText?.richToString())
-                        },
-                        onReport = { id, type ->
-                            resetBottomSheet()
-                            onReport(id, type)
-                        },
-                        isTotalReply = true,
-                        onLike = { id, like, likeType ->
-                            viewModel.onLikeReply(id, like, likeType)
-                        },
-                        onDelete = { id, deleteType, _ ->
-                            viewModel.onDeleteRely(id, deleteType)
-                        },
-                        onBlockUser = { uid, _ ->
-                            viewModel.onBlockReplyUser(uid)
-                        },
-                        isReply2Reply = !viewModel.frid.isNullOrEmpty(),
-                        onShowTotalReply = { id, uid, frid ->
-                            viewModel.replyId = id
-                            viewModel.replyUid = uid
-                            viewModel.frid = frid
-                            viewModel.resetReplyState()
-                            viewModel.fetchTotalReply()
-                        },
-                        onReply = { rid, uid, username, _, avatar ->
-                            viewModel.isSheet = true
-                            viewModel.replyId = rid
-                            viewModel.replyUid = uid
-                            viewModel.replyName = username
-                            viewModel.replyAvatar = avatar
-                            viewModel.frid = null
-                            viewModel.replyType = "reply"
-                            launchReply()
-                        },
-                    )
+            if (!miuix && replyListState.canScrollBackward) {
+                androidx.compose.material3.HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                )
+            }
+            Box(modifier = Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalDragHandoffToParent provides true) {
+                    LazyColumn(
+                        state = replyListState,
+                        contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        ItemCard(
+                            loadingState = viewModel.replyLoadingState,
+                            loadMore = viewModel::loadMoreReply,
+                            isEnd = viewModel.isEndReply,
+                            onViewUser = { uid ->
+                                onViewUser(uid)
+                            },
+                            onViewFeed = { id, isViewReply ->
+                                resetBottomSheet()
+                                onViewFeed(id, isViewReply)
+                            },
+                            onOpenLink = { url, title ->
+                                onOpenLink(url, title)
+                            },
+                            onCopyText = {
+                                context.copyText(it?.getAllLinkAndText?.richToString())
+                            },
+                            onReport = { id, type ->
+                                resetBottomSheet()
+                                onReport(id, type)
+                            },
+                            isTotalReply = true,
+                            onLike = { id, like, likeType ->
+                                viewModel.onLikeReply(id, like, likeType)
+                            },
+                            onDelete = { id, deleteType, _ ->
+                                viewModel.onDeleteRely(id, deleteType)
+                            },
+                            onBlockUser = { uid, _ ->
+                                viewModel.onBlockReplyUser(uid)
+                            },
+                            isReply2Reply = !viewModel.frid.isNullOrEmpty(),
+                            onShowTotalReply = { id, uid, frid ->
+                                viewModel.replyId = id
+                                viewModel.replyUid = uid
+                                viewModel.frid = frid
+                                viewModel.resetReplyState()
+                                viewModel.fetchTotalReply()
+                            },
+                            onReply = { rid, uid, username, _, avatar ->
+                                viewModel.isSheet = true
+                                viewModel.replyId = rid
+                                viewModel.replyUid = uid
+                                viewModel.replyName = username
+                                viewModel.replyAvatar = avatar
+                                viewModel.frid = null
+                                viewModel.replyType = "reply"
+                                launchReply()
+                            },
+                        )
 
-                    FooterCard(
-                        footerState = viewModel.replyFooterState,
-                        loadMore = viewModel::loadMoreReply,
-                        isFeed = true
+                        FooterCard(
+                            footerState = viewModel.replyFooterState,
+                            loadMore = viewModel::loadMoreReply,
+                            isFeed = true
+                        )
+                    }
+                }
+                if (miuix && replyListState.canScrollBackward) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(sheetBg, Color.Transparent)
+                                )
+                            )
                     )
                 }
             }
