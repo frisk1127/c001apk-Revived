@@ -102,17 +102,15 @@ fun MiuixCascadingMenuButton(
     val haptic = rememberHapticClick {}
     val iconTint = MiuixTheme.colorScheme.onSurface
 
-    LaunchedEffect(expanded, entry) {
+    LaunchedEffect(expanded) {
         if (!expanded) {
             showSecondary = false
-            stacked = false
-            activeChild = null
-            rowBoundsMap.clear()
-        } else if (activeChild != null && entry.items.none { it == activeChild }) {
-            showSecondary = false
-            stacked = false
-            activeChild = null
-            rowBoundsMap.clear()
+            kotlinx.coroutines.delay(260)
+            if (!expanded) {
+                stacked = false
+                activeChild = null
+                rowBoundsMap.clear()
+            }
         }
     }
 
@@ -134,12 +132,8 @@ fun MiuixCascadingMenuButton(
     GlobalPopupBlur(expanded)
     if (inTopBar) {
         Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
-            GlassIconButton(
+            MiuixTopBarIconButton(
                 onClick = { haptic(); expanded = true },
-                inheritTopBarMaterial = false,
-                backdrop = activeGlassBackdrop(),
-                material = top.yukonga.miuix.kmp.glass.GlassPopupDefaults.material(),
-                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
             ) {
                 Icon(
                     icon,
@@ -162,16 +156,6 @@ fun MiuixCascadingMenuButton(
                 modifier = Modifier.size(22.dp).glassPopupAnchorContent(anchor),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             )
-        }
-    }
-
-    LaunchedEffect(expanded) {
-        if (!expanded && (stacked || activeChild != null)) {
-            kotlinx.coroutines.delay(260)
-            if (!expanded) {
-                stacked = false
-                activeChild = null
-            }
         }
     }
 

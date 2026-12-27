@@ -8,12 +8,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -53,11 +58,13 @@ fun MiuixUserInfoCard(
     val preferences = LocalUserPreferences.current
     val ownProfile = preferences.isLogin && data.uid == preferences.uid
     val isFollowed = data.isFollow == 1
+    var coverBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     Column(Modifier.fillMaxWidth().testTag("miuix-user-profile")) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 180.dp + headerTopInset)
+                .onGloballyPositioned { coverBounds = it.boundsInWindow() }
                 .onSizeChanged { onCoverHeightMeasured?.invoke(it.height) }
                 .then(
                     if (externalCoverBackdrop) Modifier
@@ -70,7 +77,7 @@ fun MiuixUserInfoCard(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                         enabled = !data.cover.isNullOrBlank()) {
                         ImageShowUtil.startBigImgViewSimple(context, listOf(data.cover.orEmpty()),
-                            userAgent = preferences.userAgent)
+                            userAgent = preferences.userAgent, originBounds = coverBounds)
                     })
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(
                     listOf(Color.Black.copy(alpha = .12f), Color.Black.copy(alpha = .64f))
@@ -90,6 +97,7 @@ fun MiuixUserInfoCard(
                                 context,
                                 listOf(data.cover.orEmpty()),
                                 userAgent = preferences.userAgent,
+                                originBounds = coverBounds,
                             )
                         }
                 )

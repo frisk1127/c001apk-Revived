@@ -30,6 +30,8 @@ import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
@@ -83,7 +85,7 @@ fun FeedCollectionSheet(
         GlobalPopupBlur(show)
         val sheetTitle = if (creating) "新建收藏夹" else "收藏到云端"
         val startBtn: @Composable () -> Unit = {
-            CollectionSheetAction(enabled = !state.saving, compact = compactForm, onClick = cancel) {
+            CollectionSheetAction(enabled = !state.saving, compact = compactForm, os4 = os4, onClick = cancel) {
                 top.yukonga.miuix.kmp.basic.Icon(
                     MiuixSymbols.Close,
                     if (creating) "取消新建" else "关闭",
@@ -93,7 +95,7 @@ fun FeedCollectionSheet(
             }
         }
         val endBtn: @Composable () -> Unit = {
-            CollectionSheetAction(enabled = canSave, compact = compactForm, onClick = confirm) {
+            CollectionSheetAction(enabled = canSave, compact = compactForm, os4 = os4, onClick = confirm) {
                 top.yukonga.miuix.kmp.basic.Icon(
                     MiuixSymbols.Ok,
                     if (creating) "新建并收藏" else "确认收藏",
@@ -104,13 +106,13 @@ fun FeedCollectionSheet(
             }
         }
         val sheetContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
+            val bottomSpacer = if (compactForm) 16.dp else 28.dp
             Column(
                 Modifier
                     .fillMaxWidth()
                     .padding(innerPadding)
-                    .windowInsetsPadding(
-                        WindowInsets.navigationBars.union(WindowInsets.captionBar).only(WindowInsetsSides.Bottom),
-                    ),
+                    .navigationBarsPadding()
+                    .padding(bottom = bottomSpacer),
             ) {
                 LazyColumn(
                     Modifier.weight(1f, fill = false),
@@ -259,7 +261,7 @@ fun FeedCollectionSheet(
                 }
                 if (state.loaded && !creating) {
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
                     ) {
                         BasicComponent(
@@ -322,12 +324,28 @@ private fun Modifier.collectionSheetRow(enabled: Boolean = true): Modifier =
     contentPress(enabled = enabled).squircleClip(CardDefaults.CornerRadius)
 
 @Composable
-private fun CollectionSheetAction(enabled: Boolean, compact: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
-    top.yukonga.miuix.kmp.basic.IconButton(
-        onClick = rememberHapticClick(onClick = onClick), enabled = enabled,
-        minWidth = 44.dp, minHeight = if (compact) IconButtonDefaults.MinHeight else 44.dp,
-        modifier = Modifier.contentPress(enabled = enabled, pressedScale = .92f)
-            .semantics(mergeDescendants = true) { if (!enabled) disabled() },
-        content = content,
-    )
+private fun CollectionSheetAction(
+    enabled: Boolean,
+    compact: Boolean,
+    os4: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (os4) {
+        GlassIconButton(
+            onClick = rememberHapticClick { if (enabled) onClick() },
+            backdrop = activeWindowGlassBackdrop(),
+            material = GlassPopupDefaults.material(),
+            modifier = Modifier.semantics(mergeDescendants = true) { if (!enabled) disabled() },
+            content = content,
+        )
+    } else {
+        top.yukonga.miuix.kmp.basic.IconButton(
+            onClick = rememberHapticClick(onClick = onClick), enabled = enabled,
+            minWidth = 44.dp, minHeight = if (compact) IconButtonDefaults.MinHeight else 44.dp,
+            modifier = Modifier.contentPress(enabled = enabled, pressedScale = .92f)
+                .semantics(mergeDescendants = true) { if (!enabled) disabled() },
+            content = content,
+        )
+    }
 }

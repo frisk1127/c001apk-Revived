@@ -296,11 +296,25 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             pendingResetSize = pendingResetSize || resetSize
             return
         }
+        val hadVisibleContent = hasVisibleContent
         hasVisibleContent = true
         mViewLoadFactory?.loadSillContent(targetView, Uri.fromFile(image))
         if (resetSize) {
             val realSizes = getRealSizeFromFile(image)
-            binding.mojitoView.resetSize(realSizes[0], realSizes[1])
+            val newW = realSizes[0]
+            val newH = realSizes[1]
+            val curW = targetView.width
+            val curH = targetView.height
+            val ratioChanged = if (hadVisibleContent && curW > 0 && curH > 0 && newW > 0 && newH > 0) {
+                val oldRatio = curW.toFloat() / curH.toFloat()
+                val newRatio = newW.toFloat() / newH.toFloat()
+                kotlin.math.abs(oldRatio - newRatio) / newRatio > 0.03f
+            } else {
+                true
+            }
+            if (ratioChanged) {
+                binding.mojitoView.resetSize(newW, newH)
+            }
         }
     }
 

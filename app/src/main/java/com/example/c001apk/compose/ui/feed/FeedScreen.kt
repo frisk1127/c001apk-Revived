@@ -808,25 +808,38 @@ fun FeedScreen(
 
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
     var isDraggingSheet by remember { mutableStateOf(false) }
-    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    val predictiveProgress = remember { androidx.compose.animation.core.Animatable(0f) }
     var sheetHeightPx by remember { mutableFloatStateOf(0f) }
 
     fun resetBottomSheet() {
         openBottomSheet = false
         dragOffsetPx = 0f
         isDraggingSheet = false
-        predictiveBackProgress = 0f
-        viewModel.resetReplyState()
+    }
+
+    LaunchedEffect(openBottomSheet) {
+        if (!openBottomSheet) {
+            kotlinx.coroutines.delay(340)
+            if (!openBottomSheet) {
+                predictiveProgress.snapTo(0f)
+                viewModel.resetReplyState()
+            }
+        } else {
+            predictiveProgress.snapTo(0f)
+        }
     }
 
     PredictiveBackHandler(enabled = openBottomSheet) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
-                predictiveBackProgress = backEvent.progress.coerceIn(0f, 1f)
+                predictiveProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
             }
             resetBottomSheet()
         } catch (_: CancellationException) {
-            predictiveBackProgress = 0f
+            predictiveProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = androidx.compose.animation.core.tween(220, easing = FastOutSlowInEasing),
+            )
         }
     }
 
@@ -837,16 +850,11 @@ fun FeedScreen(
     val sheetShape = RoundedCornerShape(topStart = if (miuix) 26.dp else 28.dp, topEnd = if (miuix) 26.dp else 28.dp)
     val animatedDragOffset by animateFloatAsState(
         targetValue = dragOffsetPx,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = androidx.compose.animation.core.tween(220, easing = FastOutSlowInEasing),
         label = "replySheetDrag",
     )
-    val animatedPredictiveProgress by animateFloatAsState(
-        targetValue = predictiveBackProgress,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "replySheetPredictiveBack",
-    )
     val effectiveDragOffset = if (isDraggingSheet) dragOffsetPx else animatedDragOffset
-    val effectivePredictive = if (predictiveBackProgress > 0f) predictiveBackProgress else animatedPredictiveProgress
+    val effectivePredictive = predictiveProgress.value
 
     AnimatedVisibility(
         visible = openBottomSheet,
@@ -856,7 +864,7 @@ fun FeedScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f * (1f - effectivePredictive * 0.6f)))
+                .background(Color.Black.copy(alpha = 0.45f * (1f - effectivePredictive * 0.55f)))
                 .clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null,
@@ -882,11 +890,8 @@ fun FeedScreen(
                 .fillMaxSize()
                 .onGloballyPositioned { sheetHeightPx = it.size.height.toFloat() }
                 .graphicsLayer {
-                    val predictiveOffset = effectivePredictive * (sheetHeightPx.coerceAtLeast(600f) * 0.32f)
+                    val predictiveOffset = effectivePredictive * (sheetHeightPx.coerceAtLeast(600f) * 0.35f)
                     translationY = (effectiveDragOffset + predictiveOffset).coerceAtLeast(0f)
-                    val s = 1f - effectivePredictive * 0.04f
-                    scaleX = s
-                    scaleY = s
                 }
                 .clip(sheetShape)
                 .background(sheetBg)

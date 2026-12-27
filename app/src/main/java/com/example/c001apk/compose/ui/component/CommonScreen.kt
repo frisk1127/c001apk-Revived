@@ -117,7 +117,7 @@ fun CommonScreen(
             end = paddingValues.calculateRightPadding(layoutDirection),
             top = if (needTopPadding && !overlayTop) paddingValues.calculateTopPadding() else 0.dp
         ),
-        indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
+        indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() + 8.dp else 0.dp,
         isRefreshing = viewModel.isRefreshing,
         onRefresh = viewModel::refresh,
         onPullProgress = onPullProgress,

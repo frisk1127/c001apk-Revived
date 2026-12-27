@@ -51,6 +51,7 @@ public class MojitoView extends FrameLayout {
 
     private float MAX_TRANSLATE_Y;
 
+    FrameLayout contentClipContainer;
     FrameLayout contentLayout;
     View backgroundView;
 
@@ -68,8 +69,10 @@ public class MojitoView extends FrameLayout {
     }
 
     private void applyExitTopClipIfNeeded() {
-        if (mExitTopClipPx > 0 && mOriginTop < mExitTopClipPx && getWidth() > 0 && getHeight() > mExitTopClipPx) {
-            setClipBounds(new Rect(0, mExitTopClipPx, getWidth(), getHeight()));
+        View clipTarget = contentClipContainer != null ? contentClipContainer : contentLayout;
+        if (mExitTopClipPx > 0 && mOriginTop < mExitTopClipPx && clipTarget != null
+                && clipTarget.getWidth() > 0 && clipTarget.getHeight() > mExitTopClipPx) {
+            clipTarget.setClipBounds(new Rect(0, mExitTopClipPx, clipTarget.getWidth(), clipTarget.getHeight()));
         }
     }
 
@@ -126,6 +129,7 @@ public class MojitoView extends FrameLayout {
         }
 
         addView(LayoutInflater.from(getContext()).inflate(R.layout.layout_content, null), 0);
+        contentClipContainer = findViewById(R.id.contentClipContainer);
         contentLayout = findViewById(R.id.contentLayout);
         backgroundView = findViewById(R.id.backgroundView);
         contentLayout.setOutlineProvider(new ViewOutlineProvider() {

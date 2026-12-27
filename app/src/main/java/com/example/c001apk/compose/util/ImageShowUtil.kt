@@ -94,7 +94,7 @@ object ImageShowUtil {
                         nineGridView.getImageViewAt(position)?.apply {
                             postDelayed({
                                 this.isVisible = false
-                            }, 64)
+                            }, 120)
                         }
                     }
 
@@ -148,6 +148,7 @@ object ImageShowUtil {
         urlList: List<String>,
         cookie: String? = null,
         userAgent: String? = null,
+        originBounds: androidx.compose.ui.geometry.Rect? = null,
     ) {
         val originList = urlList.map {
             if (it.contains(SUFFIX_THUMBNAIL)) it.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
@@ -167,6 +168,18 @@ object ImageShowUtil {
                 urls(thumbnailList, originList)
             } else {
                 urls(originList)
+            }
+            if (originBounds != null && originBounds.width > 1f && originBounds.height > 1f) {
+                viewParams(
+                    listOf(
+                        net.mikaelzero.mojito.bean.ViewParams().apply {
+                            left = originBounds.left.toInt()
+                            top = originBounds.top.toInt()
+                            width = originBounds.width.toInt()
+                            height = originBounds.height.toInt()
+                        }
+                    )
+                )
             }
             val mediaFactories = enableRichMedia(
                 urls = originList,
