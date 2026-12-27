@@ -958,11 +958,15 @@ fun FeedScreen(
                 }
             }
             // 该界面没有横向手势语义，正文把拖拽交还给父级，斜向滑动同样能滚动
+            val replyListShape = RoundedCornerShape(
+                topStart = if (miuix) 20.dp else 24.dp,
+                topEnd = if (miuix) 20.dp else 24.dp,
+            )
             CompositionLocalProvider(LocalDragHandoffToParent provides true) {
                 LazyColumn(
                     state = replyListState,
                     contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().clip(replyListShape)
                 ) {
                     ItemCard(
                         loadingState = viewModel.replyLoadingState,

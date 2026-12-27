@@ -288,6 +288,7 @@ fun FeedCollectionSheet(
                 show = show,
                 title = sheetTitle,
                 backdrop = activeWindowGlassBackdrop(),
+                insideMargin = DpSize(16.dp, 0.dp),
                 allowDismiss = !state.saving,
                 onDismissRequest = onDismiss,
                 onDismissFinished = { resetForm() },

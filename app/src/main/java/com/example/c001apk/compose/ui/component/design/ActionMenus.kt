@@ -91,25 +91,16 @@ fun MiuixCascadingMenuButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var activeChild by remember { mutableStateOf<DropdownItem?>(null) }
-    var showSecondary by remember { mutableStateOf(false) }
-    var stacked by remember { mutableStateOf(false) }
-    var frozenBounds by remember { mutableStateOf(Rect.Zero) }
-    var primaryWidth by remember { mutableStateOf(GlassPopupDefaults.MinWidth) }
-    val rowBoundsMap = remember { mutableStateMapOf<Int, Rect>() }
     val anchor = rememberGlassPopupAnchor()
     val backdrop = activeWindowGlassBackdrop()
-    val density = LocalDensity.current
     val haptic = rememberHapticClick {}
     val iconTint = MiuixTheme.colorScheme.onSurface
 
     LaunchedEffect(expanded) {
-        if (!expanded) {
-            showSecondary = false
+        if (!expanded && activeChild != null) {
             kotlinx.coroutines.delay(260)
             if (!expanded) {
-                stacked = false
                 activeChild = null
-                rowBoundsMap.clear()
             }
         }
     }
@@ -130,23 +121,27 @@ fun MiuixCascadingMenuButton(
         return
     }
     GlobalPopupBlur(expanded)
+    val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
     if (inTopBar) {
-        Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
-            MiuixTopBarIconButton(
-                onClick = { haptic(); expanded = true },
-            ) {
-                Icon(
-                    icon,
-                    contentDescription,
-                    modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
-                    tint = iconTint,
-                )
-            }
+        MiuixTopBarIconButton(
+            onClick = { haptic(); expanded = true },
+            modifier = modifier.glassPopupAnchor(
+                anchor = anchor,
+                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                floating = topBarSurfaceAlpha < 0.5f,
+            ),
+        ) {
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                tint = iconTint,
+            )
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
             onClick = { haptic(); expanded = true },
-            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 16.dp),
+            modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 16.dp, floating = true),
             minWidth = 44.dp,
             minHeight = 44.dp,
         ) {
@@ -162,69 +157,56 @@ fun MiuixCascadingMenuButton(
     RegisterGlassOverlay {
         GlassTransformPopup(
             show = expanded,
-            onDismissRequest = {
-                showSecondary = false
-                expanded = false
-            },
+            onDismissRequest = { expanded = false },
             anchor = anchor,
             backdrop = backdrop,
             anchorContent = {
                 Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
             },
-            stacked = stacked,
-            onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
         ) {
-            entry.items.forEachIndexed { index, item ->
-                val hasChildren = !item.children.isNullOrEmpty()
+            val currentChild = activeChild
+            if (currentChild == null) {
+                entry.items.forEach { item ->
+                    val hasChildren = !item.children.isNullOrEmpty()
+                    GlassPopupItem(
+                        text = item.text,
+                        summary = item.summary,
+                        enabled = entry.enabled && item.enabled,
+                        selected = item.selected,
+                        showArrow = hasChildren,
+                        onClick = {
+                            haptic()
+                            if (hasChildren) {
+                                activeChild = item
+                            } else {
+                                expanded = false
+                                item.onClick?.invoke()
+                            }
+                        },
+                    )
+                }
+            } else {
                 GlassPopupItem(
-                    text = item.text,
-                    summary = item.summary,
-                    enabled = entry.enabled && item.enabled,
-                    selected = item.selected,
-                    showArrow = hasChildren,
-                    arrowRotation = { if (stacked && activeChild == item) 90f * (1f - anchor.secondaryBackProgress) else 0f },
-                    modifier = Modifier.onGloballyPositioned {
-                        if (!stacked) rowBoundsMap[index] = it.boundsInWindow()
-                    },
+                    text = currentChild.text,
+                    summary = "返回",
                     onClick = {
                         haptic()
-                        if (hasChildren) {
-                            frozenBounds = rowBoundsMap[index] ?: Rect.Zero
-                            activeChild = item
-                            stacked = true
-                            showSecondary = true
-                        } else {
+                        activeChild = null
+                    },
+                )
+                currentChild.children.orEmpty().forEach { subItem ->
+                    GlassPopupItem(
+                        text = subItem.text,
+                        summary = subItem.summary,
+                        enabled = subItem.enabled,
+                        selected = subItem.selected,
+                        onClick = {
+                            haptic()
                             expanded = false
-                            item.onClick?.invoke()
-                        }
-                    },
-                )
-            }
-        }
-        GlassSecondaryPopup(
-            show = showSecondary,
-            onDismissRequest = { showSecondary = false },
-            anchorBounds = frozenBounds,
-            backdrop = backdrop,
-            materialAnchor = anchor,
-            sizing = GlassPopupSizing(minWidth = primaryWidth),
-            onDismissFinished = {
-                if (expanded) stacked = false
-            },
-        ) {
-            activeChild?.children.orEmpty().forEach { subItem ->
-                GlassPopupItem(
-                    text = subItem.text,
-                    summary = subItem.summary,
-                    enabled = subItem.enabled,
-                    selected = subItem.selected,
-                    onClick = {
-                        haptic()
-                        showSecondary = false
-                        expanded = false
-                        subItem.onClick?.invoke()
-                    },
-                )
+                            subItem.onClick?.invoke()
+                        },
+                    )
+                }
             }
         }
     }
@@ -265,22 +247,22 @@ fun MiuixActionMenuButton(
         return
     }
     GlobalPopupBlur(expanded)
+    val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
     if (inTopBar) {
-        Box(modifier = modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2)) {
-            GlassIconButton(
-                onClick = { if (enabled) { haptic(); expanded = true } },
-                inheritTopBarMaterial = false,
-                backdrop = activeGlassBackdrop(),
-                material = top.yukonga.miuix.kmp.glass.GlassPopupDefaults.material(),
-                surfaceAlpha = rememberTopBarButtonSurfaceAlpha(),
-            ) {
-                Icon(
-                    icon,
-                    contentDescription,
-                    modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
-                    tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
-                )
-            }
+        MiuixTopBarIconButton(
+            onClick = { if (enabled) { haptic(); expanded = true } },
+            modifier = modifier.glassPopupAnchor(
+                anchor = anchor,
+                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                floating = topBarSurfaceAlpha < 0.5f,
+            ),
+        ) {
+            Icon(
+                icon,
+                contentDescription,
+                modifier = Modifier.size(24.dp).glassPopupAnchorContent(anchor),
+                tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
+            )
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
