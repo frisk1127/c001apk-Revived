@@ -149,8 +149,13 @@ private fun MiuixNavHost(
     DisposableEffect(backOwner) {
         onDispose {
             latestVisible.value.forEach(navigator::onTransitionComplete)
-            try { backOwner.navigationEventDispatcher.dispose() }
-            catch (_: IllegalStateException) { /* Parent disposal already released this dispatcher. */ }
+            try { backOwner.navigationEventDispatcher.isEnabled = false }
+            catch (_: IllegalStateException) { }
+            // Defer dispose until after child NavDisplay/PredictiveBackHandler onDispose callbacks finish.
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try { backOwner.navigationEventDispatcher.dispose() }
+                catch (_: IllegalStateException) { /* Parent disposal already released this dispatcher. */ }
+            }
         }
     }
     CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides backOwner) {

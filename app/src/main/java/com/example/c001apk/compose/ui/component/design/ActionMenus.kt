@@ -154,7 +154,7 @@ fun MiuixCascadingMenuButton(
     var renderedEntries by remember { mutableStateOf(listOf(entry)) }
     LaunchedEffect(entry, expanded) {
         if (expanded) {
-            renderedEntries = listOf(entry)
+            renderedEntries = listOf(entry.withLeafDismiss { expanded = false })
         }
     }
 
@@ -168,10 +168,30 @@ fun MiuixCascadingMenuButton(
             },
             entries = renderedEntries,
             backdrop = backdrop,
-            collapseOnSelection = true,
+            collapseOnSelection = false,
         )
     }
 }
+
+private fun DropdownEntry.withLeafDismiss(onDismiss: () -> Unit): DropdownEntry =
+    DropdownEntry(
+        items = items.map { item -> item.withLeafDismiss(onDismiss) },
+    )
+
+private fun DropdownItem.withLeafDismiss(onDismiss: () -> Unit): DropdownItem =
+    if (children.isNullOrEmpty()) {
+        val originalClick = onClick
+        copy(
+            onClick = {
+                onDismiss()
+                originalClick?.invoke()
+            },
+        )
+    } else {
+        copy(
+            children = children?.map { child -> child.withLeafDismiss(onDismiss) },
+        )
+    }
 
 @Composable
 fun MiuixActionMenuButton(

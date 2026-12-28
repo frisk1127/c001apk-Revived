@@ -999,7 +999,7 @@ internal class MediaContentLoader(
     private fun positionControls() {
         if (!::livePhotoButton.isInitialized) return
         val rect = delegate.displayRect
-        if (rect.isEmpty) {
+        if (!loadAnimationFinished || rect.isEmpty) {
             hdrBadge.visibility = if (hasUltraHdr) View.INVISIBLE else View.GONE
             livePhotoButton.visibility = if (liveControlsRequested) View.INVISIBLE else View.GONE
             audioButton.visibility = if (liveControlsRequested && livePhotoEnabled) {

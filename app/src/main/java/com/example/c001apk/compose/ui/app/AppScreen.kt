@@ -330,38 +330,11 @@ fun AppScreen(
                 is LoadingState.Success -> {
                     val appData = (viewModel.appState as? LoadingState.Success)?.response
                     if (viewModel.commentStatus == 1) {
-                        ReportHeaderScroll(headerScrolled)
-                        CollapsingToolbarScaffold(
-                            state = state,
-                            scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
-                            enabled = !isPulling,
+                        HorizontalPager(
+                            state = pagerState,
                             modifier = Modifier.fillMaxSize(),
-                            toolbar = {
-                                Spacer(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(topBarHeight)
-                                )
-                                top.yukonga.miuix.kmp.basic.Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = topBarHeight + 6.dp, start = 10.dp, end = 10.dp, bottom = 6.dp)
-                                        .parallax(0.5f)
-                                        .graphicsLayer {
-                                            alpha = state.toolbarState.progress
-                                        },
-                                ) {
-                                    AppInfoCard(
-                                        data = appData,
-                                        onDownloadApk = viewModel::onGetDownloadLink,
-                                    )
-                                }
-                            },
-                        ) {
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier = Modifier.fillMaxSize(),
-                            ) { index ->
+                        ) { index ->
+                            CompositionLocalProvider(LocalHeaderScrollActive provides (pagerState.currentPage == index)) {
                                 AppContentScreen(
                                     refreshState = refreshState,
                                     resetRefreshState = {
@@ -385,15 +358,23 @@ fun AppScreen(
                                     onOpenLink = onOpenLink,
                                     onCopyText = onCopyText,
                                     onReport = onReport,
-                                    beforeRefreshScrollConnection = expandBeforeRefresh,
-                                    onPullProgress = { progress ->
-                                        if (pagerState.currentPage == index) isPulling = progress > 0f
-                                    },
                                     isScrollingUp = {
                                         isScrollingUp = it
                                     },
-                                    paddingValues = PaddingValues(bottom = navPadding.calculateBottomPadding()),
-                                    needTopPadding = false,
+                                    paddingValues = contentPadding,
+                                    needTopPadding = true,
+                                    headerContent = {
+                                        top.yukonga.miuix.kmp.basic.Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp),
+                                        ) {
+                                            AppInfoCard(
+                                                data = appData,
+                                                onDownloadApk = viewModel::onGetDownloadLink,
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
