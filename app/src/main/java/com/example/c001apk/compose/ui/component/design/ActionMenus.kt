@@ -163,7 +163,7 @@ fun MiuixCascadingMenuButton(
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    var renderedEntry by remember { mutableStateOf(entry) }
+    var frozenEntry by remember { mutableStateOf(entry) }
     var submenu by remember { mutableStateOf(false) }
     var submenuPresent by remember { mutableStateOf(false) }
     var submenuIndex by remember { mutableStateOf<Int?>(null) }
@@ -172,9 +172,8 @@ fun MiuixCascadingMenuButton(
     var primaryWidth by remember { mutableStateOf(GlassPopupDefaults.MinWidth) }
     val rowBoundsMap = remember { mutableStateMapOf<Int, Rect>() }
 
-    if (expanded && !dismissAfterSecondary) {
-        renderedEntry = entry
-    }
+    // Always track latest entry while closed or open; only freeze during submenu-selection dismiss.
+    val activeEntry = if (dismissAfterSecondary) frozenEntry else entry
     LaunchedEffect(expanded) {
         if (!expanded) {
             submenu = false
@@ -182,7 +181,7 @@ fun MiuixCascadingMenuButton(
         }
     }
 
-    val activeParent = submenuIndex?.let { renderedEntry.items.getOrNull(it) }
+    val activeParent = submenuIndex?.let { activeEntry.items.getOrNull(it) }
     val submenuShown = expanded && submenu && !activeParent?.children.isNullOrEmpty()
     val secondaryActive = submenuShown || submenuPresent
     val arrowTurn = CascadingPopupDefaults.arrowRotation(layoutDirection)
@@ -242,12 +241,12 @@ fun MiuixCascadingMenuButton(
                 stacked = submenuShown || (dismissAfterSecondary && submenuPresent),
                 onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
             ) {
-                renderedEntry.items.forEachIndexed { index, item ->
+                activeEntry.items.forEachIndexed { index, item ->
                     val hasChildren = !item.children.isNullOrEmpty()
                     GlassPopupItem(
                         text = item.text,
                         summary = item.summary,
-                        enabled = renderedEntry.enabled && item.enabled,
+                        enabled = activeEntry.enabled && item.enabled,
                         selected = item.selected,
                         showArrow = hasChildren,
                         arrowRotation = {
@@ -328,11 +327,12 @@ fun MiuixCascadingMenuButton(
                         GlassPopupItem(
                             text = subItem.text,
                             summary = subItem.summary,
-                            enabled = renderedEntry.enabled && parent.enabled && subItem.enabled,
+                            enabled = activeEntry.enabled && parent.enabled && subItem.enabled,
                             selected = subItem.selected,
                             onClick = {
                                 haptic()
-                                // Collapse the secondary submenu back to its anchor row first, then dismiss primary.
+                                // Freeze current entry snapshot and collapse secondary before dismissing primary.
+                                frozenEntry = activeEntry
                                 dismissAfterSecondary = true
                                 submenu = false
                                 subItem.onClick?.invoke()
