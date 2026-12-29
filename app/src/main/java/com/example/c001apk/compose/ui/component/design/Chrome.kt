@@ -59,7 +59,7 @@ fun TopAppBar(
             }
         }
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
-        val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: true) || showPinnedBottom
+        val scrolled = (LocalHeaderScrollState.current?.effectiveScrolled ?: false) || showPinnedBottom
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
         if (!os4) {
             Column(modifier = modifier.fillMaxWidth().background(barBackground(surfaceColor))) {
@@ -75,6 +75,7 @@ fun TopAppBar(
                     Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                         CompositionLocalProvider(
                             LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                            top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                             LocalTextStyle provides MiuixTheme.textStyles.title3.copy(color = MiuixTheme.colorScheme.onSurface),
                             content = title,
                         )
@@ -114,6 +115,7 @@ fun TopAppBar(
                         Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                             CompositionLocalProvider(
                                 LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                                top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                                 LocalTextStyle provides MiuixTheme.textStyles.title3.copy(color = MiuixTheme.colorScheme.onSurface),
                                 content = title,
                             )
@@ -146,18 +148,35 @@ fun TopAppBar(
             }
         }
     } else {
-        androidx.compose.material3.TopAppBar(
-            title = title,
-            modifier = modifier,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            windowInsets = windowInsets,
-            colors = colors ?: TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
-            scrollBehavior = scrollBehavior,
+        val barColors = colors ?: TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
+        if (pinnedBottomContent != null) {
+            Column(modifier = modifier.fillMaxWidth().background(barColors.containerColor)) {
+                androidx.compose.material3.TopAppBar(
+                    title = title,
+                    navigationIcon = navigationIcon,
+                    actions = actions,
+                    windowInsets = windowInsets,
+                    colors = barColors,
+                    scrollBehavior = scrollBehavior,
+                )
+                if (showPinnedBottom) {
+                    pinnedBottomContent()
+                }
+            }
+        } else {
+            androidx.compose.material3.TopAppBar(
+                title = title,
+                modifier = modifier,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                windowInsets = windowInsets,
+                colors = barColors,
+                scrollBehavior = scrollBehavior,
+            )
+        }
     }
 }
 
@@ -181,7 +200,7 @@ fun TopAppBar(
                 title = title,
                 isContentScrolled = scrolled,
                 expandable = false,
-                progressiveBlur = true,
+                progressiveBlur = isMiuixBlurEnabled(),
                 backdrop = activeGlassBackdrop(),
                 bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                 modifier = modifier,
@@ -228,17 +247,22 @@ fun MiuixTabTopAppBar(
     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
     val surfaceColor = MiuixTheme.colorScheme.surface
     if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-        Column(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = modifier.fillMaxWidth().background(barBackground(surfaceColor))) {
             top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                 title = title,
                 subtitle = subtitle.orEmpty(),
-                color = barBackground(surfaceColor),
+                color = Color.Transparent,
                 navigationIcon = navigationIcon,
                 actions = actions,
             )
             if (tabs.isNotEmpty()) {
                 val safeIndex = selectedTabIndex.coerceIn(tabs.indices)
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                        .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                ) {
                     top.yukonga.miuix.kmp.basic.TabRowWithContour(
                         tabs = tabs,
                         selectedTabIndex = safeIndex,
@@ -262,7 +286,7 @@ fun MiuixTabTopAppBar(
         subtitle = subtitle.orEmpty(),
         isContentScrolled = scrolled,
         expandable = false,
-        progressiveBlur = true,
+        progressiveBlur = isMiuixBlurEnabled(),
         backdrop = backdrop,
         bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
         modifier = modifier,
@@ -313,7 +337,10 @@ fun ElevatedCard(
             cornerRadius = top.yukonga.miuix.kmp.basic.CardDefaults.CornerRadius,
             colors = nativeColors,
         ) {
-            CompositionLocalProvider(LocalContentColor provides nativeColors.contentColor) { content() }
+            CompositionLocalProvider(
+                LocalContentColor provides nativeColors.contentColor,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides nativeColors.contentColor,
+            ) { content() }
         }
     } else {
         androidx.compose.material3.ElevatedCard(
@@ -380,7 +407,10 @@ fun ListItem(
         ) {
             overlineContent?.invoke()
             headlineContent()
-            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+            CompositionLocalProvider(
+                LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            ) {
                 supportingContent?.invoke()
             }
         }

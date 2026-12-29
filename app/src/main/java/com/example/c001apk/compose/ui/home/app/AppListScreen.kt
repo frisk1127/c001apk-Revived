@@ -40,6 +40,7 @@ import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.util.isScrollingUp
 import com.example.c001apk.compose.util.longVersionCodeCompat
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/9
@@ -89,9 +90,15 @@ fun AppListScreen(
                 key = { it.packageInfo.packageName }
             ) {
                 ListItem(
-                    modifier = Modifier.clickable {
-                        onViewApp(it.packageInfo.packageName)
-                    },
+                    modifier = Modifier
+                        .then(
+                            if (com.example.c001apk.compose.ui.theme.isMiuix()) {
+                                Modifier.squircleClip(12.dp)
+                            } else Modifier
+                        )
+                        .clickable {
+                            onViewApp(it.packageInfo.packageName)
+                        },
                     leadingContent = {
                         AsyncImage(
                             model = ImageRequest.Builder(context)

@@ -84,7 +84,7 @@ fun CoolPicScreen(
                 )
             } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
@@ -105,6 +105,7 @@ fun CoolPicScreen(
                     modifier = Modifier
                         .padding(
                             start = paddingValues.calculateLeftPadding(layoutDirection),
+                            end = paddingValues.calculateRightPadding(layoutDirection),
                         ),
                     selectedTabIndex = pagerState.currentPage,
                     indicator = {
@@ -136,6 +137,7 @@ fun CoolPicScreen(
                         paddingValues = PaddingValues(
                             top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                             start = paddingValues.calculateLeftPadding(layoutDirection),
+                            end = paddingValues.calculateRightPadding(layoutDirection),
                             bottom = paddingValues.calculateBottomPadding(),
                         ),
                         onViewUser = onViewUser,

@@ -195,7 +195,7 @@ private fun MessageCardLogo(
         Image(
             imageVector = imageVector,
             contentDescription = null,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
+            colorFilter = ColorFilter.tint(Color.White)
         )
     }
 }

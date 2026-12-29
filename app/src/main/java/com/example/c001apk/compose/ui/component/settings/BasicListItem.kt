@@ -57,7 +57,49 @@ fun BasicListItem(
         }
         return
     }
+    val segPos = LocalSegmentedItemPosition.current
     val segShape = LocalSegmentedItemShape.current
+    val leadingSlot: (@Composable () -> Unit)? = when {
+        leadingText != null -> ({
+            Text(
+                text = leadingText,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleSmall
+            )
+        })
+        leadingImageVector != null -> ({
+            Icon(imageVector = leadingImageVector, contentDescription = null)
+        })
+        leadingPainter != null -> ({
+            Image(
+                painter = leadingPainter, contentDescription = null, modifier = Modifier
+                    .clip(MaterialTheme.shapes.medium)
+                    .size(24.dp)
+            )
+        })
+        else -> null
+    }
+    if (segPos != null && onClick != null) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        androidx.compose.material3.SegmentedListItem(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(
+                index = segPos.index,
+                count = segPos.count,
+            ),
+            colors = androidx.compose.material3.ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
+            ),
+            leadingContent = leadingSlot,
+            supportingContent = supportingText?.let { { Text(it) } },
+            trailingContent = trailingContent,
+        ) {
+            if (headlineText != null) Text(headlineText)
+        }
+        return
+    }
     val itemModifier = (if (segShape != null) modifier.clip(segShape) else modifier).let { base ->
         onClick?.let { base.clickable(enabled = enabled, onClick = it) } ?: base
     }
@@ -77,23 +119,7 @@ fun BasicListItem(
                 Text(supportingText)
             }
         },
-        leadingContent = {
-            if (leadingText != null) {
-                Text(
-                    text = leadingText,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleSmall
-                )
-            } else if (leadingImageVector != null) {
-                Icon(imageVector = leadingImageVector, contentDescription = null)
-            } else if (leadingPainter != null) {
-                Image(
-                    painter = leadingPainter, contentDescription = null, modifier = Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .size(24.dp)
-                )
-            }
-        },
+        leadingContent = leadingSlot,
         trailingContent = trailingContent
     )
 }

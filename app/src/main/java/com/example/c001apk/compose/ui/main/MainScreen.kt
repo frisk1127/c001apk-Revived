@@ -15,10 +15,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -200,6 +203,20 @@ fun MainScreen(
         }
     }
 
+    val latestRenderTab by rememberUpdatedState(renderTab)
+    val movableTabs = remember { mutableMapOf<String, @Composable () -> Unit>() }
+    SideEffect {
+        val activeKeys = tabs.mapTo(mutableSetOf()) { it.key }
+        movableTabs.keys.retainAll(activeKeys)
+    }
+    val renderMovableTab: @Composable (MainTab) -> Unit = { tab ->
+        movableTabs.getOrPut(tab.key) {
+            movableContentOf {
+                latestRenderTab(tab)
+            }
+        }.invoke()
+    }
+
     AppNavigationScaffold(
         selected = safeIndex,
         destinations = tabs.map { it.destination },
@@ -230,7 +247,7 @@ fun MainScreen(
                 beyondViewportPageCount = (tabs.size - 1).coerceAtLeast(1),
                 key = { tabs.getOrNull(it)?.key ?: it },
             ) { page ->
-                tabs.getOrNull(page)?.let { renderTab(it) }
+                tabs.getOrNull(page)?.let { renderMovableTab(it) }
             }
         } else {
             val activeTab = tabs[safeIndex]
@@ -244,7 +261,7 @@ fun MainScreen(
                         .using(SizeTransform(clip = true))
                 },
                 label = "main-navigation-fade-through",
-            ) { tab -> renderTab(tab) }
+            ) { tab -> renderMovableTab(tab) }
         }
     }
 

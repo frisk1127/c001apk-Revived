@@ -13,6 +13,7 @@ import com.example.c001apk.compose.logic.model.HapticStrength
  */
 object CookieUtil {
     var uiStyle = UiStyle.MD3
+    var miuixOs4Blur = true
 
     var SESSID = EMPTY_STRING
     var isPreGetLoginParam = false

@@ -301,6 +301,7 @@ fun MessageScreen(
                 .padding(
                     top = if (miuix) 0.dp else paddingValues.calculateTopPadding(),
                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
                 ),
             indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
             topAppBarScrollBehavior = if (miuix) pageScroll else null,
@@ -694,6 +695,7 @@ private fun Md3eAccountHeroCard(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Md3eSegmentedEntryGroup(
     title: String,
@@ -705,63 +707,53 @@ private fun Md3eSegmentedEntryGroup(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
         )
         entries.forEachIndexed { index, entry ->
-            val outer = 18.dp
-            val inner = 4.dp
-            val shape = when {
-                entries.size <= 1 -> RoundedCornerShape(outer)
-                index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
-                index == entries.lastIndex -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
-                else -> RoundedCornerShape(inner)
-            }
             val alpha = if (entry.enabled) 1f else 0.45f
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = shape,
-                color = MaterialTheme.colorScheme.surfaceBright,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = entry.enabled, onClick = rememberHapticClick(onClick = entry.onClick))
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
+            androidx.compose.material3.SegmentedListItem(
+                onClick = rememberHapticClick(onClick = entry.onClick),
+                enabled = entry.enabled,
+                shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(
+                    index = index,
+                    count = entries.size,
+                ),
+                colors = androidx.compose.material3.ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                ),
+                leadingContent = {
                     Icon(
                         imageVector = entry.icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                         modifier = Modifier.size(22.dp),
                     )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = entry.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-                        )
-                        if (entry.summary.isNotBlank()) {
-                            Text(
-                                text = entry.summary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                },
+                supportingContent = if (entry.summary.isNotBlank()) ({
+                    Text(
+                        text = entry.summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }) else null,
+                trailingContent = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                     )
-                }
+                },
+            ) {
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                )
             }
         }
     }

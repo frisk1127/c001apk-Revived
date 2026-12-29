@@ -200,7 +200,7 @@ fun ChatScreen(
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton {
                         clearFocus = true
@@ -265,6 +265,7 @@ fun ChatScreen(
             .exclude(WindowInsets.ime),
     ) { paddingValues ->
         val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollForward)
 
         Column(
             modifier = Modifier
@@ -272,7 +273,7 @@ fun ChatScreen(
                 .padding(
                     top = if (blur) 0.dp else paddingValues.calculateTopPadding(),
                 )
-                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
+                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
         ) {
             LazyColumn(
                 modifier = Modifier

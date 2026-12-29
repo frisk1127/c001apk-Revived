@@ -12,11 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.design.Icon
-import com.example.c001apk.compose.ui.component.design.IconButton
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
+import com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton
 import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.util.composeClick
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/2
@@ -37,16 +36,19 @@ fun BackButton(
     inTopBar: Boolean = true,
     onBackClick: () -> Unit,
 ) {
+    val throttledClick = composeClick { onBackClick() }
+    val hapticBack = rememberHapticClick(onClick = throttledClick)
     if (isMiuix()) {
         if (inTopBar && com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-            GlassIconButton(
+            MiuixTopBarIconButton(
                 modifier = modifier,
-                surfaceAlpha = com.example.c001apk.compose.ui.component.design.rememberTopBarButtonSurfaceAlpha(),
-                onClick = composeClick { onBackClick() },
+                onClick = hapticBack,
             ) {
                 top.yukonga.miuix.kmp.basic.Icon(
                     imageVector = MiuixSymbols.Back,
                     contentDescription = "返回",
+                    modifier = Modifier.size(24.dp),
+                    tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
                 )
             }
         } else {
@@ -54,11 +56,12 @@ fun BackButton(
                 modifier = modifier,
                 minWidth = 44.dp,
                 minHeight = 44.dp,
-                onClick = composeClick { onBackClick() },
+                onClick = hapticBack,
             ) {
                 top.yukonga.miuix.kmp.basic.Icon(
                     imageVector = MiuixSymbols.Back,
                     contentDescription = "返回",
+                    tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -70,9 +73,7 @@ fun BackButton(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-            onClick = composeClick {
-                onBackClick()
-            },
+            onClick = hapticBack,
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,

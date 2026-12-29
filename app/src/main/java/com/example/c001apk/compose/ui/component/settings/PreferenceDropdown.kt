@@ -56,6 +56,7 @@ internal fun PreferenceDropdown(
                     onSelectedIndexChange = onSelectedIndexChange,
                     enabled = enabled,
                     modifier = modifier,
+                    onExpandedChange = { expanded = it },
                 )
             }
         }

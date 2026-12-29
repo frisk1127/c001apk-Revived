@@ -43,7 +43,53 @@ fun StateBasicListItem(
             MaterialTheme.colorScheme.onSurfaceVariant
         else
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val segPos = LocalSegmentedItemPosition.current
     val segShape = LocalSegmentedItemShape.current
+    val leadingSlot: (@Composable () -> Unit)? = when {
+        leadingText != null -> ({
+            Text(
+                text = leadingText,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleSmall
+            )
+        })
+        leadingImageVector != null -> ({
+            Icon(
+                imageVector = leadingImageVector,
+                contentDescription = null,
+                tint = iconColor
+            )
+        })
+        leadingPainter != null -> ({
+            Image(
+                painter = leadingPainter, contentDescription = null, modifier = Modifier
+                    .clip(MaterialTheme.shapes.medium)
+                    .size(24.dp)
+            )
+        })
+        else -> null
+    }
+    if (segPos != null && onClick != null) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        androidx.compose.material3.SegmentedListItem(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = isEnable,
+            shapes = androidx.compose.material3.ListItemDefaults.segmentedShapes(
+                index = segPos.index,
+                count = segPos.count,
+            ),
+            colors = androidx.compose.material3.ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
+            ),
+            leadingContent = leadingSlot,
+            supportingContent = supportingText?.let { { Text(it, color = iconColor) } },
+            trailingContent = trailingContent,
+        ) {
+            if (headlineText != null) Text(headlineText, color = textColor)
+        }
+        return
+    }
     val baseModifier = if (segShape != null) modifier.clip(segShape) else modifier
     ListItem(
         modifier = onClick?.let {
@@ -65,27 +111,7 @@ fun StateBasicListItem(
                 Text(supportingText, color = iconColor)
             }
         },
-        leadingContent = {
-            if (leadingText != null) {
-                Text(
-                    text = leadingText,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleSmall
-                )
-            } else if (leadingImageVector != null) {
-                Icon(
-                    imageVector = leadingImageVector,
-                    contentDescription = null,
-                    tint = iconColor
-                )
-            } else if (leadingPainter != null) {
-                Image(
-                    painter = leadingPainter, contentDescription = null, modifier = Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .size(24.dp)
-                )
-            }
-        },
+        leadingContent = leadingSlot,
         trailingContent = trailingContent
     )
 }

@@ -90,7 +90,7 @@ fun EventScreen(
             if (miuix) {
                 TopAppBar(
                     windowInsets = WindowInsets.systemBars
-                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     navigationIcon = { BackButton(onBackClick) },
                     title = "酷安众测",
                 )
@@ -157,10 +157,17 @@ private fun EventContent(
         else -> "暂不可报名"
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(listState.canScrollBackward)
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
+            start = paddingValues.calculateLeftPadding(layoutDirection),
             top = paddingValues.calculateTopPadding(),
+            end = paddingValues.calculateRightPadding(layoutDirection),
             bottom = paddingValues.calculateBottomPadding() + 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -58,6 +58,7 @@ fun ParamsScreen(
         modifier = Modifier.fillMaxSize().nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
         topBar = { PreferenceTopBar(stringResource(R.string.params_title), behavior, onBack = onBackClick, md3ScrollBehavior = md3ScrollBehavior) },
     ) { paddingValues ->
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(rememberScrollState.value > 0)
         Column(
             Modifier
                 .fillMaxSize()

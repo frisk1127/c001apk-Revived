@@ -166,6 +166,7 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(rememberScrollState.value > 0)
         Column(
             Modifier
                 .fillMaxSize()

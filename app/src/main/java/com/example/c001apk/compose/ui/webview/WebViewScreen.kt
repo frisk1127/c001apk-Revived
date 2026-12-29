@@ -93,7 +93,7 @@ fun WebViewScreen(
             CompositionLocalProvider(LocalCustomTopBarScrolled provides webScrolled) {
                 TopAppBar(
                     windowInsets = WindowInsets.systemBars
-                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     navigationIcon = {
                         BackButton { onBackClick() }
                     },
@@ -163,6 +163,7 @@ fun WebViewScreen(
                     top = paddingValues.calculateTopPadding(),
                     bottom = paddingValues.calculateBottomPadding(),
                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
                 )
         ) {
             WebView(

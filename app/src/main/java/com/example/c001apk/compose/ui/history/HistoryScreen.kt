@@ -270,13 +270,15 @@ fun HistoryScreen(
                     }
                 }
                 if (miuix) {
+                    val railCollapsed = onBackClick == null &&
+                        com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
                     TopAppBar(
                         windowInsets = WindowInsets.systemBars
-                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                         navigationIcon = {
                             onBackClick?.let { BackButton(it) }
                         },
-                        title = pageTitle,
+                        title = if (railCollapsed) "" else pageTitle,
                         actions = { miuixHeaderActions() },
                     )
                 } else {
@@ -303,6 +305,7 @@ fun HistoryScreen(
                 .padding(
                     top = if (miuix) 0.dp else paddingValues.calculateTopPadding(),
                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
                 ),
             contentPadding = PaddingValues(
                 start = 10.dp,

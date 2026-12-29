@@ -57,7 +57,6 @@ data class MenuAction(
 )
 
 internal class GlassOverlayEntry(
-    val locals: State<CompositionLocalContext>,
     val content: State<@Composable BoxScope.() -> Unit>,
 )
 
@@ -84,8 +83,7 @@ internal fun GlassOverlayHostLayer(host: GlassOverlayHost, modifier: Modifier = 
 internal fun RegisterGlassOverlay(content: @Composable BoxScope.() -> Unit) {
     val host = LocalGlassOverlayHost.current ?: return
     val latestContent = rememberUpdatedState(content)
-    val locals = rememberUpdatedState(currentCompositionLocalContext)
-    val entry = remember(host) { GlassOverlayEntry(locals, latestContent) }
+    val entry = remember(host) { GlassOverlayEntry(latestContent) }
     DisposableEffect(host, entry) {
         host.entries.add(entry)
         onDispose { host.entries.remove(entry) }
@@ -409,7 +407,7 @@ fun MiuixActionMenuButton(
             enabled = enabled,
             minWidth = 44.dp,
             minHeight = 44.dp,
-            modifier = modifier.contentPress(pressedScale = 0.92f).glassPopupAnchor(anchor, cornerRadius = 16.dp),
+            modifier = modifier.contentPress(pressedScale = 0.92f).glassPopupAnchor(anchor, cornerRadius = 16.dp, floating = true),
         ) {
             Icon(
                 icon,

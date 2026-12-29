@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,11 +135,9 @@ private fun ExpressiveTabPill(
             modifier = Modifier
                 .padding(vertical = 6.dp)
                 .clip(CircleShape)
-                .clickable(
+                .indication(
                     interactionSource = interactionSource,
                     indication = androidx.compose.material3.ripple(),
-                    role = Role.Tab,
-                    onClick = onClick,
                 ),
             contentAlignment = Alignment.Center,
         ) {

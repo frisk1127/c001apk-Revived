@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,7 +48,12 @@ internal fun MiuixHomeHeader(
 ) {
     if (!isMiuixOs4()) {
         val haptic = rememberHapticClick {}
-        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(com.example.c001apk.compose.ui.component.design.barBackground(MiuixTheme.colorScheme.surface))
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+        ) {
             Row(
                 Modifier.fillMaxWidth().height(TopAppBarDefaults.CollapsedHeight).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

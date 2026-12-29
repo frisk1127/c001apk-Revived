@@ -90,6 +90,7 @@ fun Button(
         MiuixButton(onClick, modifier, enabled, insideMargin = contentPadding ?: MiuixButtonDefaults.InsideMargin, colors = nativeColors) {
             CompositionLocalProvider(
                 LocalContentColor provides foreground,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
                 LocalTextStyle provides MiuixTheme.textStyles.button.copy(
                     color = foreground,
                 ),
@@ -121,11 +122,15 @@ fun OutlinedButton(
 ) {
     if (isMiuix()) {
         val colors = MiuixButtonDefaults.buttonColors()
+        val foreground = if (enabled) colors.contentColor else colors.disabledContentColor
         MiuixButton(onClick, modifier, enabled, colors = colors,
             insideMargin = contentPadding ?: MiuixButtonDefaults.InsideMargin) {
-            CompositionLocalProvider(LocalContentColor provides
-                if (enabled) colors.contentColor else colors.disabledContentColor,
-                LocalTextStyle provides MiuixTheme.textStyles.button, content = { content() })
+            CompositionLocalProvider(
+                LocalContentColor provides foreground,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
+                LocalTextStyle provides MiuixTheme.textStyles.button.copy(color = foreground),
+                content = { content() },
+            )
         }
     } else {
         androidx.compose.material3.OutlinedButton(
@@ -180,6 +185,7 @@ fun StyleButton(
             ) {
                 CompositionLocalProvider(
                     LocalContentColor provides foreground,
+                    top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
                     LocalTextStyle provides MiuixTheme.textStyles.button.copy(color = foreground),
                 ) { content() }
             }

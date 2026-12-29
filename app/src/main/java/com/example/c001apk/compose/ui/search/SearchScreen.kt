@@ -108,82 +108,14 @@ fun SearchScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (com.example.c001apk.compose.ui.theme.isMiuix()) {
-                com.example.c001apk.compose.ui.component.design.SearchInputBar(
-                    query = textInput.text,
-                    onQueryChange = { textInput = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) },
-                    onSearch = { onCheckSearch(it) },
-                    hint = if (!title.isNullOrEmpty()) stringResource(R.string.search_hint_in, title)
-                        else stringResource(R.string.search_hint),
-                    onBack = onBackClick, focusRequester = focusRequest,
-                )
-            } else TopAppBar(
-                windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
-                navigationIcon = {
-                    BackButton { onBackClick() }
-                },
-                title = {
-                    TextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequest),
-                        singleLine = true,
-                        value = textInput,
-                        onValueChange = { textInput = it },
-                        textStyle = textStyle.copy(fontSize = 18.sp),
-                        placeholder = {
-                            val hint = if (!title.isNullOrEmpty()) {
-                                stringResource(id = R.string.search_hint_in, title)
-                            } else {
-                                stringResource(id = R.string.search_hint)
-                            }
-                            Text(
-                                text = hint,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        trailingIcon = {
-                            AnimatedVisibility(
-                                visible = textInput.text.isNotEmpty(),
-                                enter = fadeIn(),
-                                exit = fadeOut()
-                            ) {
-                                IconButton(onClick = {
-                                    textInput = TextFieldValue()
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = "清空输入"
-                                    )
-                                }
-                            }
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Search
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                onCheckSearch()
-                            }
-                        )
-                    )
-                },
-                actions = {
-                    IconButton(onClick = {
-                        onCheckSearch()
-                    }) {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = "搜索")
-                    }
-                }
+            com.example.c001apk.compose.ui.component.design.SearchInputBar(
+                query = textInput.text,
+                onQueryChange = { textInput = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) },
+                onSearch = { onCheckSearch(it) },
+                hint = if (!title.isNullOrEmpty()) stringResource(R.string.search_hint_in, title)
+                    else stringResource(R.string.search_hint),
+                onBack = onBackClick,
+                focusRequester = focusRequest,
             )
         }
     ) { paddingValues ->
@@ -194,14 +126,17 @@ fun SearchScreen(
         Column(
             modifier = if (miuix)
                 Modifier.fillMaxSize().verticalScroll(scrollState).padding(paddingValues)
-            else Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()).verticalScroll(scrollState)
+            else Modifier
+                .fillMaxSize()
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
+                    bottom = paddingValues.calculateBottomPadding(),
+                )
+                .verticalScroll(scrollState)
         ) {
             androidx.compose.animation.AnimatedVisibility(
-                modifier = Modifier.padding(
-                    start = paddingValues.calculateLeftPadding(
-                        layoutDirection
-                    )
-                ),
                 visible = searchHistory.isNotEmpty(),
                 enter = fadeIn(),
                 exit = fadeOut()
@@ -261,7 +196,7 @@ fun SearchScreen(
                             )
 
                             IconButton(
-                                onClick = {
+                                onClick = com.example.c001apk.compose.ui.component.rememberHapticClick {
                                     showClearDialog = true
                                 }
                             ) {

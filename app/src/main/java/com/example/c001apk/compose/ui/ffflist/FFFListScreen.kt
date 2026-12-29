@@ -108,8 +108,17 @@ fun FFFListScreen(
     var searchMode by rememberSaveable(type, id) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(type, id) { mutableStateOf("") }
     val pageScroll = MiuixScrollBehavior()
+    val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.fillMaxSize().then(if (miuix && !coordinatedRefresh && !hasTabs) Modifier.nestedScroll(pageScroll.nestedScrollConnection) else Modifier),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                when {
+                    !miuix -> Modifier.nestedScroll(md3ScrollBehavior.nestedScrollConnection)
+                    !coordinatedRefresh && !hasTabs -> Modifier.nestedScroll(pageScroll.nestedScrollConnection)
+                    else -> Modifier
+                }
+            ),
         topBar = {
             if (miuix && hasTabs) {
                 MiuixTabTopAppBar(
@@ -130,10 +139,11 @@ fun FFFListScreen(
             ) {
                 PreferenceTopBar(
                     scrollBehavior = pageScroll,
+                    md3ScrollBehavior = md3ScrollBehavior,
                     onBack = onBackClick,
                     title = resolvedTitle,
                     actions = {
-                        if (searchable && !miuix) IconButton(onClick = { searchMode = true }) {
+                        if (searchable && !miuix) IconButton(onClick = rememberHapticClick { searchMode = true }) {
                             Icon(Icons.Default.Search, "搜索云端收藏")
                         }
                     },
@@ -186,6 +196,7 @@ fun FFFListScreen(
                             val pagePadding = PaddingValues(
                                 top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
                                 start = paddingValues.calculateLeftPadding(layoutDirection),
+                                end = paddingValues.calculateRightPadding(layoutDirection),
                                 bottom = paddingValues.calculateBottomPadding(),
                             )
                             if (type == FFFListType.FOLLOW.name) {
@@ -254,6 +265,7 @@ fun FFFListScreen(
                         paddingValues = PaddingValues(
                             top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
                             start = paddingValues.calculateLeftPadding(layoutDirection),
+                            end = paddingValues.calculateRightPadding(layoutDirection),
                             bottom = paddingValues.calculateBottomPadding(),
                         ),
                         refreshState = null,

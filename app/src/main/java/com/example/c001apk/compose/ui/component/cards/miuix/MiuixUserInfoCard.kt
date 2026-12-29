@@ -58,6 +58,12 @@ fun MiuixUserInfoCard(
     val preferences = LocalUserPreferences.current
     val ownProfile = preferences.isLogin && data.uid == preferences.uid
     val isFollowed = data.isFollow == 1
+    val hasCover = !data.cover.isNullOrBlank() || externalCoverBackdrop
+    val titleColor = if (hasCover) Color.White else MiuixTheme.colorScheme.onSurface
+    val metaColor = if (hasCover) Color.White.copy(alpha = .78f) else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val bioColor = if (hasCover) Color.White.copy(alpha = .9f) else MiuixTheme.colorScheme.onSurface.copy(alpha = .86f)
+    val badgeBg = if (hasCover) Color.White.copy(alpha = .14f) else MiuixTheme.colorScheme.secondaryContainer
+    val badgeText = if (hasCover) Color.White else MiuixTheme.colorScheme.onSecondaryContainer
     var coverBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     Column(Modifier.fillMaxWidth().testTag("miuix-user-profile")) {
         Box(
@@ -71,18 +77,17 @@ fun MiuixUserInfoCard(
                     else Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
                 )
         ) {
-            if (!externalCoverBackdrop) {
+            if (!externalCoverBackdrop && !data.cover.isNullOrBlank()) {
                 CoilLoader(url = data.cover, modifier = Modifier.matchParentSize()
                     .testTag("miuix-user-cover").semantics { contentDescription = "查看主页背景图" }
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        enabled = !data.cover.isNullOrBlank()) {
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         ImageShowUtil.startBigImgViewSimple(context, listOf(data.cover.orEmpty()),
                             userAgent = preferences.userAgent, originBounds = coverBounds)
                     })
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    listOf(Color.Black.copy(alpha = .12f), Color.Black.copy(alpha = .64f))
+                    listOf(Color.Black.copy(alpha = .18f), Color.Black.copy(alpha = .64f))
                 )))
-            } else {
+            } else if (externalCoverBackdrop) {
                 Box(
                     Modifier
                         .matchParentSize()
@@ -114,6 +119,7 @@ fun MiuixUserInfoCard(
                         ProfileCoverActionPill(
                             text = "私信",
                             primary = false,
+                            onCover = hasCover,
                             onClick = rememberHapticClick {
                                 if (preferences.isLogin) onPMUser(data.uid.orEmpty(), data.username.orEmpty())
                                 else context.makeToast("请先登录")
@@ -122,6 +128,7 @@ fun MiuixUserInfoCard(
                         ProfileCoverActionPill(
                             text = if (isFollowed) "已关注" else "关注",
                             primary = !isFollowed,
+                            onCover = hasCover,
                             onClick = rememberHapticClick { onFollow(data.uid.orEmpty(), data.isFollow ?: 0) },
                         )
                     }
@@ -131,11 +138,11 @@ fun MiuixUserInfoCard(
                     Text(data.username.orEmpty(), Modifier.weight(1f, fill = false).clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
                         onClick = rememberHapticClick { context.copyText(data.username.orEmpty()) }),
-                        style = MiuixTheme.textStyles.title3, color = Color.White,
+                        style = MiuixTheme.textStyles.title3, color = titleColor,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Surface(shape = RoundedCornerShape(8.dp), color = Color.White.copy(alpha = .14f)) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = badgeBg) {
                         Text("Lv.${data.level ?: 0}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = MiuixTheme.textStyles.footnote2, color = Color.White,
+                            style = MiuixTheme.textStyles.footnote2, color = badgeText,
                             maxLines = 1)
                     }
                 }
@@ -144,15 +151,15 @@ fun MiuixUserInfoCard(
                     Text("UID: ${data.uid.orEmpty()}", Modifier.clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
                         onClick = rememberHapticClick { context.copyText(data.uid.orEmpty()) }),
-                        style = MiuixTheme.textStyles.footnote1, color = Color.White.copy(alpha = .78f),
+                        style = MiuixTheme.textStyles.footnote1, color = metaColor,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if ((data.logintime ?: 0) > 0) {
                         Text("${fromToday(data.logintime ?: 0)}活跃", style = MiuixTheme.textStyles.footnote1,
-                            color = Color.White.copy(alpha = .78f), maxLines = 1)
+                            color = metaColor, maxLines = 1)
                     }
                 }
                 if (!data.bio.isNullOrBlank()) Text(data.bio, style = MiuixTheme.textStyles.body2,
-                    color = Color.White.copy(alpha = .9f))
+                    color = bioColor)
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
@@ -179,11 +186,26 @@ fun MiuixUserInfoCard(
 private fun ProfileCoverActionPill(
     text: String,
     primary: Boolean,
+    onCover: Boolean,
     onClick: () -> Unit,
 ) {
-    val fill = if (primary) Color.White.copy(alpha = 0.92f) else Color(0xFF14161A).copy(alpha = 0.48f)
-    val borderColor = if (primary) Color.White else Color.White.copy(alpha = 0.28f)
-    val contentColor = if (primary) Color(0xFF14161A) else Color.White
+    val fill = when {
+        onCover && primary -> Color.White.copy(alpha = 0.92f)
+        onCover -> Color(0xFF14161A).copy(alpha = 0.48f)
+        primary -> MiuixTheme.colorScheme.primary
+        else -> MiuixTheme.colorScheme.secondaryContainer
+    }
+    val borderColor = when {
+        onCover && primary -> Color.White
+        onCover -> Color.White.copy(alpha = 0.28f)
+        else -> Color.Transparent
+    }
+    val contentColor = when {
+        onCover && primary -> Color(0xFF14161A)
+        onCover -> Color.White
+        primary -> MiuixTheme.colorScheme.onPrimary
+        else -> MiuixTheme.colorScheme.onSecondaryContainer
+    }
     Box(
         modifier = Modifier
             .contentPress(pressedScale = 0.95f)

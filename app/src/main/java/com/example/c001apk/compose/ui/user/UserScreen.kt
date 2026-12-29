@@ -126,7 +126,7 @@ fun UserScreen(
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
@@ -291,10 +291,10 @@ fun UserScreen(
                 modifier = Modifier.padding(
                     start = paddingValues.calculateLeftPadding(layoutDirection),
                     end = paddingValues.calculateRightPadding(layoutDirection),
-                    top = if (miuix && !extendCover && !blur) paddingValues.calculateTopPadding() else 0.dp,
+                    top = 0.dp,
                 ),
                 indicatorTopInset = if (miuix) {
-                    12.dp + if (extendCover || blur) paddingValues.calculateTopPadding() else 0.dp
+                    12.dp + paddingValues.calculateTopPadding()
                 } else 0.dp,
                 isRefreshing = viewModel.isRefreshing,
                 onRefresh = {

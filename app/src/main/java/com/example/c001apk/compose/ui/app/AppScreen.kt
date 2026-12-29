@@ -198,7 +198,7 @@ fun AppScreen(
                 CompositionLocalProvider(LocalCustomTopBarScrolled provides headerScrolled) {
                     TopAppBar(
                         windowInsets = WindowInsets.systemBars
-                            .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                         navigationIcon = {
                             BackButton { onBackClick() }
                         },
@@ -305,11 +305,14 @@ fun AppScreen(
     ) { bodyPadding ->
         val topBarHeight = bodyPadding.calculateTopPadding()
         if (miuix) {
+            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
             val navPadding = WindowInsets.navigationBars
                 .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                 .asPaddingValues()
             val contentPadding = PaddingValues(
+                start = navPadding.calculateLeftPadding(layoutDirection),
                 top = topBarHeight,
+                end = navPadding.calculateRightPadding(layoutDirection),
                 bottom = navPadding.calculateBottomPadding(),
             )
             when (viewModel.appState) {
@@ -424,7 +427,7 @@ fun AppScreen(
                         androidx.compose.material3.Surface(
                             modifier = Modifier
                                 .padding(top = topBarHeight + 6.dp, start = 10.dp, end = 10.dp, bottom = 6.dp)
-                                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start))
+                                .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
                                 .parallax(0.5f)
                                 .graphicsLayer {
                                     alpha = state.toolbarState.progress
@@ -464,7 +467,7 @@ fun AppScreen(
                                     onTabSelected = onTabSelected,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Start)),
+                                        .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal)),
                                     selectedTabIndex = pagerState.currentPage,
                                     indicator = {
                                         TabRowDefaults.SecondaryIndicator(

@@ -52,7 +52,10 @@ fun AlertDialog(
         var visible by remember { mutableStateOf(true) }
         GlobalPopupBlur(visible)
         val dialogBody: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+            CompositionLocalProvider(
+                LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     icon?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() } }
                     title?.let {
@@ -118,6 +121,7 @@ fun DropdownMenu(
             alignment = PopupPositionProvider.Align.End) {
             CompositionLocalProvider(
                 LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                 LocalTextStyle provides MiuixTheme.textStyles.main,
             ) {
                 ListPopupColumn { Column(content = content) }

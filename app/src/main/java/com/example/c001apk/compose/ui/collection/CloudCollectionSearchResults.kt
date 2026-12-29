@@ -4,10 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -30,9 +32,18 @@ fun CloudCollectionSearchResults(
     onViewFeed: (String, Boolean) -> Unit,
 ) {
     val results = remember(query, state.entries) { state.entries.filter { it.document.matches(query) } }
+    val listState = rememberLazyListState()
+    val layoutDirection = LocalLayoutDirection.current
+    ReportHeaderScroll(listState.canScrollBackward)
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(paddingValues).testTag("cloud-body-results"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        state = listState,
+        modifier = Modifier.fillMaxSize().testTag("cloud-body-results"),
+        contentPadding = PaddingValues(
+            start = paddingValues.calculateStartPadding(layoutDirection) + 16.dp,
+            top = paddingValues.calculateTopPadding() + 12.dp,
+            end = paddingValues.calculateEndPadding(layoutDirection) + 16.dp,
+            bottom = paddingValues.calculateBottomPadding() + 12.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item("status") {

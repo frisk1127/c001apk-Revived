@@ -37,6 +37,7 @@ import com.example.c001apk.compose.R
 import com.example.c001apk.compose.ui.component.LauncherIconImage
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.util.LauncherIcon
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 fun LauncherIconDialog(
@@ -57,7 +58,9 @@ fun LauncherIconDialog(
                             val isSelected = selected == icon
                             top.yukonga.miuix.kmp.basic.BasicComponent(
                                 title = stringResource(icon.labelRes),
-                                modifier = Modifier.semantics { this.selected = isSelected; role = Role.RadioButton },
+                                modifier = Modifier
+                                    .squircleClip(12.dp)
+                                    .semantics { this.selected = isSelected; role = Role.RadioButton },
                                 enabled = !isApplying,
                                 onClick = rememberHapticClick { selected = icon },
                                 startAction = {

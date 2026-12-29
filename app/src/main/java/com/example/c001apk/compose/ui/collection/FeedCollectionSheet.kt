@@ -240,7 +240,7 @@ fun FeedCollectionSheet(
                                         ),
                                     ) {
                                         state.collections.forEach { collection ->
-                                            val id = requireNotNull(collection.id)
+                                            val id = collection.id ?: return@forEach
                                             CompositionLocalProvider(LocalHapticFeedback provides NoNativeHaptics) {
                                                 CheckboxPreference(
                                                     title = collection.title?.takeIf { it.isNotBlank() } ?: "默认收藏夹",
@@ -333,8 +333,9 @@ private fun CollectionSheetAction(
     content: @Composable () -> Unit,
 ) {
     if (os4) {
+        val hapticClick = rememberHapticClick(onClick = onClick)
         GlassIconButton(
-            onClick = rememberHapticClick { if (enabled) onClick() },
+            onClick = { if (enabled) hapticClick() },
             backdrop = activeWindowGlassBackdrop(),
             material = GlassPopupDefaults.material(),
             modifier = Modifier.semantics(mergeDescendants = true) { if (!enabled) disabled() },

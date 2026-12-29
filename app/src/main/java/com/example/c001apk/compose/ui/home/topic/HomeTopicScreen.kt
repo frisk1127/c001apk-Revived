@@ -79,11 +79,14 @@ fun HomeTopicScreen(
         else -> throw IllegalArgumentException("invalid type: $type")
     }
     val listState = rememberLazyListState()
-    com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(listState.canScrollBackward)
+    val homeTopPadding = if (miuix) com.example.c001apk.compose.ui.component.design.LocalHomePadding.current.calculateTopPadding() else 0.dp
+    if (viewModel.loadingState !is LoadingState.Success) {
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(false)
+    }
     var pageState: PagerState
     var tabList: List<TopicBean>?
 
-    Box(modifier = Modifier.fillMaxSize().padding(top = com.example.c001apk.compose.ui.component.design.LocalHomePadding.current.calculateTopPadding())) {
+    Box(modifier = Modifier.fillMaxSize()) {
         when (viewModel.loadingState) {
             LoadingState.Loading, LoadingState.Empty, is LoadingState.Error -> {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -125,13 +128,13 @@ fun HomeTopicScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(if (miuix) MiuixTheme.colorScheme.surface else cardBg())
+                            .background(if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
                     ) {
 
                         LazyColumn(
                             state = listState,
                             contentPadding = if (miuix) {
-                                PaddingValues(start = 8.dp, end = 4.dp, top = 6.dp, bottom = navPadding + 16.dp)
+                                PaddingValues(start = 8.dp, end = 4.dp, top = homeTopPadding + 6.dp, bottom = navPadding + 16.dp)
                             } else {
                                 PaddingValues(bottom = navPadding)
                             },
@@ -221,21 +224,26 @@ fun HomeTopicScreen(
                                 .weight(if (miuix) 0.76f else 0.78f),
                             userScrollEnabled = false,
                         ) { index ->
-                            CarouselContentScreen(
-                                url = it[index].url,
-                                title = it[index].title,
-                                paddingValues = PaddingValues(
-                                    top = if (miuix) 6.dp else 0.dp,
-                                    bottom = navPadding + 16.dp,
-                                ),
-                                refreshState = null,
-                                resetRefreshState = {},
-                                onViewUser = onViewUser,
-                                onViewFeed = onViewFeed,
-                                onOpenLink = onOpenLink,
-                                onCopyText = onCopyText,
-                                isHomeFeed = true,
-                            )
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive provides
+                                    (com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive.current && pageState.currentPage == index)
+                            ) {
+                                CarouselContentScreen(
+                                    url = it[index].url,
+                                    title = it[index].title,
+                                    paddingValues = PaddingValues(
+                                        top = if (miuix) homeTopPadding + 6.dp else 0.dp,
+                                        bottom = navPadding + 16.dp,
+                                    ),
+                                    refreshState = null,
+                                    resetRefreshState = {},
+                                    onViewUser = onViewUser,
+                                    onViewFeed = onViewFeed,
+                                    onOpenLink = onOpenLink,
+                                    onCopyText = onCopyText,
+                                    isHomeFeed = true,
+                                )
+                            }
                         }
 
                     }

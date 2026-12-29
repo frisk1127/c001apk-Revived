@@ -3,9 +3,7 @@ package com.example.c001apk.compose.ui.collection
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -18,10 +16,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
@@ -203,14 +199,16 @@ internal fun MaterialCollectionSheet(
                                 )
                             }
                         }
-                        itemsIndexed(state.collections, key = { _, it -> requireNotNull(it.id) }) { index, folder ->
-                            val checked = folder.id in state.selectedIds
-                            val total = state.collections.size
+                        val validCollections = state.collections.filter { !it.id.isNullOrBlank() }
+                        itemsIndexed(validCollections, key = { index, it -> "${it.id}:$index" }) { index, folder ->
+                            val folderId = folder.id.orEmpty()
+                            val checked = folderId in state.selectedIds
+                            val total = validCollections.size
                             SegmentedListItem(
                                 onClick = {
                                     if (!state.saving) {
                                         haptic()
-                                        onToggle(requireNotNull(folder.id))
+                                        onToggle(folderId)
                                     }
                                 },
                                 enabled = !state.saving,

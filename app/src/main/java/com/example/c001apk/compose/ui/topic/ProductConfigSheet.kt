@@ -90,7 +90,7 @@ fun ProductConfigSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.padding(top = topPadding),
+        modifier = if (com.example.c001apk.compose.ui.theme.isMiuix()) Modifier else Modifier.padding(top = topPadding),
     ) {
         when (state) {
             ProductConfigSheetState.Hidden,

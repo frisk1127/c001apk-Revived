@@ -14,6 +14,10 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
@@ -46,6 +52,8 @@ fun AppNavigationScaffold(
 ) {
     val miuix = isMiuix()
     val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
+    val currentContent by rememberUpdatedState(content)
+    val stableContent = remember { movableContentOf { currentContent() } }
     val glassItems = if (os4) destinations.mapIndexed { index, destination ->
         GlassNavigationItem(
             icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
@@ -107,34 +115,38 @@ fun AppNavigationScaffold(
             }
         },
     ) { padding ->
-        // Only navigation controls change implementation; the page keeps its composition position.
+        // Keep page content movable across OS4/OS3/MD3E and compact/wide changes so state is preserved.
         if (!compact && os4) {
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
             val railCollapsed = railState.progress < 0.5f
+            val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop() else null
             Box(Modifier.fillMaxSize()) {
                 Box(
-                    Modifier.fillMaxSize().layout { measurable, constraints ->
-                        val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
-                            railState.progress).roundToInt()
-                        val placeable = measurable.measure(constraints.offset(horizontal = -startInset))
-                        layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative(startInset, 0)
-                        }
-                    },
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (behindRail != null) Modifier.layerBackdrop(behindRail) else Modifier)
+                        .layout { measurable, constraints ->
+                            val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
+                                railState.progress).roundToInt()
+                            val placeable = measurable.measure(constraints.offset(horizontal = -startInset))
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.placeRelative(startInset, 0)
+                            }
+                        },
                 ) {
                     CompositionLocalProvider(
                         LocalNavigationPadding provides 0.dp,
                         LocalGlassRailCollapsed provides railCollapsed,
                     ) {
-                        content()
+                        stableContent()
                     }
                 }
                 GlassNavigationRail(
                     items = glassItems,
                     selectedIndex = selected,
                     onSelect = onSelect,
-                    backdrop = activeGlassBackdrop(),
+                    backdrop = behindRail,
                     state = railState,
                     expandedWidth = expandedWidth,
                     modifier = Modifier.windowInsetsPadding(
@@ -177,7 +189,7 @@ fun AppNavigationScaffold(
                     }
                 }
                 CompositionLocalProvider(LocalNavigationPadding provides if (floatBottom) padding.calculateBottomPadding() else 0.dp) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { stableContent() }
                 }
             }
         }

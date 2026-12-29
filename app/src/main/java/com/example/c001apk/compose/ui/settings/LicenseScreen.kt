@@ -46,8 +46,10 @@ fun LicenseScreen(
             )
         }
     ) { paddingValues ->
+        val scrollState = androidx.compose.foundation.rememberScrollState()
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(scrollState.value > 0)
         androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().pageScroll(androidx.compose.foundation.rememberScrollState(), paddingValues)
+            Modifier.fillMaxSize().pageScroll(scrollState, paddingValues)
         ) {
             SegmentedPreferenceGroup(
                 title = "使用的开源组件",

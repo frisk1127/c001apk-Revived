@@ -58,6 +58,16 @@ fun AppCard(
     }
 
     val miuix = isMiuix()
+    val isPinned = data.isTop == 1
+    val cardBackground = when {
+        miuix && isPinned -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
+        miuix -> cardBg()
+        isPinned -> MaterialTheme.colorScheme.primaryContainer
+        else -> cardBg()
+    }
+    val pinnedContentColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onPrimaryContainer
+    val cardContent: @Composable () -> Unit = {
     ConstraintLayout(
         modifier = modifier
             .fillMaxSize()
@@ -66,18 +76,7 @@ fun AppCard(
                 if (miuix) Modifier.contentPress().squircleClip(CardDefaults.CornerRadius)
                 else Modifier.clip(MaterialTheme.shapes.medium)
             )
-            .background(
-                if (miuix) {
-                    if (data.isTop == 1) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
-                    else cardBg()
-                } else if (isHomeFeed) {
-                    MaterialTheme.colorScheme.surface
-                } else if (data.isTop == 1) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    cardBg()
-                }
-            )
+            .background(cardBackground)
             .combinedClickable(
                 onClick = {
                     if (appCardType == AppCardType.CONTACTS)
@@ -239,6 +238,16 @@ fun AppCard(
             }
         }
 
+    }
+    }
+    if (isPinned) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides pinnedContentColor,
+            top.yukonga.miuix.kmp.theme.LocalContentColor provides pinnedContentColor,
+            content = cardContent,
+        )
+    } else {
+        cardContent()
     }
 
 }

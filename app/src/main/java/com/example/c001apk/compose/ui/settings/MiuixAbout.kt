@@ -70,7 +70,8 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
         val heroPixels = with(LocalDensity.current) { heroHeight.toPx() }
         val collapsed by remember(scroll, heroPixels) { derivedStateOf { scroll.value > heroPixels * .65f } }
         val dark = LocalUserPreferences.current.isDarkMode()
-        val backdrop = if (isMiuixWindowBlurEnabled()) rememberLayerBackdrop() else null
+        val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
+        val backdrop = if (os4 && isMiuixWindowBlurEnabled()) rememberLayerBackdrop() else null
         // Capture only the background; the glass card must remain outside its source layer.
         AboutAnimatedBackground(Modifier.matchParentSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
             (1f - scroll.value / heroPixels).coerceIn(0f, 1f)
@@ -84,14 +85,18 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
         ))
         Scaffold(containerColor = Color.Transparent,
             topBar = {
-                if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-                    GlassTopAppBar(
-                        title = if (collapsed) "关于" else "",
-                        isContentScrolled = collapsed,
-                        expandable = false,
-                        backdrop = backdrop,
-                        navigationIcon = { BackButton(onBack) },
-                    )
+                if (os4) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled provides collapsed,
+                    ) {
+                        GlassTopAppBar(
+                            title = if (collapsed) "关于" else "",
+                            isContentScrolled = collapsed,
+                            expandable = false,
+                            backdrop = backdrop,
+                            navigationIcon = { BackButton(onBack) },
+                        )
+                    }
                 } else {
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = if (collapsed) "关于" else "",
@@ -106,10 +111,15 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                     AboutHeader(compact = false, modifier = Modifier.heightIn(min = heroHeight))
                     SmallTitle("关于", textColor = MiuixTheme.colorScheme.primary,
                         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+                    val cardColor = if (backdrop != null) {
+                        Color.White.copy(alpha = if (dark) .18f else .65f)
+                    } else {
+                        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+                    }
                     Card(Modifier.fillMaxWidth().testTag("about-links").then(if (backdrop != null)
                         Modifier.textureBlur(backdrop = backdrop, shape = RoundedCornerShape(CardDefaults.CornerRadius),
                             blurRadius = 60f, colors = glassColors) else Modifier),
-                        colors = CardDefaults.defaultColors(Color.White.copy(alpha = if (dark) .18f else .65f))) {
+                        colors = CardDefaults.defaultColors(cardColor)) {
                         AboutClientUpdates()
                         ProjectLinks()
                         ArrowPreference(title = "开源许可证", onClick = onLicense)

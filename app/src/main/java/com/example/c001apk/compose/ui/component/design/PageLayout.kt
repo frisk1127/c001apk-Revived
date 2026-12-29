@@ -44,8 +44,13 @@ fun Scaffold(
     val navigationPadding = LocalNavigationPadding.current
     val view = androidx.compose.ui.platform.LocalView.current
     val tabBarHost = remember(backdrop, view) { TabBarHost(view, backdrop) }
+    val currentTopBar by rememberUpdatedState(topBar)
+    val currentBottomBar by rememberUpdatedState(bottomBar)
+    val stableTopBar = remember { movableContentOf { currentTopBar() } }
+    val stableBottomBar = remember { movableContentOf { currentBottomBar() } }
     CompositionLocalProvider(
         androidx.compose.material3.LocalContentColor provides contentColor,
+        top.yukonga.miuix.kmp.theme.LocalContentColor provides contentColor,
         LocalPageBackdrop provides backdrop,
         LocalInsidePageBackdrop provides false,
         LocalHeaderScrollState provides headerScroll,
@@ -53,12 +58,12 @@ fun Scaffold(
         top.yukonga.miuix.kmp.basic.Scaffold(
             modifier = modifier,
             topBar = {
-                if (os4) topBar()
-                else BlurredBar(backdrop, surfaceAlpha = topBarSurfaceAlpha) { topBar() }
+                if (os4) stableTopBar()
+                else BlurredBar(backdrop, surfaceAlpha = topBarSurfaceAlpha) { stableTopBar() }
             },
             bottomBar = {
-                if (os4) bottomBar()
-                else BlurredBar(backdrop) { bottomBar() }
+                if (os4) stableBottomBar()
+                else BlurredBar(backdrop) { stableBottomBar() }
             },
             snackbarHost = snackbarHost,
             floatingActionButton = { Box(Modifier.padding(bottom = navigationPadding)) { floatingActionButton() } },
@@ -66,11 +71,12 @@ fun Scaffold(
             containerColor = if (containerColor != Color.Unspecified) containerColor
                 else if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
         ) { padding ->
+            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
             val bodyPadding = PaddingValues(
-                start = padding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
+                start = padding.calculateStartPadding(layoutDirection),
                 top = padding.calculateTopPadding(),
-                end = padding.calculateEndPadding(androidx.compose.ui.platform.LocalLayoutDirection.current),
-                bottom = padding.calculateBottomPadding() + navigationPadding,
+                end = padding.calculateEndPadding(layoutDirection),
+                bottom = maxOf(padding.calculateBottomPadding(), navigationPadding),
             )
             Box(Modifier.consumeWindowInsets(padding)) {
                 Box(Modifier.pageBackdrop(backdrop)) {

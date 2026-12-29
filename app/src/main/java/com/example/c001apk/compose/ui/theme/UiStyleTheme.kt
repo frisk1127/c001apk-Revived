@@ -93,6 +93,7 @@ fun ColorScheme.withMiuixSurfaces(colors: Colors): ColorScheme = copy(
     surfaceContainer = colors.surfaceContainer,
     surfaceContainerHigh = colors.surfaceContainerHigh,
     surfaceContainerHighest = colors.surfaceContainerHighest,
+    surfaceBright = colors.surfaceContainer,
     outlineVariant = colors.dividerLine,
 )
 

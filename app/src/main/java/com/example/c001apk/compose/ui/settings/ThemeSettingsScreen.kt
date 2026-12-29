@@ -689,7 +689,8 @@ private fun KsuColorSwatchButton(
 ) {
     val haptic = rememberHapticClick(onClick = onClick)
     val resolvedPalette = palette ?: if (isSelected) MaterialTheme.colorScheme.toSwatchPalette() else null
-    val containerColor = resolvedPalette?.surfaceContainer ?: MaterialTheme.colorScheme.surfaceContainer
+    val rawContainer = resolvedPalette?.surfaceContainer ?: MaterialTheme.colorScheme.surfaceContainer
+    val containerColor = if (rawContainer == Color.Black) MaterialTheme.colorScheme.surfaceBright else rawContainer
     val contentAlpha by animateFloatAsState(targetValue = if (resolvedPalette != null) 1f else 0f, label = "swatchAlpha")
     val selectedProgress by animateFloatAsState(targetValue = if (isSelected) 1f else 0f, label = "swatchSelected")
     val showCheck by remember { derivedStateOf { selectedProgress > 0f } }
@@ -970,6 +971,7 @@ private fun ScalePreference(title: String, value: Float, onCommit: (Float) -> Un
                 onValueChange = { draft = it },
                 valueRange = 0.8f..1.3f,
                 onValueChangeFinished = { onCommit(draft) },
+                hapticEffect = top.yukonga.miuix.kmp.basic.SliderDefaults.SliderHapticEffect.None,
             )
         } else {
             androidx.compose.material3.Slider(

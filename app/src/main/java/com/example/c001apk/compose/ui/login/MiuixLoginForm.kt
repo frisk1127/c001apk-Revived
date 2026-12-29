@@ -27,10 +27,13 @@ import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.design.Button
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
+import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
+import com.example.c001apk.compose.ui.component.design.Scaffold
 import com.example.c001apk.compose.ui.component.design.TextButton
 import com.example.c001apk.compose.ui.component.design.activeGlassBackdrop
+import com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled
+import com.example.c001apk.compose.ui.component.design.pageScroll
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
@@ -45,6 +48,7 @@ internal fun MiuixLoginForm(
     ready: Boolean, loggingIn: Boolean, onLogin: () -> Unit, onWebLogin: () -> Unit, onBack: () -> Unit,
 ) {
     val behavior = MiuixScrollBehavior()
+    val scrollState = rememberScrollState()
     val focus = LocalFocusManager.current
     val canLogin = ready && !loggingIn && account.isNotBlank() && password.isNotEmpty()
     fun submit() { if (canLogin) { focus.clearFocus(); onLogin() } }
@@ -52,7 +56,8 @@ internal fun MiuixLoginForm(
         if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
             GlassTopAppBar(
                 title = "登录",
-                progressiveBlur = true,
+                isContentScrolled = scrollState.value > 0,
+                progressiveBlur = isMiuixBlurEnabled(),
                 backdrop = activeGlassBackdrop(),
                 navigationIcon = { BackButton(onBack) },
                 scrollBehavior = behavior,
@@ -66,9 +71,10 @@ internal fun MiuixLoginForm(
             )
         }
     }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+        ReportHeaderScroll(scrollState.value > 0)
+        Box(Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth()
-                .nestedScroll(behavior.nestedScrollConnection).verticalScroll(rememberScrollState())
+                .nestedScroll(behavior.nestedScrollConnection).pageScroll(scrollState, padding)
                 .padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("登录酷安账号", style = MiuixTheme.textStyles.title4)
                 Text("使用账号密码登录，或选择网页登录。", style = MiuixTheme.textStyles.body2,

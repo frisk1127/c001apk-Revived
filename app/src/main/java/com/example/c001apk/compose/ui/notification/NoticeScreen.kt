@@ -107,6 +107,7 @@ fun NoticeScreen(
             paddingValues = PaddingValues(
                 top = paddingValues.calculateTopPadding(),
                 start = paddingValues.calculateLeftPadding(layoutDirection),
+                end = paddingValues.calculateRightPadding(layoutDirection),
                 bottom = paddingValues.calculateBottomPadding(),
             ),
             needTopPadding = true,

@@ -97,7 +97,7 @@ internal fun rememberTopBarButtonSurfaceAlpha(): Float {
 @Composable
 internal fun activeGlassBackdrop(): LayerBackdrop? =
     if (isMiuixBlurEnabled() && !LocalInsidePageBackdrop.current) {
-        LocalPageBackdrop.current?.layer ?: LocalWindowBackdrop.current
+        LocalPageBackdrop.current?.layer
     } else null
 
 @Composable

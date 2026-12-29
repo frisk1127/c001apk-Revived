@@ -109,7 +109,7 @@ fun CarouselScreen(
                 )
             } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
@@ -143,6 +143,7 @@ fun CarouselScreen(
                             paddingValues = PaddingValues(
                                 top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                                 start = paddingValues.calculateLeftPadding(layoutDirection),
+                                end = paddingValues.calculateRightPadding(layoutDirection),
                                 bottom = paddingValues.calculateBottomPadding(),
                             ),
                             onViewUser = onViewUser,
@@ -158,6 +159,7 @@ fun CarouselScreen(
                                 onTabSelected = onTabSelected,
                                 modifier = Modifier.padding(
                                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                                    end = paddingValues.calculateRightPadding(layoutDirection),
                                 ),
                                 selectedTabIndex = pagerState.currentPage,
                                 indicator = {
@@ -194,6 +196,7 @@ fun CarouselScreen(
                                     paddingValues = PaddingValues(
                                         top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                                         start = paddingValues.calculateLeftPadding(layoutDirection),
+                                        end = paddingValues.calculateRightPadding(layoutDirection),
                                         bottom = paddingValues.calculateBottomPadding(),
                                     ),
                                     needTopPadding = miuix,

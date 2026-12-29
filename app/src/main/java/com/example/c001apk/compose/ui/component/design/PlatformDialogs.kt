@@ -28,11 +28,16 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.c001apk.compose.UiStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
 import com.example.c001apk.compose.ui.theme.C001apkComposeTheme
 import com.example.c001apk.compose.ui.theme.isMiuix
+import com.example.c001apk.compose.ui.theme.isMiuixOs4
+import com.example.c001apk.compose.util.CookieUtil
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -93,19 +98,31 @@ fun showAppDialog(
     var attached = false
     var finished = false
     val handler = Handler(Looper.getMainLooper())
-    val finish = Runnable {
+    val lifecycle = (activity as? LifecycleOwner)?.lifecycle
+    var lifecycleObserver: DefaultLifecycleObserver? = null
+    fun cleanup(runPendingAction: Boolean) {
         if (!finished) {
             finished = true
+            handler.removeCallbacksAndMessages(null)
+            lifecycleObserver?.let { lifecycle?.removeObserver(it) }
+            lifecycleObserver = null
             if (attached) {
-                root.removeView(host)
+                runCatching { root.removeView(host) }
                 attached = false
             }
             host.disposeComposition()
-            snapshotBitmap.value?.recycle()
             snapshotBitmap.value = null
-            nextAction?.invoke()
+            if (runPendingAction) nextAction?.invoke()
+            nextAction = null
         }
     }
+    val finish = Runnable { cleanup(runPendingAction = true) }
+    lifecycleObserver = object : DefaultLifecycleObserver {
+        override fun onDestroy(owner: LifecycleOwner) {
+            cleanup(runPendingAction = false)
+        }
+    }
+    lifecycle?.addObserver(lifecycleObserver!!)
     val handle = object : DialogInterface {
         override fun cancel() = dismiss()
         override fun dismiss() {
@@ -183,20 +200,30 @@ fun showAppDialog(
                         }
                     }
                     if (isMiuix()) {
-                        val blurEnabled = isMiuixBlurEnabled()
-                        val dialogBackdrop = remember(imageSnapshot, blurEnabled, root.width, root.height) {
-                            if (blurEnabled && imageSnapshot != null && root.width > 0 && root.height > 0) {
-                                WindowSnapshotBackdrop(imageSnapshot, IntSize(root.width, root.height))
-                            } else null
+                        if (isMiuixOs4()) {
+                            val blurEnabled = isMiuixWindowBlurEnabled()
+                            val dialogBackdrop = remember(imageSnapshot, blurEnabled, root.width, root.height) {
+                                if (blurEnabled && imageSnapshot != null && root.width > 0 && root.height > 0) {
+                                    WindowSnapshotBackdrop(imageSnapshot, IntSize(root.width, root.height))
+                                } else null
+                            }
+                            top.yukonga.miuix.kmp.glass.GlassDialog(
+                                show = visible.value,
+                                title = title,
+                                backdrop = dialogBackdrop,
+                                onDismissRequest = if (cancelable) close else ({}),
+                                onDismissFinished = { handler.removeCallbacks(finish); finish.run() },
+                                content = body,
+                            )
+                        } else {
+                            top.yukonga.miuix.kmp.overlay.OverlayDialog(
+                                show = visible.value,
+                                title = title,
+                                onDismissRequest = if (cancelable) close else ({}),
+                                onDismissFinished = { handler.removeCallbacks(finish); finish.run() },
+                                content = body,
+                            )
                         }
-                        top.yukonga.miuix.kmp.glass.GlassDialog(
-                            show = visible.value,
-                            title = title,
-                            backdrop = dialogBackdrop,
-                            onDismissRequest = if (cancelable) close else ({}),
-                            onDismissFinished = { handler.removeCallbacks(finish); finish.run() },
-                            content = body,
-                        )
                     } else if (visible.value) {
                         androidx.compose.material3.AlertDialog(
                             onDismissRequest = { if (cancelable) close() },
@@ -227,12 +254,20 @@ fun showAppDialog(
         }
     }
     fun attachHost() {
-        if (!finished && !attached) {
+        if (!finished && !attached && !activity.isFinishing && !activity.isDestroyed) {
             attached = true
             root.addView(host, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && root.width > 0 && root.height > 0) {
+    val needBackdropSnapshot =
+        CookieUtil.uiStyle == UiStyle.MIUIX &&
+            CookieUtil.miuixOs4Blur &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !activity.isFinishing &&
+            !activity.isDestroyed &&
+            root.width > 0 &&
+            root.height > 0
+    if (needBackdropSnapshot) {
         val bitmap = runCatching {
             Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         }.getOrNull()
@@ -242,16 +277,13 @@ fun showAppDialog(
             runCatching {
                 PixelCopy.request(activity.window, bitmap, { result ->
                     handler.removeCallbacks(fallback)
-                    if (!finished && result == PixelCopy.SUCCESS) {
+                    if (!finished && !activity.isFinishing && !activity.isDestroyed && result == PixelCopy.SUCCESS) {
                         snapshotBitmap.value = bitmap
-                    } else {
-                        bitmap.recycle()
                     }
                     attachHost()
                 }, handler)
             }.onFailure {
                 handler.removeCallbacks(fallback)
-                bitmap.recycle()
                 attachHost()
             }
         } else {

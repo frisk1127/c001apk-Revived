@@ -138,6 +138,7 @@ fun NotificationsScreen(
                 .padding(
                     top = if (miuix) 0.dp else paddingValues.calculateTopPadding(),
                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                    end = paddingValues.calculateRightPadding(layoutDirection),
                 ),
             indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
             topAppBarScrollBehavior = if (miuix) pageScroll else null,

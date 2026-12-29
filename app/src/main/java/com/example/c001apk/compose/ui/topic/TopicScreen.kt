@@ -21,6 +21,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Search
@@ -153,7 +154,9 @@ fun TopicScreen(
     val topTitle = (viewModel.topicState as? LoadingState.Success)?.response?.title ?: EMPTY_STRING
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (!miuix) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
         topBar = {
             if (miuix) {
                 MiuixTabTopAppBar(
@@ -257,7 +260,7 @@ fun TopicScreen(
                 )
             } else TopAppBar(
                 windowInsets = WindowInsets.systemBars
-                    .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
@@ -376,7 +379,6 @@ fun TopicScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 scrollBehavior = scrollBehavior
             )
         },
@@ -445,6 +447,7 @@ fun TopicScreen(
                                 onTabSelected = onTabSelected,
                                 modifier = Modifier.padding(
                                     start = paddingValues.calculateLeftPadding(layoutDirection),
+                                    end = paddingValues.calculateRightPadding(layoutDirection),
                                 ),
                                 selectedTabIndex = pagerState.currentPage,
                                 indicator = {
@@ -481,6 +484,7 @@ fun TopicScreen(
                                     paddingValues = PaddingValues(
                                         top = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
                                         start = paddingValues.calculateLeftPadding(layoutDirection),
+                                        end = paddingValues.calculateRightPadding(layoutDirection),
                                         bottom = paddingValues.calculateBottomPadding(),
                                     ),
                                     entityType = viewModel.entityType,

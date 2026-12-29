@@ -104,7 +104,15 @@ fun MainNavigation(
     var isFeedPaneOpen by rememberSaveable { mutableStateOf(false) }
     var feedPaneOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeEntry by navController.currentBackStackEntryAsState()
-    val showFeedPane = (com.example.c001apk.compose.ui.theme.isMiuix() || !isSettingsTab) && !isCompact && isFeedPaneOpen
+    val activeRoute = activeEntry?.destination?.route
+    val isSettingsRoute = isSettingsTab || activeRoute in setOf(
+        Router.SETTINGS.name,
+        Router.THEME_SETTINGS.name,
+        Router.PARAMS.name,
+        Router.ABOUT.name,
+        Router.LICENSE.name,
+    )
+    val showFeedPane = (com.example.c001apk.compose.ui.theme.isMiuix() || !isSettingsRoute) && !isCompact && isFeedPaneOpen
 
     fun onReport(id: String, type: ReportType) {
         navController.navigateToWebView(getReportUrl(id, type))

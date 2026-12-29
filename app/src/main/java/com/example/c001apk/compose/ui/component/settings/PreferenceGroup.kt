@@ -22,8 +22,11 @@ import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 
+internal data class SegmentedItemPosition(val index: Int, val count: Int)
+
 internal val LocalPreferenceGroup = compositionLocalOf { false }
 internal val LocalSegmentedItemShape = compositionLocalOf<Shape?> { null }
+internal val LocalSegmentedItemPosition = compositionLocalOf<SegmentedItemPosition?> { null }
 
 internal fun segmentedCardShape(index: Int, count: Int): Shape {
     val outer = 18.dp
@@ -71,6 +74,7 @@ fun SegmentedPreferenceGroup(
             CompositionLocalProvider(
                 LocalPreferenceGroup provides false,
                 LocalSegmentedItemShape provides segmentedCardShape(index, items.size),
+                LocalSegmentedItemPosition provides SegmentedItemPosition(index, items.size),
             ) {
                 item()
             }

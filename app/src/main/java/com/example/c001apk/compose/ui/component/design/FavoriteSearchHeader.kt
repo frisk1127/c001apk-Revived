@@ -114,7 +114,7 @@ fun FavoriteSearchHeader(
             ) {}
         }
         if (miuixTitle != null) {
-            val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: true
+            val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
             val surfaceColor = MiuixTheme.colorScheme.surface
             if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
                 val railCollapsed = miuixOnBack == null && LocalGlassRailCollapsed.current
@@ -122,7 +122,7 @@ fun FavoriteSearchHeader(
                     title = if (railCollapsed) "" else miuixTitle,
                     isContentScrolled = scrolled,
                     expandable = false,
-                    progressiveBlur = true,
+                    progressiveBlur = isMiuixBlurEnabled(),
                     backdrop = activeGlassBackdrop(),
                     bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                     navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
@@ -130,10 +130,10 @@ fun FavoriteSearchHeader(
                     bottomContent = searchContent,
                 )
             } else {
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().background(barBackground(surfaceColor))) {
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = miuixTitle,
-                        color = barBackground(surfaceColor),
+                        color = androidx.compose.ui.graphics.Color.Transparent,
                         navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
                         actions = miuixActions,
                     )
@@ -141,7 +141,15 @@ fun FavoriteSearchHeader(
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth()) {
+            val surfaceColor = MiuixTheme.colorScheme.surface
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) Modifier
+                        else Modifier.background(barBackground(surfaceColor))
+                    )
+            ) {
                 titleBar()
                 searchContent()
             }
@@ -159,12 +167,11 @@ fun FavoriteSearchHeader(
         PageBackAction(expanded && lifecycleState == Lifecycle.State.RESUMED, close)
         if (expanded) {
             Row(Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close) {
-                    androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, "退出搜索")
-                }
-                androidx.compose.material3.Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge,
+                BackButton(onBackClick = close)
+                androidx.compose.material3.Surface(modifier = Modifier.weight(1f).padding(start = 4.dp), shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     androidx.compose.material3.SearchBarDefaults.InputField(
                         query = query, onQueryChange = onQueryChange, onSearch = { keyboard?.hide() },

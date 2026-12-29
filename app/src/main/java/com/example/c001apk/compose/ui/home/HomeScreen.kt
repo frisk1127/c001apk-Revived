@@ -252,23 +252,22 @@ internal fun HomeTabEditorDialog(
                         val checked = type in selectedTabs
                         val canToggle = !checked || selectedTabs.size > 1
                         if (miuix) {
+                            val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
                             val feedback = rememberHapticClick {}
                             val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
                             val dragging = index == draggedItemIndex
                             val settling = returningTab == type
                             val scale by animateFloatAsState(if (dragging) 1.02f else 1f,
                                 spring(dampingRatio = .85f, stiffness = 400f, visibilityThreshold = .0001f), label = "tab-drag-scale")
-                            top.yukonga.miuix.kmp.glass.GlassCard(
-                                modifier = Modifier.animateItem(placementSpec = if (dragging || settling) null else spring(dampingRatio = 1f, stiffness = 450f))
-                                    .padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
-                                    .zIndex(if (dragging || settling) 1f else 0f)
-                                    .graphicsLayer {
-                                        translationY = if (dragging) draggedItemOffset else if (settling) returnOffset.value else 0f
-                                        scaleX = scale
-                                        scaleY = scale
-                                    },
-                                pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
-                            ) {
+                            val cardModifier = Modifier.animateItem(placementSpec = if (dragging || settling) null else spring(dampingRatio = 1f, stiffness = 450f))
+                                .padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+                                .zIndex(if (dragging || settling) 1f else 0f)
+                                .graphicsLayer {
+                                    translationY = if (dragging) draggedItemOffset else if (settling) returnOffset.value else 0f
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                            val rowContent: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
                                 androidx.compose.runtime.CompositionLocalProvider(
                                     androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback
                                 ) {
@@ -302,6 +301,19 @@ internal fun HomeTabEditorDialog(
                                         },
                                     )
                                 }
+                            }
+                            if (os4) {
+                                top.yukonga.miuix.kmp.glass.GlassCard(
+                                    modifier = cardModifier,
+                                    pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
+                                    content = rowContent,
+                                )
+                            } else {
+                                top.yukonga.miuix.kmp.basic.Card(
+                                    modifier = cardModifier,
+                                    pressFeedbackType = top.yukonga.miuix.kmp.utils.PressFeedbackType.None,
+                                    content = rowContent,
+                                )
                             }
                         } else {
                             val dragging = index == draggedItemIndex
@@ -349,13 +361,16 @@ internal fun HomeTabEditorDialog(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable(enabled = canToggle) {
-                                            selectedTabs = if (checked) {
-                                                selectedTabs - type
-                                            } else {
-                                                selectedTabs + type
-                                            }
-                                        },
+                                        .clickable(
+                                            enabled = canToggle,
+                                            onClick = rememberHapticClick {
+                                                selectedTabs = if (checked) {
+                                                    selectedTabs - type
+                                                } else {
+                                                    selectedTabs + type
+                                                }
+                                            },
+                                        ),
                                     headlineContent = { Text(tabTitle(type)) },
                                     supportingContent = {
                                         Text(
@@ -399,7 +414,7 @@ internal fun HomeTabEditorDialog(
                     modifier = Modifier.weight(1f),
                 )
                 androidx.compose.material3.FilledTonalButton(
-                    onClick = { onConfirm(tabs.toList(), selectedTabs) },
+                    onClick = rememberHapticClick { onConfirm(tabs.toList(), selectedTabs) },
                     shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                 ) {
                     Text("完成")
@@ -409,37 +424,56 @@ internal fun HomeTabEditorDialog(
         }
     }
     if (miuix) {
+        val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
         var visible by remember { mutableStateOf(true) }
         var save by remember { mutableStateOf(false) }
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .78f
         com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)
-        top.yukonga.miuix.kmp.glass.GlassBottomSheet(
-            show = visible,
-            title = "编辑首页板块",
-            backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
-            onDismissRequest = { visible = false },
-            onDismissFinished = { if (save) onConfirm(tabs.toList(), selectedTabs) else onDismiss() },
-            insideMargin = DpSize(0.dp, 0.dp),
-            allowDismiss = draggedItemIndex == -1,
-            enableNestedScroll = draggedItemIndex == -1,
-            startAction = {
-                IconButton(
-                    modifier = Modifier.padding(start = 12.dp),
-                    onClick = rememberHapticClick { visible = false },
-                ) {
-                    Icon(MiuixSymbols.Close, "关闭", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
-                }
-            },
-            endAction = {
-                IconButton(
-                    modifier = Modifier.padding(end = 12.dp),
-                    onClick = rememberHapticClick { save = true; visible = false },
-                ) {
-                    Icon(MiuixSymbols.Ok, "完成", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary)
-                }
-            },
-        ) { innerPadding ->
-            editorContent(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
+        val closeAction: @Composable () -> Unit = {
+            IconButton(
+                modifier = Modifier.padding(start = 12.dp),
+                onClick = rememberHapticClick { visible = false },
+            ) {
+                Icon(MiuixSymbols.Close, "关闭", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
+            }
+        }
+        val confirmAction: @Composable () -> Unit = {
+            IconButton(
+                modifier = Modifier.padding(end = 12.dp),
+                onClick = rememberHapticClick { save = true; visible = false },
+            ) {
+                Icon(MiuixSymbols.Ok, "完成", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary)
+            }
+        }
+        if (os4) {
+            top.yukonga.miuix.kmp.glass.GlassBottomSheet(
+                show = visible,
+                title = "编辑首页板块",
+                backdrop = com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop(),
+                onDismissRequest = { visible = false },
+                onDismissFinished = { if (save) onConfirm(tabs.toList(), selectedTabs) else onDismiss() },
+                insideMargin = DpSize(0.dp, 0.dp),
+                allowDismiss = draggedItemIndex == -1,
+                enableNestedScroll = draggedItemIndex == -1,
+                startAction = closeAction,
+                endAction = confirmAction,
+            ) { innerPadding ->
+                editorContent(Modifier.fillMaxWidth().padding(innerPadding).heightIn(max = maxHeight))
+            }
+        } else {
+            top.yukonga.miuix.kmp.overlay.OverlayBottomSheet(
+                show = visible,
+                title = "编辑首页板块",
+                onDismissRequest = { visible = false },
+                onDismissFinished = { if (save) onConfirm(tabs.toList(), selectedTabs) else onDismiss() },
+                insideMargin = DpSize(0.dp, 0.dp),
+                allowDismiss = draggedItemIndex == -1,
+                enableNestedScroll = draggedItemIndex == -1,
+                startAction = closeAction,
+                endAction = confirmAction,
+            ) {
+                editorContent(Modifier.fillMaxWidth().heightIn(max = maxHeight))
+            }
         }
     } else {
         val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -582,11 +616,17 @@ fun HomeScreen(
             .exclude(WindowInsets.navigationBars)
     ) { paddingValues ->
 
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
         Column(
             modifier = Modifier.fillMaxSize().padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
         ) {
             if (!miuix) Row(
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = paddingValues.calculateLeftPadding(layoutDirection),
+                        end = paddingValues.calculateRightPadding(layoutDirection) + 4.dp,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SecondaryScrollableTabRow(
@@ -612,7 +652,7 @@ fun HomeScreen(
                     }
                 }
                 IconButton(
-                    onClick = { onSearch() },
+                    onClick = rememberHapticClick { onSearch() },
                 ) {
                     Icon(
                         modifier = Modifier.size(22.dp),

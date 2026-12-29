@@ -84,6 +84,24 @@ fun UserInfoCard(
             url = data.cover.orEmpty(),
             isCover = true,
         )
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.36f),
+                            androidx.compose.ui.graphics.Color.Transparent,
+                        )
+                    )
+                )
+                .constrainAs(createRef()) {
+                    start.linkTo(cover.start)
+                    top.linkTo(cover.top)
+                    end.linkTo(cover.end)
+                },
+        )
 
         /*AsyncImage(
             model = ImageRequest.Builder(context)

@@ -227,7 +227,10 @@ private fun FieldDecoration(
             if (empty && placeholder != null) {
                 Box(Modifier.align(Alignment.CenterStart)
                     .padding(start = if (hasLeadingIcon) 52.dp else 16.dp, end = 16.dp)) {
-                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        top.yukonga.miuix.kmp.theme.LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    ) {
                         placeholder()
                     }
                 }

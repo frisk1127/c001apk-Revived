@@ -172,6 +172,10 @@ class MainActivity : ComponentActivity() {
                 customHaptics = preferences.customHaptics
                 reverseHapticEffects = preferences.reverseHapticEffects
                 com.example.c001apk.compose.util.CookieUtil.uiStyle = preferences.uiStyle
+                com.example.c001apk.compose.util.CookieUtil.miuixOs4Blur =
+                    !preferences.miuixClassicStyle &&
+                        preferences.blurEnabled &&
+                        preferences.blurScope != com.example.c001apk.compose.BlurScope.BARS_ONLY
                 com.example.c001apk.compose.util.CookieUtil.predictiveBack = preferences.predictiveBack
 
                 C001apkComposeTheme(
@@ -244,13 +248,15 @@ class MainActivity : ComponentActivity() {
 
     private fun setupStableStatusBarInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
-            val currentTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            val stableTop = stableStatusBarInset
-                ?: currentTop.takeIf { it > 0 }
-                ?: fallbackStatusBarHeight()
-            if (stableStatusBarInset == null && stableTop > 0) {
-                stableStatusBarInset = stableTop
+            if (isInMultiWindowMode) {
+                return@setOnApplyWindowInsetsListener insets
             }
+            val currentTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            if (currentTop > 0) {
+                stableStatusBarInset = currentTop
+                return@setOnApplyWindowInsetsListener insets
+            }
+            val stableTop = stableStatusBarInset ?: fallbackStatusBarHeight()
             if (stableTop == 0) {
                 return@setOnApplyWindowInsetsListener insets
             }

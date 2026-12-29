@@ -88,7 +88,7 @@ fun CollectionScreen(
             if (miuix) {
                 TopAppBar(
                     windowInsets = WindowInsets.systemBars
-                        .only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     navigationIcon = {
                         BackButton {
                             onBackClick()
@@ -109,13 +109,15 @@ fun CollectionScreen(
             }
         }
     ) { paddingValues ->
-        val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()
+        val overlayTop = miuix
+        com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(lazyListState.canScrollBackward)
 
         RefreshContainer(
-            indicatorTopInset = if (blur) paddingValues.calculateTopPadding() else 0.dp,
+            indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
             modifier = Modifier.padding(
-                top = if (blur) 0.dp else paddingValues.calculateTopPadding(),
+                top = if (overlayTop) 0.dp else paddingValues.calculateTopPadding(),
                 start = paddingValues.calculateLeftPadding(layoutDirection),
+                end = paddingValues.calculateRightPadding(layoutDirection),
             ),
             isRefreshing = viewModel.isRefreshing,
             onRefresh = {
@@ -127,7 +129,7 @@ fun CollectionScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize(),
-                contentPadding = PaddingValues(top = if (blur) paddingValues.calculateTopPadding() else 0.dp, bottom = 10.dp + paddingValues.calculateBottomPadding()),
+                contentPadding = PaddingValues(top = if (overlayTop) paddingValues.calculateTopPadding() else 0.dp, bottom = 10.dp + paddingValues.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 state = lazyListState
             ) {
