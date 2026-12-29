@@ -151,47 +151,78 @@ fun MiuixCascadingMenuButton(
         }
     }
 
-    var renderedEntries by remember { mutableStateOf(listOf(entry)) }
+    var activeSubmenu by remember { mutableStateOf<DropdownItem?>(null) }
+    var renderedEntry by remember { mutableStateOf(entry) }
     LaunchedEffect(entry, expanded) {
         if (expanded) {
-            renderedEntries = listOf(entry.withLeafDismiss { expanded = false })
+            renderedEntry = entry
+            val currentSub = activeSubmenu
+            if (currentSub != null) {
+                activeSubmenu = entry.items.firstOrNull { it.text == currentSub.text && !it.children.isNullOrEmpty() }
+            }
+        } else {
+            kotlinx.coroutines.delay(350)
+            activeSubmenu = null
         }
     }
 
     RegisterGlassOverlay {
-        GlassIconDropdownMenu(
+        GlassTransformPopup(
             show = expanded,
             onDismissRequest = { expanded = false },
             anchor = anchor,
+            backdrop = backdrop,
             anchorContent = {
                 Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
             },
-            entries = renderedEntries,
-            backdrop = backdrop,
-            collapseOnSelection = false,
-        )
+        ) {
+            val submenu = activeSubmenu
+            if (submenu == null) {
+                renderedEntry.items.forEach { item ->
+                    val hasChildren = !item.children.isNullOrEmpty()
+                    GlassPopupItem(
+                        text = item.text,
+                        summary = item.summary,
+                        selected = item.selected,
+                        enabled = item.enabled,
+                        showArrow = hasChildren,
+                        onClick = {
+                            haptic()
+                            if (hasChildren) {
+                                activeSubmenu = item
+                            } else {
+                                expanded = false
+                                item.onClick?.invoke()
+                            }
+                        },
+                    )
+                }
+            } else {
+                GlassPopupItem(
+                    text = submenu.text,
+                    icon = MiuixSymbols.Back,
+                    onClick = {
+                        haptic()
+                        activeSubmenu = null
+                    },
+                )
+                submenu.children.orEmpty().forEach { child ->
+                    GlassPopupItem(
+                        text = child.text,
+                        summary = child.summary,
+                        selected = child.selected,
+                        enabled = child.enabled,
+                        onClick = {
+                            haptic()
+                            expanded = false
+                            child.onClick?.invoke()
+                        },
+                    )
+                }
+            }
+        }
     }
 }
-
-private fun DropdownEntry.withLeafDismiss(onDismiss: () -> Unit): DropdownEntry =
-    DropdownEntry(
-        items = items.map { item -> item.withLeafDismiss(onDismiss) },
-    )
-
-private fun DropdownItem.withLeafDismiss(onDismiss: () -> Unit): DropdownItem =
-    if (children.isNullOrEmpty()) {
-        val originalClick = onClick
-        copy(
-            onClick = {
-                onDismiss()
-                originalClick?.invoke()
-            },
-        )
-    } else {
-        copy(
-            children = children?.map { child -> child.withLeafDismiss(onDismiss) },
-        )
-    }
 
 @Composable
 fun MiuixActionMenuButton(

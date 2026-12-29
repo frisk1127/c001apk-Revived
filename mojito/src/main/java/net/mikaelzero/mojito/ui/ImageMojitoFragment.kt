@@ -215,7 +215,21 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
 
                 override fun onFail(error: Exception) {
                     runOnMainSync {
-                        loadOriginOrFallback(previewBitmap, hasPreviewBitmap, targetEnable)
+                        if (hasPreviewBitmap && previewBitmap != null) {
+                            val isLong = contentLoader?.isLongImage(previewBitmap.width, previewBitmap.height) == true
+                            val initialWidth = if (isLong) ScreenUtils.getScreenWidth(context) else previewBitmap.width
+                            val initialHeight = if (isLong) ScreenUtils.getScreenHeight(context) else previewBitmap.height
+                            startAnim(
+                                initialWidth,
+                                initialHeight,
+                                originLoadFail = true,
+                                needLoadImageUrl = targetUrl!!,
+                                directTarget = true,
+                                hasPreviewBitmap = true,
+                            )
+                        } else {
+                            loadOriginOrFallback(previewBitmap, hasPreviewBitmap, targetEnable)
+                        }
                     }
                 }
             })

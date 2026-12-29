@@ -221,6 +221,21 @@ public class MojitoView extends FrameLayout {
         if (!isAnimating && imageWrapper.getWidth() == screenWidth && imageWrapper.getHeight() == screenHeight) {
             this.realWidth = w;
             this.realHeight = h;
+            if (screenWidth / (float) screenHeight < realWidth / (float) realHeight) {
+                targetImageWidth = screenWidth;
+                targetImageHeight = (int) (targetImageWidth * (realHeight / (float) realWidth));
+                targetImageTop = (screenHeight - targetImageHeight) / 2;
+                targetEndLeft = 0;
+            } else {
+                targetImageHeight = screenHeight;
+                targetImageWidth = (int) (targetImageHeight * (realWidth / (float) realHeight));
+                targetImageTop = 0;
+                targetEndLeft = (screenWidth - targetImageWidth) / 2;
+            }
+            imageLeftOfAnimatorEnd = targetEndLeft;
+            imageTopOfAnimatorEnd = targetImageTop;
+            imageWidthOfAnimatorEnd = targetImageWidth;
+            imageHeightOfAnimatorEnd = targetImageHeight;
             return;
         }
         this.realWidth = w;

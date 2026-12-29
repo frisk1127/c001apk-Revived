@@ -215,10 +215,26 @@ class NineGridImageView @JvmOverloads constructor(
 
     fun setUrlList(urlList: List<String>?) {
         if (urlList != null) {
-            this.urlList = urlList.map { url ->
+            val normalized = urlList.map { url ->
                 val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
                 if (originalUrl.isGifUrl) originalUrl else url.http2https
             }
+            if (this.urlList == normalized && childCount == normalized.size) {
+                for (i in 0 until childCount) {
+                    val child = getChildAt(i) as? BadgedImageView ?: continue
+                    val replace = normalized[i].replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
+                    val isGif = replace.isGifUrl
+                    child.colorPrimaryContainer = this.colorPrimaryContainer
+                    child.colorOnPrimaryContainer = this.colorOnPrimaryContainer
+                    if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter) {
+                        child.setColorFilter(Color.parseColor("#2D000000"), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    } else {
+                        child.clearColorFilter()
+                    }
+                }
+                return
+            }
+            this.urlList = normalized
             generateChildrenLayout(urlList.size)
             removeAllViews()
 
