@@ -215,21 +215,7 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
 
                 override fun onFail(error: Exception) {
                     runOnMainSync {
-                        if (hasPreviewBitmap && previewBitmap != null) {
-                            val isLong = contentLoader?.isLongImage(previewBitmap.width, previewBitmap.height) == true
-                            val initialWidth = if (isLong) ScreenUtils.getScreenWidth(context) else previewBitmap.width
-                            val initialHeight = if (isLong) ScreenUtils.getScreenHeight(context) else previewBitmap.height
-                            startAnim(
-                                initialWidth,
-                                initialHeight,
-                                originLoadFail = true,
-                                needLoadImageUrl = targetUrl!!,
-                                directTarget = true,
-                                hasPreviewBitmap = true,
-                            )
-                        } else {
-                            loadOriginOrFallback(previewBitmap, hasPreviewBitmap, targetEnable)
-                        }
+                        loadOriginOrFallback(previewBitmap, hasPreviewBitmap, targetEnable)
                     }
                 }
             })
@@ -274,12 +260,6 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                             initialWidth = previewBitmap.width
                             initialHeight = previewBitmap.height
                         }
-                    } else if (fragmentConfig.viewParams != null &&
-                        fragmentConfig.viewParams!!.getWidth() > 0 &&
-                        fragmentConfig.viewParams!!.getHeight() > 0
-                    ) {
-                        initialWidth = fragmentConfig.viewParams!!.getWidth()
-                        initialHeight = fragmentConfig.viewParams!!.getHeight()
                     } else {
                         initialWidth = ScreenUtils.getScreenWidth(context)
                         initialHeight = ScreenUtils.getScreenHeight(context)
@@ -314,25 +294,11 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
             pendingResetSize = pendingResetSize || resetSize
             return
         }
-        val hadVisibleContent = hasVisibleContent
         hasVisibleContent = true
         mViewLoadFactory?.loadSillContent(targetView, Uri.fromFile(image))
         if (resetSize) {
             val realSizes = getRealSizeFromFile(image)
-            val newW = realSizes[0]
-            val newH = realSizes[1]
-            val curW = targetView.width
-            val curH = targetView.height
-            val ratioChanged = if (hadVisibleContent && curW > 0 && curH > 0 && newW > 0 && newH > 0) {
-                val oldRatio = curW.toFloat() / curH.toFloat()
-                val newRatio = newW.toFloat() / newH.toFloat()
-                kotlin.math.abs(oldRatio - newRatio) / newRatio > 0.03f
-            } else {
-                true
-            }
-            if (ratioChanged) {
-                binding.mojitoView.resetSize(newW, newH)
-            }
+            binding.mojitoView.resetSize(realSizes[0], realSizes[1])
         }
     }
 

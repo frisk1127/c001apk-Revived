@@ -156,29 +156,7 @@ class MojitoBuilder {
                 ) {
                     extractBitmap(drawable.drawable)?.let { return it }
                 }
-                // Unwrap Coil CrossfadeDrawable (or similar custom transition drawables) via getEnd() without reflection overhead on BitmapDrawable.
-                val endDrawable = runCatching {
-                    drawable.javaClass.getMethod("getEnd").invoke(drawable) as? Drawable
-                }.getOrNull()
-                if (endDrawable != null && endDrawable !== drawable) {
-                    extractBitmap(endDrawable)?.let { return it }
-                }
-                val intrinsicW = drawable.intrinsicWidth
-                val intrinsicH = drawable.intrinsicHeight
-                if (intrinsicW <= 0 || intrinsicH <= 0) return null
-                val maxSide = 1080f
-                val scale = minOf(maxSide / intrinsicW, maxSide / intrinsicH, 1f)
-                val targetW = (intrinsicW * scale).toInt().coerceAtLeast(1)
-                val targetH = (intrinsicH * scale).toInt().coerceAtLeast(1)
-                runCatching {
-                    val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-                    val canvas = android.graphics.Canvas(bmp)
-                    val oldBounds = android.graphics.Rect(drawable.bounds)
-                    drawable.setBounds(0, 0, targetW, targetH)
-                    drawable.draw(canvas)
-                    drawable.bounds = oldBounds
-                    bmp
-                }.getOrNull()
+                null
             }
         }
     }

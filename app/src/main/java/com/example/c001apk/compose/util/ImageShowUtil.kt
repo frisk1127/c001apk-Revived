@@ -89,6 +89,26 @@ object ImageShowUtil {
             }
             setOnMojitoListener(
                 object : SimpleMojitoViewCallback() {
+                    override fun onStartAnim(position: Int) {
+                        nineGridView.getImageViewAt(position)?.apply {
+                            postDelayed({
+                                this.isVisible = false
+                            }, 64)
+                        }
+                    }
+
+                    override fun onMojitoViewFinish(pagePosition: Int) {
+                        nineGridView.getImageViews().forEach {
+                            it.isVisible = true
+                        }
+                    }
+
+                    override fun onViewPageSelected(position: Int) {
+                        nineGridView.getImageViews().forEachIndexed { index, imageView ->
+                            imageView.isVisible = position != index
+                        }
+                    }
+
                     override fun onLongClick(
                         fragmentActivity: FragmentActivity?,
                         view: View,
