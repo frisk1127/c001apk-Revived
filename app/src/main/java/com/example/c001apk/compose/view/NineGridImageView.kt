@@ -263,6 +263,11 @@ class NineGridImageView @JvmOverloads constructor(
                     }
                 }
                 addView(imageView, generateDefaultLayoutParams())
+                if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter) {
+                    imageView.setColorFilter(Color.parseColor("#2D000000"), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                } else {
+                    imageView.clearColorFilter()
+                }
 
                 imageView.load(it) {
                     memoryCachePolicy(CachePolicy.ENABLED)
@@ -279,8 +284,6 @@ class NineGridImageView @JvmOverloads constructor(
                             },
                         )
                     }
-                    if (!isGif && CookieUtil.isDarkMode && CookieUtil.imageFilter)
-                        transformations(ColorFilterTransformation(Color.parseColor("#2D000000")))
                     addHeader("User-Agent", userAgent)
                 }
             }

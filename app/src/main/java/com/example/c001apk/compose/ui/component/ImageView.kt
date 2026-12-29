@@ -67,23 +67,19 @@ fun ImageView(
                     )
                 }
             }
+            if (isCover) {
+                imageView.setColorFilter(
+                    Color.parseColor(if (isDarkMode) "#8D000000" else "#5DFFFFFF"),
+                    android.graphics.PorterDuff.Mode.SRC_ATOP,
+                )
+            } else {
+                imageView.clearColorFilter()
+            }
             imageView.load(if (isChat) url else url.http2https) {
                 crossfade(CrossfadeDrawable.DEFAULT_DURATION)
                 addHeader("User-Agent", prefs.userAgent)
                 if (isChat) {
                     addHeader("Cookie", cookie)
-                }
-                if (isCover) {
-                    transformations(
-                        ColorFilterTransformation(
-                            Color.parseColor(
-                                if (isDarkMode)
-                                    "#8D000000"
-                                else
-                                    "#5DFFFFFF"
-                            )
-                        )
-                    )
                 }
             }
         }
