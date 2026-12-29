@@ -7,9 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import com.example.c001apk.compose.ui.component.design.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
@@ -185,30 +186,36 @@ class MainActivity : ComponentActivity() {
                     uiStyle = preferences.uiStyle,
                 ) {
                     androidx.compose.runtime.SideEffect { initialThemeReady = true }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
+                    // Keep root container composition stable across Miuix/MD3E switches so NavDisplay
+                    // and its NavigationEventDispatcher tree are never torn down mid-frame.
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
                     ) {
-                        if (preferences.pendingDeviceIdLogin > 0 && preferences.pendingDeviceIdLogin == preferences.sessionGeneration) {
-                            LoginInitialization()
-                        } else androidx.compose.runtime.key(preferences.sessionGeneration) {
-                            CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides navigationOwner) {
-                                MainNavigation(
-                                    navController = navController,
-                                    badge = viewModel.badge,
-                                    resetBadge = viewModel::resetBadge,
-                                    onSaveNavBarItems = viewModel::setNavBarItems,
-                                    widthSizeClass = widthSizeClass,
-                                )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                        ) {
+                            if (preferences.pendingDeviceIdLogin > 0 && preferences.pendingDeviceIdLogin == preferences.sessionGeneration) {
+                                LoginInitialization()
+                            } else androidx.compose.runtime.key(preferences.sessionGeneration) {
+                                CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides navigationOwner) {
+                                    MainNavigation(
+                                        navController = navController,
+                                        badge = viewModel.badge,
+                                        resetBadge = viewModel::resetBadge,
+                                        onSaveNavBarItems = viewModel::setNavBarItems,
+                                        widthSizeClass = widthSizeClass,
+                                    )
+                                }
                             }
-                        }
-                        viewModel.loginDeviceIdNotice?.takeIf { it.generation == preferences.sessionGeneration }?.let {
-                            LoginDeviceIdNotice(it, viewModel::dismissDeviceIdNotice)
-                        }
-                        if (lifecycleState == androidx.lifecycle.Lifecycle.State.RESUMED &&
-                            preferences.pendingDeviceIdLogin == 0L && viewModel.loginDeviceIdNotice == null) {
-                            ClientUpdateDialog(clientUpdates)
+                            viewModel.loginDeviceIdNotice?.takeIf { it.generation == preferences.sessionGeneration }?.let {
+                                LoginDeviceIdNotice(it, viewModel::dismissDeviceIdNotice)
+                            }
+                            if (lifecycleState == androidx.lifecycle.Lifecycle.State.RESUMED &&
+                                preferences.pendingDeviceIdLogin == 0L && viewModel.loginDeviceIdNotice == null) {
+                                ClientUpdateDialog(clientUpdates)
+                            }
                         }
                     }
                 }
