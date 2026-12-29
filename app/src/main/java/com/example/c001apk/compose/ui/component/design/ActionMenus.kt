@@ -1,41 +1,51 @@
 package com.example.c001apk.compose.ui.component.design
 
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.Color
-
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import androidx.compose.ui.focus.focusProperties
-import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -151,45 +161,119 @@ fun MiuixCascadingMenuButton(
         }
     }
 
-    var activeSubmenu by remember { mutableStateOf<DropdownItem?>(null) }
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     var renderedEntry by remember { mutableStateOf(entry) }
-    LaunchedEffect(entry, expanded) {
-        if (expanded) {
-            renderedEntry = entry
-            val currentSub = activeSubmenu
-            if (currentSub != null) {
-                activeSubmenu = entry.items.firstOrNull { it.text == currentSub.text && !it.children.isNullOrEmpty() }
-            }
-        } else {
-            kotlinx.coroutines.delay(350)
-            activeSubmenu = null
+    var submenu by remember { mutableStateOf(false) }
+    var submenuPresent by remember { mutableStateOf(false) }
+    var submenuIndex by remember { mutableStateOf<Int?>(null) }
+    var dismissAfterSecondary by remember { mutableStateOf(false) }
+    var submenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    var primaryWidth by remember { mutableStateOf(GlassPopupDefaults.MinWidth) }
+    val rowBoundsMap = remember { mutableStateMapOf<Int, Rect>() }
+
+    if (expanded && !dismissAfterSecondary) {
+        renderedEntry = entry
+    }
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            submenu = false
+            dismissAfterSecondary = false
         }
     }
 
+    val activeParent = submenuIndex?.let { renderedEntry.items.getOrNull(it) }
+    val submenuShown = expanded && submenu && !activeParent?.children.isNullOrEmpty()
+    val secondaryActive = submenuShown || submenuPresent
+    val arrowTurn = CascadingPopupDefaults.arrowRotation(layoutDirection)
+    val submenuArrow = animateFloatAsState(
+        targetValue = if (submenuShown) arrowTurn else 0f,
+        animationSpec = CascadingPopupDefaults.arrowSpring(submenuShown),
+        label = "cascadingMenuArrow",
+    )
+
     RegisterGlassOverlay {
-        GlassTransformPopup(
-            show = expanded,
-            onDismissRequest = { expanded = false },
-            anchor = anchor,
-            backdrop = backdrop,
-            anchorContent = {
-                Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
+        val primaryPopupBackdrop = if (secondaryActive && backdrop != null) rememberLayerBackdrop() else null
+        val secondaryBackdrop = if (primaryPopupBackdrop != null && backdrop != null) {
+            remember(backdrop, primaryPopupBackdrop) {
+                object : Backdrop {
+                    override val isCoordinatesDependent = true
+                    override val offsetResidualX: Float get() = backdrop.offsetResidualX
+                    override val offsetResidualY: Float get() = backdrop.offsetResidualY
+
+                    override fun DrawScope.drawBackdrop(
+                        density: Density,
+                        coordinates: LayoutCoordinates?,
+                        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+                        downscaleFactor: Float,
+                    ) {
+                        with(backdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                        with(primaryPopupBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                    }
+                }
+            }
+        } else {
+            backdrop
+        }
+
+        // Record the primary menu outside the secondary popup so the secondary samples both page and primary.
+        Box(
+            if (primaryPopupBackdrop != null) {
+                Modifier.matchParentSize().layerBackdrop(primaryPopupBackdrop)
+            } else {
+                Modifier.matchParentSize()
             },
         ) {
-            val submenu = activeSubmenu
-            if (submenu == null) {
-                renderedEntry.items.forEach { item ->
+            GlassTransformPopup(
+                show = expanded,
+                onDismissRequest = {
+                    if (submenuPresent) {
+                        dismissAfterSecondary = false
+                        submenu = false
+                    } else {
+                        expanded = false
+                    }
+                },
+                anchor = anchor,
+                backdrop = backdrop,
+                anchorContent = {
+                    Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
+                },
+                stacked = submenuShown || (dismissAfterSecondary && submenuPresent),
+                onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
+            ) {
+                renderedEntry.items.forEachIndexed { index, item ->
                     val hasChildren = !item.children.isNullOrEmpty()
                     GlassPopupItem(
                         text = item.text,
                         summary = item.summary,
+                        enabled = renderedEntry.enabled && item.enabled,
                         selected = item.selected,
-                        enabled = item.enabled,
                         showArrow = hasChildren,
+                        arrowRotation = {
+                            if (submenuIndex == index) {
+                                submenuArrow.value * (1f - anchor.secondaryBackProgress)
+                            } else {
+                                0f
+                            }
+                        },
+                        modifier = if (hasChildren) {
+                            Modifier.onGloballyPositioned { coordinates ->
+                                if (!submenuPresent) rowBoundsMap[index] = coordinates.boundsInWindow()
+                            }
+                        } else {
+                            Modifier
+                        },
                         onClick = {
                             haptic()
                             if (hasChildren) {
-                                activeSubmenu = item
+                                if (expanded && !submenuPresent) {
+                                    submenuAnchor = rowBoundsMap[index] ?: Rect.Zero
+                                    submenuIndex = index
+                                    dismissAfterSecondary = false
+                                    submenuPresent = true
+                                    submenu = true
+                                }
                             } else {
                                 expanded = false
                                 item.onClick?.invoke()
@@ -197,27 +281,64 @@ fun MiuixCascadingMenuButton(
                         },
                     )
                 }
-            } else {
-                GlassPopupItem(
-                    text = submenu.text,
-                    icon = MiuixSymbols.Back,
-                    onClick = {
-                        haptic()
-                        activeSubmenu = null
-                    },
-                )
-                submenu.children.orEmpty().forEach { child ->
+            }
+        }
+
+        if (secondaryActive) {
+            GlassSecondaryPopup(
+                show = submenuShown,
+                onDismissRequest = {
+                    dismissAfterSecondary = false
+                    submenu = false
+                },
+                anchorBounds = submenuAnchor,
+                backdrop = secondaryBackdrop,
+                materialAnchor = anchor,
+                sizing = GlassPopupSizing(minWidth = primaryWidth),
+                onDismissFinished = {
+                    submenuPresent = false
+                    submenuIndex = null
+                    if (dismissAfterSecondary) {
+                        dismissAfterSecondary = false
+                        expanded = false
+                    }
+                },
+            ) {
+                activeParent?.let { parent ->
                     GlassPopupItem(
-                        text = child.text,
-                        summary = child.summary,
-                        selected = child.selected,
-                        enabled = child.enabled,
+                        text = parent.text,
+                        summary = parent.summary,
+                        selected = parent.selected,
+                        showArrow = true,
+                        arrowRotation = { submenuArrow.value * (1f - anchor.secondaryBackProgress) },
                         onClick = {
                             haptic()
-                            expanded = false
-                            child.onClick?.invoke()
+                            dismissAfterSecondary = false
+                            submenu = false
                         },
                     )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(
+                            horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
+                            vertical = GlassPopupDefaults.DividerPaddingVertical,
+                        ),
+                        thickness = GlassPopupDefaults.DividerThickness,
+                    )
+                    parent.children.orEmpty().forEach { subItem ->
+                        GlassPopupItem(
+                            text = subItem.text,
+                            summary = subItem.summary,
+                            enabled = renderedEntry.enabled && parent.enabled && subItem.enabled,
+                            selected = subItem.selected,
+                            onClick = {
+                                haptic()
+                                // Collapse the secondary submenu back to its anchor row first, then dismiss primary.
+                                dismissAfterSecondary = true
+                                submenu = false
+                                subItem.onClick?.invoke()
+                            },
+                        )
+                    }
                 }
             }
         }
