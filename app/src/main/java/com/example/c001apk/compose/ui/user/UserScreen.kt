@@ -112,13 +112,30 @@ fun UserScreen(
     val firstVisibleScrollOffset by remember { derivedStateOf { lazyListState.firstVisibleItemScrollOffset } }
     val userData = (viewModel.userState as? LoadingState.Success)?.response
     val extendCover = miuix && !userData?.cover.isNullOrBlank()
-    val topBarSurfaceAlpha by animateFloatAsState(
-        targetValue = if (extendCover && firstVisibleItemIndex == 0) .65f else .82f,
-        animationSpec = tween(180), label = "profile-cover-scrim",
-    )
+    val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
     val density = LocalDensity.current
     var coverHeightPx by remember { mutableStateOf(0) }
     var pullOffsetDp by remember { mutableStateOf(0.dp) }
+    val topBarHeightPx = WindowInsets.systemBars.getTop(density) + with(density) { 64.dp.roundToPx() }
+    val headerCollapsed by remember(extendCover, coverHeightPx, topBarHeightPx) {
+        derivedStateOf {
+            if (firstVisibleItemIndex > 0) true
+            else if (extendCover) {
+                val threshold = if (coverHeightPx > topBarHeightPx) {
+                    (coverHeightPx - topBarHeightPx).coerceAtLeast(1)
+                } else {
+                    with(density) { 140.dp.roundToPx() }
+                }
+                firstVisibleScrollOffset >= threshold
+            } else {
+                firstVisibleScrollOffset > with(density) { 120.dp.roundToPx() }
+            }
+        }
+    }
+    val topBarSurfaceAlpha by animateFloatAsState(
+        targetValue = if (extendCover && !headerCollapsed) .65f else .82f,
+        animationSpec = tween(180), label = "profile-cover-scrim",
+    )
 
     Scaffold(
         modifier = Modifier.fillMaxSize().then(if (!miuix) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
@@ -130,7 +147,7 @@ fun UserScreen(
                 navigationIcon = {
                     BackButton { onBackClick() }
                 },
-                title = if (firstVisibleItemIndex > 0)
+                title = if (headerCollapsed)
                             (viewModel.userState as? LoadingState.Success)?.response?.username
                                 ?: uid
                         else EMPTY_STRING,
@@ -239,12 +256,18 @@ fun UserScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (miuix && !extendCover) MiuixTheme.colorScheme.surface else Color.Transparent),
+                    containerColor = when {
+                        miuix && (os4 || !extendCover || headerCollapsed) -> MiuixTheme.colorScheme.surface
+                        else -> Color.Transparent
+                    },
+                    scrolledContainerColor = if (miuix) MiuixTheme.colorScheme.surface
+                    else androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
                 scrollBehavior = scrollBehavior
             )
         }
     ) { paddingValues ->
-        ReportHeaderScroll(firstVisibleItemIndex > 0 || (!extendCover && lazyListState.canScrollBackward))
+        ReportHeaderScroll(headerCollapsed || (!extendCover && lazyListState.canScrollBackward))
 
         Box(Modifier.fillMaxSize()) {
             if (extendCover && firstVisibleItemIndex == 0) {
@@ -341,7 +364,7 @@ fun UserScreen(
                                     onFollow = viewModel::onFollowUser,
                                     onPMUser = onPMUser,
                                     onViewFFFList = onViewFFFList,
-                                    headerTopInset = if (extendCover) paddingValues.calculateTopPadding() else 0.dp,
+                                    headerTopInset = if (extendCover || !miuix) paddingValues.calculateTopPadding() else 0.dp,
                                     externalCoverBackdrop = extendCover,
                                     onCoverHeightMeasured = { coverHeightPx = it },
                                 )

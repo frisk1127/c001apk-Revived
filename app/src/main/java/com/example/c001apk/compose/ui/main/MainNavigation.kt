@@ -104,15 +104,7 @@ fun MainNavigation(
     var isFeedPaneOpen by rememberSaveable { mutableStateOf(false) }
     var feedPaneOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeEntry by navController.currentBackStackEntryAsState()
-    val activeRoute = activeEntry?.destination?.route
-    val isSettingsRoute = isSettingsTab || activeRoute in setOf(
-        Router.SETTINGS.name,
-        Router.THEME_SETTINGS.name,
-        Router.PARAMS.name,
-        Router.ABOUT.name,
-        Router.LICENSE.name,
-    )
-    val showFeedPane = (com.example.c001apk.compose.ui.theme.isMiuix() || !isSettingsRoute) && !isCompact && isFeedPaneOpen
+    val showFeedPane = !isCompact && isFeedPaneOpen
 
     fun onReport(id: String, type: ReportType) {
         navController.navigateToWebView(getReportUrl(id, type))
@@ -156,6 +148,9 @@ fun MainNavigation(
                 navController.navigate(Router.ABOUT.name)
             },
             onThemeSettingsClick = { navController.navigate(Router.THEME_SETTINGS.name) },
+            onBrowsingSettingsClick = { navController.navigate(Router.SETTINGS_BROWSING.name) },
+            onInteractionSettingsClick = { navController.navigate(Router.SETTINGS_INTERACTION.name) },
+            onAdvancedSettingsClick = { navController.navigate(Router.SETTINGS_ADVANCED.name) },
             onOpenSettings = {
                 val settingsTabIdx = mainTabs.indexOfFirst { it == MainTab.Custom(CustomNavItem.SETTINGS) }
                 if (settingsTabIdx >= 0) selectIndex = settingsTabIdx
@@ -240,13 +235,34 @@ fun MainNavigation(
                 ThemeSettingsScreen(onBack = { navController.popBackStack() })
             }
 
+            appComposable(route = Router.SETTINGS_BROWSING.name) {
+                com.example.c001apk.compose.ui.settings.BrowsingSettingsScreen(
+                    onBack = navController::popBackStack,
+                    onViewBlackList = navController::navigateToBlackList,
+                )
+            }
+
+            appComposable(route = Router.SETTINGS_INTERACTION.name) {
+                com.example.c001apk.compose.ui.settings.InteractionSettingsScreen(
+                    onBack = navController::popBackStack,
+                )
+            }
+
+            appComposable(route = Router.SETTINGS_ADVANCED.name) {
+                com.example.c001apk.compose.ui.settings.AdvancedSettingsScreen(
+                    onBack = navController::popBackStack,
+                    onParamsClick = { navController.navigate(Router.PARAMS.name) },
+                )
+            }
+
             appComposable(route = Router.SETTINGS.name) {
                 com.example.c001apk.compose.ui.settings.SettingsScreen(
                     onBack = navController::popBackStack,
-                    onParamsClick = { navController.navigate(Router.PARAMS.name) },
                     onAboutClick = { navController.navigate(Router.ABOUT.name) },
                     onThemeSettingsClick = { navController.navigate(Router.THEME_SETTINGS.name) },
-                    onViewBlackList = navController::navigateToBlackList,
+                    onBrowsingSettingsClick = { navController.navigate(Router.SETTINGS_BROWSING.name) },
+                    onInteractionSettingsClick = { navController.navigate(Router.SETTINGS_INTERACTION.name) },
+                    onAdvancedSettingsClick = { navController.navigate(Router.SETTINGS_ADVANCED.name) },
                 )
             }
 

@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.component.design
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -120,11 +121,13 @@ fun AppNavigationScaffold(
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
             val railCollapsed = railState.progress < 0.5f
-            val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop() else null
-            Box(Modifier.fillMaxSize()) {
+            val surfaceColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
+            val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
+            Box(Modifier.fillMaxSize().background(surfaceColor)) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .background(surfaceColor)
                         .then(if (behindRail != null) Modifier.layerBackdrop(behindRail) else Modifier)
                         .layout { measurable, constraints ->
                             val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
@@ -159,7 +162,9 @@ fun AppNavigationScaffold(
             Row(Modifier.fillMaxSize().padding(if (floatBottom) PaddingValues() else padding)) {
                 if (!compact) {
                     if (miuix) {
-                        top.yukonga.miuix.kmp.basic.NavigationRail {
+                        top.yukonga.miuix.kmp.basic.NavigationRail(
+                            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface,
+                        ) {
                             destinations.forEachIndexed { index, destination ->
                                 top.yukonga.miuix.kmp.basic.NavigationRailItem(
                                     selected = selected == index,
@@ -189,7 +194,12 @@ fun AppNavigationScaffold(
                     }
                 }
                 CompositionLocalProvider(LocalNavigationPadding provides if (floatBottom) padding.calculateBottomPadding() else 0.dp) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { stableContent() }
+                    val railConsumedStart = if (!compact) {
+                        Modifier.consumeWindowInsets(
+                            WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start),
+                        )
+                    } else Modifier
+                    Box(Modifier.weight(1f).fillMaxHeight().then(railConsumedStart)) { stableContent() }
                 }
             }
         }

@@ -22,14 +22,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material.icons.outlined.ThumbUp
+import com.example.c001apk.compose.BuildConfig
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -76,7 +76,6 @@ import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.ui.history.HistoryType
 import com.example.c001apk.compose.ui.main.CustomNavItem
-import com.example.c001apk.compose.ui.main.NavLayoutEditorSheet
 import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.ui.theme.isMiuixOs4
 import com.example.c001apk.compose.util.CookieUtil
@@ -107,8 +106,7 @@ fun MessageScreen(
     onViewHistory: (String) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenThemeSettings: () -> Unit,
-    onSaveNavBarItems: (String) -> Unit,
+    onAboutClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
@@ -118,7 +116,6 @@ fun MessageScreen(
             factory.create(url = "/v6/notification/list")
         }
     var showAccounts by remember { mutableStateOf(false) }
-    var showNavLayoutEditor by remember { mutableStateOf(false) }
 
     LaunchedEffect(prefs.isLogin) {
         if (prefs.isLogin && viewModel.fffList.isEmpty()) {
@@ -138,7 +135,7 @@ fun MessageScreen(
         "我的"
     }
 
-    val featureEntries = buildList {
+    val contentEntries = buildList {
         if (CustomNavItem.FAVORITES !in pinnedItems) {
             add(
                 MineFeatureEntry(
@@ -147,17 +144,6 @@ fun MessageScreen(
                     icon = Icons.Outlined.Bookmarks,
                     enabled = true,
                     onClick = { onViewHistory(HistoryType.FAV.name) },
-                ),
-            )
-        }
-        if (CustomNavItem.HISTORY !in pinnedItems) {
-            add(
-                MineFeatureEntry(
-                    title = "浏览历史",
-                    summary = "最近查看过的动态记录",
-                    icon = Icons.Outlined.History,
-                    enabled = true,
-                    onClick = { onViewHistory(HistoryType.HISTORY.name) },
                 ),
             )
         }
@@ -172,58 +158,65 @@ fun MessageScreen(
                 ),
             )
         }
+        if (CustomNavItem.HISTORY !in pinnedItems) {
+            add(
+                MineFeatureEntry(
+                    title = "浏览历史",
+                    summary = "最近查看过的动态记录",
+                    icon = Icons.Outlined.History,
+                    enabled = true,
+                    onClick = { onViewHistory(HistoryType.HISTORY.name) },
+                ),
+            )
+        }
+    }
+
+    val activityEntries = listOf(
+        MineFeatureEntry(
+            title = "我的常去",
+            summary = if (prefs.isLogin) "常逛话题与应用板块" else "登录后查看",
+            icon = Icons.Outlined.PushPin,
+            enabled = prefs.isLogin,
+            onClick = { onViewFFFList(CookieUtil.uid, FFFListType.RECENT.name) },
+        ),
+        MineFeatureEntry(
+            title = "我的赞",
+            summary = if (prefs.isLogin) "点赞过的动态与回复" else "登录后查看",
+            icon = Icons.Outlined.ThumbUp,
+            enabled = prefs.isLogin,
+            onClick = { onViewFFFList(CookieUtil.uid, FFFListType.LIKE.name) },
+        ),
+        MineFeatureEntry(
+            title = "我的回复",
+            summary = if (prefs.isLogin) "发布过的评论与互动" else "登录后查看",
+            icon = Icons.Outlined.ChatBubbleOutline,
+            enabled = prefs.isLogin,
+            onClick = { onViewFFFList(CookieUtil.uid, FFFListType.REPLY.name) },
+        ),
+    )
+
+    val appEntries = buildList {
+        if (CustomNavItem.SETTINGS !in pinnedItems) {
+            add(
+                MineFeatureEntry(
+                    title = "设置",
+                    summary = "外观、底栏、浏览、交互与高级",
+                    icon = Icons.Outlined.Settings,
+                    enabled = true,
+                    onClick = onOpenSettings,
+                ),
+            )
+        }
         add(
             MineFeatureEntry(
-                title = "我的常去",
-                summary = if (prefs.isLogin) "常逛话题与应用板块" else "登录后查看",
-                icon = Icons.Outlined.PushPin,
-                enabled = prefs.isLogin,
-                onClick = { onViewFFFList(CookieUtil.uid, FFFListType.RECENT.name) },
-            ),
-        )
-        add(
-            MineFeatureEntry(
-                title = "我的赞",
-                summary = if (prefs.isLogin) "点赞过的动态与回复" else "登录后查看",
-                icon = Icons.Outlined.ThumbUp,
-                enabled = prefs.isLogin,
-                onClick = { onViewFFFList(CookieUtil.uid, FFFListType.LIKE.name) },
-            ),
-        )
-        add(
-            MineFeatureEntry(
-                title = "我的回复",
-                summary = if (prefs.isLogin) "发布过的评论与互动" else "登录后查看",
-                icon = Icons.Outlined.ChatBubbleOutline,
-                enabled = prefs.isLogin,
-                onClick = { onViewFFFList(CookieUtil.uid, FFFListType.REPLY.name) },
+                title = "关于",
+                summary = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                icon = Icons.Outlined.Info,
+                enabled = true,
+                onClick = onAboutClick,
             ),
         )
     }
-
-    val settingEntries = listOf(
-        MineFeatureEntry(
-            title = "主题与外观",
-            summary = "界面风格、配色、深浅模式与缩放",
-            icon = Icons.Outlined.Palette,
-            enabled = true,
-            onClick = onOpenThemeSettings,
-        ),
-        MineFeatureEntry(
-            title = "导航与我的页布局",
-            summary = "自定义底栏显示项与顺序",
-            icon = Icons.Outlined.DashboardCustomize,
-            enabled = true,
-            onClick = { showNavLayoutEditor = true },
-        ),
-        MineFeatureEntry(
-            title = "全部设置",
-            summary = "浏览偏好、缓存清理、设备参数与关于",
-            icon = Icons.Outlined.Settings,
-            enabled = true,
-            onClick = onOpenSettings,
-        ),
-    )
 
     Scaffold(
         modifier = Modifier
@@ -319,22 +312,19 @@ fun MessageScreen(
             ) {
                 if (miuix) {
                     item(key = "miuix-account-header") {
-                        MessageHeaderCard(
-                            modifier = Modifier,
-                            isLogin = prefs.isLogin,
-                            userAvatar = prefs.userAvatar,
-                            userName = prefs.username,
-                            level = prefs.level,
-                            experience = prefs.experience,
-                            nextLevelExperience = prefs.nextLevelExperience,
-                            onLogin = { showAccounts = true },
-                            onAccounts = { showAccounts = true },
-                            onViewUser = onViewUser,
-                        )
-                    }
-                    item(key = "miuix-account-stats") {
-                        Column {
-                            SmallTitle("账号概览")
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MessageHeaderCard(
+                                modifier = Modifier,
+                                isLogin = prefs.isLogin,
+                                userAvatar = prefs.userAvatar,
+                                userName = prefs.username,
+                                level = prefs.level,
+                                experience = prefs.experience,
+                                nextLevelExperience = prefs.nextLevelExperience,
+                                onLogin = { showAccounts = true },
+                                onAccounts = { showAccounts = true },
+                                onViewUser = onViewUser,
+                            )
                             MessageFFFCard(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 fffList = viewModel.fffList,
@@ -371,12 +361,12 @@ fun MessageScreen(
                             }
                         }
                     }
-                    if (featureEntries.isNotEmpty()) {
-                        item(key = "miuix-features") {
+                    if (contentEntries.isNotEmpty()) {
+                        item(key = "miuix-content") {
                             Column {
-                                SmallTitle("常用功能")
+                                SmallTitle("我的内容")
                                 top.yukonga.miuix.kmp.basic.Card(Modifier.padding(horizontal = 16.dp)) {
-                                    featureEntries.forEach { entry ->
+                                    contentEntries.forEach { entry ->
                                         ArrowPreference(
                                             title = entry.title,
                                             summary = entry.summary,
@@ -397,11 +387,35 @@ fun MessageScreen(
                             }
                         }
                     }
-                    item(key = "miuix-settings") {
+                    item(key = "miuix-activity") {
                         Column {
-                            SmallTitle("设置")
+                            SmallTitle("我的互动")
                             top.yukonga.miuix.kmp.basic.Card(Modifier.padding(horizontal = 16.dp)) {
-                                settingEntries.forEach { entry ->
+                                activityEntries.forEach { entry ->
+                                    ArrowPreference(
+                                        title = entry.title,
+                                        summary = entry.summary,
+                                        enabled = entry.enabled,
+                                        startAction = {
+                                            Icon(
+                                                entry.icon,
+                                                contentDescription = null,
+                                                modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                                                tint = if (entry.enabled) MiuixTheme.colorScheme.primary
+                                                else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                                            )
+                                        },
+                                        onClick = rememberHapticClick(onClick = entry.onClick),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item(key = "miuix-app") {
+                        Column {
+                            SmallTitle("应用")
+                            top.yukonga.miuix.kmp.basic.Card(Modifier.padding(horizontal = 16.dp)) {
+                                appEntries.forEach { entry ->
                                     ArrowPreference(
                                         title = entry.title,
                                         summary = entry.summary,
@@ -488,18 +502,24 @@ fun MessageScreen(
                             }
                         }
                     }
-                    if (featureEntries.isNotEmpty()) {
-                        item(key = "md3e-features") {
+                    if (contentEntries.isNotEmpty()) {
+                        item(key = "md3e-content") {
                             Md3eSegmentedEntryGroup(
-                                title = "我的功能",
-                                entries = featureEntries,
+                                title = "我的内容",
+                                entries = contentEntries,
                             )
                         }
                     }
-                    item(key = "md3e-settings") {
+                    item(key = "md3e-activity") {
                         Md3eSegmentedEntryGroup(
-                            title = "设置",
-                            entries = settingEntries,
+                            title = "我的互动",
+                            entries = activityEntries,
+                        )
+                    }
+                    item(key = "md3e-app") {
+                        Md3eSegmentedEntryGroup(
+                            title = "应用",
+                            entries = appEntries,
                         )
                     }
                 }
@@ -509,17 +529,6 @@ fun MessageScreen(
 
     if (showAccounts) {
         AccountSheet(onDismiss = { showAccounts = false }, onLogin = onLogin)
-    }
-
-    if (showNavLayoutEditor) {
-        NavLayoutEditorSheet(
-            currentRaw = prefs.navBarItems,
-            onConfirm = { encoded ->
-                onSaveNavBarItems(encoded)
-                showNavLayoutEditor = false
-            },
-            onDismiss = { showNavLayoutEditor = false },
-        )
     }
 
     viewModel.toastText?.let {

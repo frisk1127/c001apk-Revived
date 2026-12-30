@@ -55,6 +55,9 @@ fun MainScreen(
     onParamsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onThemeSettingsClick: () -> Unit,
+    onBrowsingSettingsClick: () -> Unit,
+    onInteractionSettingsClick: () -> Unit,
+    onAdvancedSettingsClick: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
     onSaveNavBarItems: (String) -> Unit,
@@ -142,8 +145,7 @@ fun MainScreen(
                         onOpenNotifications()
                     },
                     onOpenSettings = onOpenSettings,
-                    onOpenThemeSettings = onThemeSettingsClick,
-                    onSaveNavBarItems = onSaveNavBarItems,
+                    onAboutClick = onAboutClick,
                 )
 
                 is MainTab.Custom -> when (tab.item) {
@@ -193,10 +195,11 @@ fun MainScreen(
 
                     CustomNavItem.SETTINGS -> SettingsScreen(
                         onBack = null,
-                        onParamsClick = onParamsClick,
                         onAboutClick = onAboutClick,
                         onThemeSettingsClick = onThemeSettingsClick,
-                        onViewBlackList = onViewBlackList,
+                        onBrowsingSettingsClick = onBrowsingSettingsClick,
+                        onInteractionSettingsClick = onInteractionSettingsClick,
+                        onAdvancedSettingsClick = onAdvancedSettingsClick,
                     )
                 }
             }

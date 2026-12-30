@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +81,11 @@ fun HomeTopicScreen(
         else -> throw IllegalArgumentException("invalid type: $type")
     }
     val listState = rememberLazyListState()
-    val homeTopPadding = if (miuix) com.example.c001apk.compose.ui.component.design.LocalHomePadding.current.calculateTopPadding() else 0.dp
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val homePadding = com.example.c001apk.compose.ui.component.design.LocalHomePadding.current
+    val homeTopPadding = if (miuix) homePadding.calculateTopPadding() else 0.dp
+    val homeStartPadding = homePadding.calculateStartPadding(layoutDirection)
+    val homeEndPadding = homePadding.calculateEndPadding(layoutDirection)
     if (viewModel.loadingState !is LoadingState.Success) {
         com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(false)
     }
@@ -134,9 +140,14 @@ fun HomeTopicScreen(
                         LazyColumn(
                             state = listState,
                             contentPadding = if (miuix) {
-                                PaddingValues(start = 8.dp, end = 4.dp, top = homeTopPadding + 6.dp, bottom = navPadding + 16.dp)
+                                PaddingValues(
+                                    start = 8.dp + homeStartPadding,
+                                    end = 4.dp,
+                                    top = homeTopPadding + 6.dp,
+                                    bottom = navPadding + 16.dp,
+                                )
                             } else {
-                                PaddingValues(bottom = navPadding)
+                                PaddingValues(start = homeStartPadding, bottom = navPadding)
                             },
                             verticalArrangement = if (miuix) Arrangement.spacedBy(4.dp) else Arrangement.Top,
                             modifier = Modifier
@@ -233,8 +244,10 @@ fun HomeTopicScreen(
                                     title = it[index].title,
                                     paddingValues = PaddingValues(
                                         top = if (miuix) homeTopPadding + 6.dp else 0.dp,
+                                        end = homeEndPadding,
                                         bottom = navPadding + 16.dp,
                                     ),
+                                    needTopPadding = miuix,
                                     refreshState = null,
                                     resetRefreshState = {},
                                     onViewUser = onViewUser,

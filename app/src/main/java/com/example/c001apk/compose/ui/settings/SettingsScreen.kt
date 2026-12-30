@@ -20,26 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Feed
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AllInclusive
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DeveloperMode
-import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.FormatColorFill
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.ImageAspectRatio
-import androidx.compose.material.icons.outlined.InvertColors
+import androidx.compose.material.icons.outlined.DashboardCustomize
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.Tune
 import com.example.c001apk.compose.ui.component.design.AlertDialog
 import androidx.compose.material3.CardDefaults
 import com.example.c001apk.compose.ui.component.design.ElevatedCard
@@ -118,40 +104,30 @@ import java.util.Formatter
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onBack: (() -> Unit)? = null,
-    onParamsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onThemeSettingsClick: () -> Unit,
-    onViewBlackList: (String) -> Unit,
+    onBrowsingSettingsClick: () -> Unit,
+    onInteractionSettingsClick: () -> Unit,
+    onAdvancedSettingsClick: () -> Unit,
 ) {
-
     val prefs = LocalUserPreferences.current
     val miuix = isMiuix()
     val headerBehavior = MiuixScrollBehavior()
     val rememberScrollState = rememberScrollState()
-    val layoutDirection = LocalLayoutDirection.current
     val context = LocalContext.current
-    val iconChangedMessage = stringResource(R.string.icon_changed)
-    val iconChangeFailedMessage = stringResource(R.string.icon_change_failed)
-
-    val imageQualityList by lazy { listOf("网络自适应", "原图", "普清") }
-    val themeList by lazy { listOf("跟随系统", "总是开启", "总是关闭") }
-    val followList by lazy { listOf("全部", "好友", "话题", "数码", "应用") }
-    val hapticStrengthList by lazy { HapticStrength.options.map { it.label } }
-
-    var showSZLMIDDialog by rememberSaveable { mutableStateOf(false) }
     var showNavLayoutEditor by rememberSaveable { mutableStateOf(false) }
-    var showFontScaleDialog by rememberSaveable { mutableStateOf(false) }
-    var showContentScaleDialog by rememberSaveable { mutableStateOf(false) }
-    var showImageQualityDialog by rememberSaveable { mutableStateOf(false) }
-    var showCleanCacheDialog by rememberSaveable { mutableStateOf(false) }
-    var showThemeTypeDialog by rememberSaveable { mutableStateOf(false) }
-    var showLauncherIconDialog by rememberSaveable { mutableStateOf(false) }
-    var showHapticStrengthDialog by rememberSaveable { mutableStateOf(false) }
-    var cacheSize by remember { mutableStateOf(getTotalCacheSize(context)) }
-    val showHapticStrengthDialogClick = rememberHapticClick {
-        showHapticStrengthDialog = true
+    var cacheSize by remember(context) { mutableStateOf(getTotalCacheSize(context)) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                cacheSize = getTotalCacheSize(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
+    val summaries = rememberSettingsHubSummaries(cacheSize)
     val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -164,262 +140,81 @@ fun SettingsScreen(
                 onBack = onBack,
                 md3ScrollBehavior = md3ScrollBehavior,
             )
-        }
+        },
     ) { paddingValues ->
         com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(rememberScrollState.value > 0)
         Column(
             Modifier
                 .fillMaxSize()
-                .pageScroll(rememberScrollState, paddingValues)
+                .pageScroll(rememberScrollState, paddingValues),
         ) {
             if (miuix) {
                 MiuixSettingsContent(
-                    viewModel = viewModel, cacheSize = cacheSize,
+                    summaries = summaries,
                     onThemeSettings = onThemeSettingsClick,
                     onNavLayout = { showNavLayoutEditor = true },
-                    onIcon = { showLauncherIconDialog = true },
-                    onDeviceId = { showSZLMIDDialog = true },
-                    onParams = onParamsClick, onAbout = onAboutClick, onBlacklist = onViewBlackList,
-                    onHapticStrength = showHapticStrengthDialogClick,
-                    onClearCache = { cacheSize = getTotalCacheSize(context); showCleanCacheDialog = true },
+                    onBrowsing = onBrowsingSettingsClick,
+                    onInteraction = onInteractionSettingsClick,
+                    onAdvanced = onAdvancedSettingsClick,
+                    onAbout = onAboutClick,
                 )
             } else {
                 com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "主题",
+                    title = "个性化",
                     items = listOf(
                         {
                             BasicListItem(
                                 leadingImageVector = Icons.Outlined.Palette,
-                                headlineText = "主题设置",
-                                supportingText = "界面风格、配色、深浅模式与缩放",
-                            ) {
-                                onThemeSettingsClick()
-                            }
-                        },
-                        {
-                            BasicListItem(
-                                leadingImageVector = Icons.AutoMirrored.Outlined.Feed,
-                                headlineText = "导航与我的页布局",
-                                supportingText = "自定义底栏显示项与顺序",
-                            ) {
-                                showNavLayoutEditor = true
-                            }
-                        },
-                        {
-                            BasicListItem(
-                                leadingImageVector = Icons.Outlined.Image,
-                                headlineText = stringResource(R.string.app_icon),
-                                supportingText = stringResource(viewModel.launcherIcon.labelRes),
-                                trailingContent = {
-                                    LauncherIconImage(Modifier.size(36.dp), viewModel.launcherIcon)
-                                },
-                            ) {
-                                showLauncherIconDialog = true
-                            }
-                        },
-                    ),
-                )
-
-                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "浏览",
-                    items = listOf(
-                        {
-                            DropdownListItem(
-                                leadingImageVector = Icons.Outlined.AddCircleOutline,
-                                headlineText = "关注分组",
-                                value = prefs.followType.name,
-                                selections = followList.mapIndexed { index, label ->
-                                    SelectionItem(label, FollowType.entries[index].name)
-                                },
-                                onValueChanged = { index, _ ->
-                                    viewModel.setFollowType(FollowType.forNumber(index))
-                                }
+                                headlineText = "外观与显示",
+                                supportingText = summaries.appearance,
+                                onClick = onThemeSettingsClick,
                             )
                         },
                         {
-                            DropdownListItem(
-                                leadingImageVector = Icons.Outlined.Image,
-                                headlineText = "图片画质",
-                                value = prefs.imageQuality,
-                                selections = imageQualityList.mapIndexed { index, label ->
-                                    SelectionItem(label, index)
-                                },
-                                onValueChanged = { index, _ ->
-                                    viewModel.setImageQuality(index)
-                                }
+                            BasicListItem(
+                                leadingImageVector = Icons.Outlined.DashboardCustomize,
+                                headlineText = "导航与底栏",
+                                supportingText = summaries.navigation,
+                                onClick = { showNavLayoutEditor = true },
+                            )
+                        },
+                    ),
+                )
+
+                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
+                    title = "功能与系统",
+                    items = listOf(
+                        {
+                            BasicListItem(
+                                leadingImageVector = Icons.Outlined.Tune,
+                                headlineText = "浏览与过滤",
+                                supportingText = summaries.browsing,
+                                onClick = onBrowsingSettingsClick,
                             )
                         },
                         {
-                            SwitchListItem(
-                                value = prefs.imageFilter,
-                                leadingImageVector = Icons.Outlined.PhotoLibrary,
-                                headlineText = "压暗图片",
-                            ) {
-                                viewModel.setImageFilter(it)
-                            }
-                        },
-                        {
-                            SwitchListItem(
-                                value = prefs.openInBrowser,
-                                leadingImageVector = Icons.Outlined.TravelExplore,
-                                headlineText = "使用外部浏览器打开链接",
-                            ) {
-                                viewModel.setOpenInBrowser(it)
-                            }
-                        },
-                        {
-                            SwitchListItem(
-                                value = prefs.showSquare,
-                                leadingImageVector = Icons.AutoMirrored.Outlined.Feed,
-                                headlineText = "头条显示广场",
-                            ) {
-                                viewModel.setShowSquare(it)
-                            }
-                        },
-                        {
-                            SwitchListItem(
-                                value = prefs.recordHistory,
-                                leadingImageVector = Icons.Outlined.History,
-                                headlineText = "记录浏览历史",
-                            ) {
-                                viewModel.setRecordHistory(it)
-                            }
-                        },
-                        {
-                            SwitchListItem(
-                                value = prefs.showEmoji,
-                                leadingImageVector = Icons.Outlined.EmojiEmotions,
-                                headlineText = "显示表情",
-                            ) {
-                                viewModel.setShowEmoji(it)
-                            }
-                        },
-                    ),
-                )
-
-                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "屏蔽",
-                    items = listOf(
-                        {
                             BasicListItem(
-                                leadingImageVector = Icons.Outlined.Block,
-                                headlineText = "用户黑名单",
-                            ) {
-                                onViewBlackList(BlackListType.USER.name)
-                            }
-                        },
-                        {
-                            BasicListItem(
-                                leadingImageVector = Icons.Outlined.Block,
-                                headlineText = "话题黑名单",
-                            ) {
-                                onViewBlackList(BlackListType.TOPIC.name)
-                            }
-                        },
-                    ),
-                )
-
-                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "触感",
-                    items = buildList {
-                        add {
-                            SwitchListItem(
-                                value = prefs.hapticFeedback,
                                 leadingImageVector = Icons.Outlined.TouchApp,
-                                headlineText = "触感反馈",
-                            ) {
-                                viewModel.setHapticFeedback(it)
-                            }
-                        }
-                        add {
-                            SwitchListItem(
-                                value = prefs.customHaptics,
-                                leadingImageVector = Icons.Outlined.TouchApp,
-                                headlineText = "自定义触感",
-                                supportingText = "关闭时跟随系统触感设置",
-                            ) {
-                                viewModel.setCustomHaptics(it)
-                            }
-                        }
-                        if (prefs.customHaptics) {
-                            add {
-                                BasicListItem(
-                                    leadingImageVector = Icons.Outlined.TouchApp,
-                                    headlineText = "触感强度",
-                                    supportingText = prefs.hapticStrength.label,
-                                    onClick = showHapticStrengthDialogClick
-                                )
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                add {
-                                    SwitchListItem(
-                                        value = prefs.reverseHapticEffects,
-                                        leadingImageVector = Icons.Outlined.TouchApp,
-                                        headlineText = "触感兼容模式",
-                                        supportingText = "轻重反馈与预期相反时开启",
-                                    ) {
-                                        viewModel.setReverseHapticEffects(it)
-                                    }
-                                }
-                            }
-                        }
-                    },
-                )
-
-                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "高级",
-                    items = listOf(
-                        {
-                            BasicListItem(
-                                leadingImageVector = Icons.Outlined.Smartphone,
-                                headlineText = "数字联盟ID",
-                                supportingText = prefs.szlmId.ifEmpty { null }
-                            ) {
-                                showSZLMIDDialog = true
-                            }
+                                headlineText = "交互与触感",
+                                supportingText = summaries.interaction,
+                                onClick = onInteractionSettingsClick,
+                            )
                         },
                         {
                             BasicListItem(
-                                leadingImageVector = Icons.Outlined.DeveloperMode,
-                                headlineText = "机型参数",
-                            ) {
-                                onParamsClick()
-                            }
-                        },
-                    ),
-                )
-
-                com.example.c001apk.compose.ui.component.settings.SegmentedPreferenceGroup(
-                    title = "应用",
-                    items = listOf(
-                        {
-                            SwitchListItem(
-                                value = prefs.checkUpdate,
-                                leadingImageVector = Icons.Outlined.SystemUpdate,
-                                headlineText = "检查已安装应用更新",
-                                supportingText = "检查酷安中的应用版本",
-                            ) {
-                                viewModel.setCheckUpdate(it)
-                            }
+                                leadingImageVector = Icons.Outlined.Storage,
+                                headlineText = "数据与高级",
+                                supportingText = summaries.advanced,
+                                onClick = onAdvancedSettingsClick,
+                            )
                         },
                         {
                             BasicListItem(
-                                leadingImageVector = Icons.Outlined.CleaningServices,
-                                headlineText = "清理缓存",
-                                supportingText = cacheSize
-                            ) {
-                                cacheSize = getTotalCacheSize(context)
-                                showCleanCacheDialog = true
-                            }
-                        },
-                        {
-                            BasicListItem(
-                                leadingImageVector = Icons.Outlined.AllInclusive,
+                                leadingImageVector = Icons.Outlined.Info,
                                 headlineText = "关于",
-                                supportingText = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
-                            ) {
-                                onAboutClick()
-                            }
+                                supportingText = summaries.about,
+                                onClick = onAboutClick,
+                            )
                         },
                     ),
                 )
@@ -427,130 +222,17 @@ fun SettingsScreen(
             }
         }
 
-        when {
-            showLauncherIconDialog -> {
-                LauncherIconDialog(
-                    current = viewModel.launcherIcon,
-                    isApplying = viewModel.isChangingIcon,
-                    onDismiss = { showLauncherIconDialog = false },
-                    onConfirm = { icon ->
-                        if (icon == viewModel.launcherIcon) {
-                            showLauncherIconDialog = false
-                        } else {
-                            viewModel.setLauncherIcon(icon) { success ->
-                                if (success) showLauncherIconDialog = false
-                                context.makeToast(if (success) iconChangedMessage else iconChangeFailedMessage)
-                            }
-                        }
-                    },
-                )
-            }
-
-            showImageQualityDialog -> {
-                ListItemDialog(
-                    title = "Image Quality",
-                    list = imageQualityList,
-                    selected = prefs.imageQuality,
-                    onDismiss = {
-                        showImageQualityDialog = false
-                    },
-                    setData = {
-                        showImageQualityDialog = false
-                        viewModel.setImageQuality(it)
-                    }
-                )
-            }
-
-            showThemeTypeDialog -> {
-                EditTextDialog(
-                    hint = "6650A4",
-                    maxLength = 6,
-                    data = prefs.seedColor,
-                    title = "自定义主题颜色",
-                    onDismiss = {
-                        showThemeTypeDialog = false
-                    },
-                    setData = {
-                        viewModel.setSeedColor(it)
-                    }
-                )
-            }
-
-            showNavLayoutEditor -> {
-                com.example.c001apk.compose.ui.main.NavLayoutEditorSheet(
-                    currentRaw = prefs.navBarItems,
-                    onConfirm = { encoded ->
-                        viewModel.setNavBarItems(encoded)
-                        showNavLayoutEditor = false
-                    },
-                    onDismiss = { showNavLayoutEditor = false },
-                )
-            }
-
-            showSZLMIDDialog -> {
-                DeviceIdentityDialog(prefs.szlmId, viewModel) { showSZLMIDDialog = false }
-            }
-
-            showFontScaleDialog -> {
-                SliderDialog(
-                    data = prefs.fontScale,
-                    title = "内容缩放",
-                    hint = "比例",
-                    onDismiss = {
-                        showFontScaleDialog = false
-                    },
-                    setData = {
-                        viewModel.setFontScale(it)
-                    }
-                )
-            }
-
-            showContentScaleDialog -> {
-                SliderDialog(
-                    data = prefs.contentScale,
-                    title = "内容缩放",
-                    hint = "比例",
-                    onDismiss = {
-                        showContentScaleDialog = false
-                    },
-                    setData = {
-                        viewModel.setContentScale(it)
-                    }
-                )
-            }
-
-            showCleanCacheDialog -> {
-                CleanCacheDialog(
-                    cacheSize = cacheSize,
-                    onDismiss = {
-                        showCleanCacheDialog = false
-                    },
-                    onClean = {
-                        clearAllCache(context)
-                        cacheSize = "0 B"
-                    }
-                )
-            }
-
-            showHapticStrengthDialog -> {
-                ListItemDialog(
-                    title = "触感强度",
-                    list = hapticStrengthList,
-                    selected = HapticStrength.options.indexOf(prefs.hapticStrength),
-                    onDismiss = {
-                        showHapticStrengthDialog = false
-                    },
-                    hapticStrengthForIndex = { HapticStrength.options[it] },
-                    setData = {
-                        showHapticStrengthDialog = false
-                        viewModel.setHapticStrength(HapticStrength.options[it])
-                    }
-                )
-            }
-
+        if (showNavLayoutEditor) {
+            com.example.c001apk.compose.ui.main.NavLayoutEditorSheet(
+                currentRaw = prefs.navBarItems,
+                onConfirm = { encoded ->
+                    viewModel.setNavBarItems(encoded)
+                    showNavLayoutEditor = false
+                },
+                onDismiss = { showNavLayoutEditor = false },
+            )
         }
     }
-
 }
 
 @Composable

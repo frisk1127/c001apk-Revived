@@ -44,8 +44,11 @@ import androidx.compose.material.icons.filled.Brightness4
 import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Colorize
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.InvertColors
 import androidx.compose.material.icons.outlined.Palette
+import com.example.c001apk.compose.ui.component.LauncherIconImage
+import com.example.c001apk.compose.util.makeToast
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.Style
@@ -149,18 +152,21 @@ private enum class KsuThemeModeOption(val label: String, val icon: ImageVector) 
     SYSTEM("跟随系统", Icons.Filled.Brightness4),
     LIGHT("浅色", Icons.Filled.Brightness7),
     DARK("深色", Icons.Filled.Brightness3),
-    AMOLED("纯黑", Icons.Filled.Brightness1),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val prefs = LocalUserPreferences.current
+    val context = LocalContext.current
     val miuix = isMiuix()
     val behavior = MiuixScrollBehavior()
     val md3ScrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val scroll = rememberScrollState()
     var customColor by rememberSaveable { mutableStateOf(false) }
+    var showLauncherIconDialog by rememberSaveable { mutableStateOf(false) }
+    val iconChangedMessage = stringResource(R.string.icon_changed)
+    val iconChangeFailedMessage = stringResource(R.string.icon_change_failed)
     val systemDark = isSystemInDarkTheme()
     val effectiveDark = when (prefs.themeMode) {
         ThemeMode.ALWAYS_ON -> true
@@ -175,7 +181,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
             .nestedScroll(if (miuix) behavior.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
         topBar = {
             PreferenceTopBar(
-                title = "主题设置",
+                title = "外观与显示",
                 scrollBehavior = behavior,
                 onBack = onBack,
                 md3ScrollBehavior = md3ScrollBehavior,
@@ -190,6 +196,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                 effectiveDark = effectiveDark,
                 viewModel = viewModel,
                 onOpenCustomColor = { customColor = true },
+                onOpenLauncherIcon = { showLauncherIconDialog = true },
             )
         } else {
             Md3eThemeSettingsContent(
@@ -198,6 +205,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
                 effectiveDark = effectiveDark,
                 viewModel = viewModel,
                 onOpenCustomColor = { customColor = true },
+                onOpenLauncherIcon = { showLauncherIconDialog = true },
             )
         }
         if (customColor) EditTextDialog(
@@ -207,6 +215,21 @@ fun ThemeSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
             data = prefs.seedColor,
             onDismiss = { customColor = false },
             setData = viewModel::setSeedColor,
+        )
+        if (showLauncherIconDialog) LauncherIconDialog(
+            current = viewModel.launcherIcon,
+            isApplying = viewModel.isChangingIcon,
+            onDismiss = { showLauncherIconDialog = false },
+            onConfirm = { icon ->
+                if (icon == viewModel.launcherIcon) {
+                    showLauncherIconDialog = false
+                } else {
+                    viewModel.setLauncherIcon(icon) { success ->
+                        if (success) showLauncherIconDialog = false
+                        context.makeToast(if (success) iconChangedMessage else iconChangeFailedMessage)
+                    }
+                }
+            },
         )
     }
 }
@@ -218,6 +241,7 @@ private fun MiuixThemeSettingsContent(
     effectiveDark: Boolean,
     viewModel: SettingsViewModel,
     onOpenCustomColor: () -> Unit,
+    onOpenLauncherIcon: () -> Unit,
 ) {
     val prefs = LocalUserPreferences.current
     Column(Modifier.fillMaxSize().pageScroll(scroll, padding)) {
@@ -299,11 +323,10 @@ private fun MiuixThemeSettingsContent(
             ),
         )
 
-        val context = androidx.compose.ui.platform.LocalContext.current
         SegmentedPreferenceGroup(
             title = "界面",
-            items = buildList {
-                add {
+            items = listOf(
+                {
                     DropdownListItem(
                         value = prefs.uiStyle,
                         headlineText = "界面风格",
@@ -313,8 +336,8 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
                     )
-                }
-                add {
+                },
+                {
                     DropdownListItem(
                         value = prefs.miuixClassicStyle,
                         headlineText = "Miuix 风格",
@@ -324,8 +347,8 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, classic -> viewModel.setMiuixClassicStyle(classic) },
                     )
-                }
-                add {
+                },
+                {
                     SwitchListItem(
                         value = prefs.blurEnabled,
                         leadingImageVector = Icons.Outlined.Palette,
@@ -333,8 +356,8 @@ private fun MiuixThemeSettingsContent(
                         supportingText = "启用顶栏和底栏的模糊效果",
                         onValueChanged = viewModel::setBlurEnabled,
                     )
-                }
-                add {
+                },
+                {
                     StateDropdownListItem(
                         isEnable = prefs.blurEnabled,
                         value = prefs.blurScope,
@@ -345,27 +368,17 @@ private fun MiuixThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setBlurScope(value) },
                     )
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    add {
-                        SwitchListItem(
-                            value = prefs.predictiveBack,
-                            leadingImageVector = Icons.Rounded.DesignServices,
-                            headlineText = "预测性返回",
-                            supportingText = "启用对预测性返回手势的支持",
-                            onValueChanged = { enabled ->
-                                viewModel.setPredictiveBack(enabled)
-                                CookieUtil.predictiveBack = enabled
-                                C001Application.setEnableOnBackInvokedCallback(context.applicationInfo, enabled)
-                                context.findActivity()?.recreate()
-                            },
-                        )
-                    }
-                }
-            },
+                },
+            ),
         )
 
-        PreferenceGroup("显示") {
+        PreferenceGroup("显示与图标") {
+            PreferenceLink(
+                title = stringResource(R.string.app_icon),
+                summary = stringResource(viewModel.launcherIcon.labelRes),
+                onClick = onOpenLauncherIcon,
+                trailing = { LauncherIconImage(Modifier.size(32.dp), viewModel.launcherIcon) },
+            )
             ScalePreference("字体大小", prefs.fontScale, viewModel::setFontScale)
             ScalePreference("界面缩放", prefs.contentScale, viewModel::setContentScale)
         }
@@ -381,6 +394,7 @@ private fun Md3eThemeSettingsContent(
     effectiveDark: Boolean,
     viewModel: SettingsViewModel,
     onOpenCustomColor: () -> Unit,
+    onOpenLauncherIcon: () -> Unit,
 ) {
     val prefs = LocalUserPreferences.current
     val context = LocalContext.current
@@ -388,11 +402,10 @@ private fun Md3eThemeSettingsContent(
     val resolvedSpec = com.example.c001apk.compose.ui.theme.ColorSpecOption.entries.getOrElse(prefs.colorSpec) {
         com.example.c001apk.compose.ui.theme.ColorSpecOption.SPEC_2025
     }.spec
-    val currentModeOption = when {
-        prefs.themeMode == ThemeMode.FOLLOW_SYSTEM -> KsuThemeModeOption.SYSTEM
-        prefs.themeMode == ThemeMode.ALWAYS_OFF -> KsuThemeModeOption.LIGHT
-        prefs.pureBlack -> KsuThemeModeOption.AMOLED
-        else -> KsuThemeModeOption.DARK
+    val currentModeOption = when (prefs.themeMode) {
+        ThemeMode.ALWAYS_OFF -> KsuThemeModeOption.LIGHT
+        ThemeMode.ALWAYS_ON -> KsuThemeModeOption.DARK
+        else -> KsuThemeModeOption.SYSTEM
     }
 
     val presetThemeTypes = remember {
@@ -490,29 +503,34 @@ private fun Md3eThemeSettingsContent(
             selected = currentModeOption,
             onSelect = { mode ->
                 when (mode) {
-                    KsuThemeModeOption.SYSTEM -> {
-                        viewModel.setPureBlack(false)
-                        viewModel.setDarkTheme(ThemeMode.FOLLOW_SYSTEM)
-                    }
-                    KsuThemeModeOption.LIGHT -> {
-                        viewModel.setPureBlack(false)
-                        viewModel.setDarkTheme(ThemeMode.ALWAYS_OFF)
-                    }
-                    KsuThemeModeOption.DARK -> {
-                        viewModel.setPureBlack(false)
-                        viewModel.setDarkTheme(ThemeMode.ALWAYS_ON)
-                    }
-                    KsuThemeModeOption.AMOLED -> {
-                        viewModel.setPureBlack(true)
-                        viewModel.setDarkTheme(ThemeMode.ALWAYS_ON)
-                    }
+                    KsuThemeModeOption.SYSTEM -> viewModel.setDarkTheme(ThemeMode.FOLLOW_SYSTEM)
+                    KsuThemeModeOption.LIGHT -> viewModel.setDarkTheme(ThemeMode.ALWAYS_OFF)
+                    KsuThemeModeOption.DARK -> viewModel.setDarkTheme(ThemeMode.ALWAYS_ON)
                 }
             },
         )
 
         SegmentedPreferenceGroup(
-            title = "",
+            title = "配色",
             items = listOf(
+                {
+                    SwitchListItem(
+                        value = prefs.pureBlack,
+                        leadingImageVector = Icons.Outlined.InvertColors,
+                        headlineText = "纯黑背景",
+                        supportingText = "深色模式下使用纯黑背景",
+                        onValueChanged = viewModel::setPureBlack,
+                    )
+                },
+                {
+                    SwitchListItem(
+                        value = prefs.materialYou,
+                        leadingImageVector = Icons.Outlined.Palette,
+                        headlineText = "启用 Monet 颜色",
+                        supportingText = "使用系统壁纸配色",
+                        onValueChanged = viewModel::setMaterialYou,
+                    )
+                },
                 {
                     DropdownListItem(
                         value = prefs.paletteStyle,
@@ -550,11 +568,10 @@ private fun Md3eThemeSettingsContent(
             ),
         )
 
-        val context = androidx.compose.ui.platform.LocalContext.current
         SegmentedPreferenceGroup(
-            title = "界面",
-            items = buildList {
-                add {
+            title = "界面与图标",
+            items = listOf(
+                {
                     DropdownListItem(
                         value = prefs.uiStyle,
                         leadingImageVector = Icons.Rounded.DesignServices,
@@ -565,24 +582,19 @@ private fun Md3eThemeSettingsContent(
                         ),
                         onValueChanged = { _, value -> viewModel.setUiStyle(value) },
                     )
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    add {
-                        SwitchListItem(
-                            value = prefs.predictiveBack,
-                            leadingImageVector = Icons.Rounded.DesignServices,
-                            headlineText = "预测性返回",
-                            supportingText = "启用对预测性返回手势的支持",
-                            onValueChanged = { enabled ->
-                                viewModel.setPredictiveBack(enabled)
-                                CookieUtil.predictiveBack = enabled
-                                C001Application.setEnableOnBackInvokedCallback(context.applicationInfo, enabled)
-                                context.findActivity()?.recreate()
-                            },
-                        )
-                    }
-                }
-            },
+                },
+                {
+                    BasicListItem(
+                        leadingImageVector = Icons.Outlined.Image,
+                        headlineText = stringResource(R.string.app_icon),
+                        supportingText = stringResource(viewModel.launcherIcon.labelRes),
+                        trailingContent = {
+                            LauncherIconImage(Modifier.size(36.dp), viewModel.launcherIcon)
+                        },
+                        onClick = onOpenLauncherIcon,
+                    )
+                },
+            ),
         )
 
         PreferenceGroup("显示") {
@@ -820,10 +832,22 @@ private fun KsuThemeModeToggleBar(
                     checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
-                Icon(
-                    imageVector = option.icon,
-                    contentDescription = option.label,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = option.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = option.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

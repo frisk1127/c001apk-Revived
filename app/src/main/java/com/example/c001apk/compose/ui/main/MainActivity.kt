@@ -198,7 +198,13 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background)
+                                .background(
+                                    if (preferences.uiStyle == com.example.c001apk.compose.UiStyle.MIUIX) {
+                                        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainer
+                                    },
+                                )
                         ) {
                             if (preferences.pendingDeviceIdLogin > 0 && preferences.pendingDeviceIdLogin == preferences.sessionGeneration) {
                                 LoginInitialization()

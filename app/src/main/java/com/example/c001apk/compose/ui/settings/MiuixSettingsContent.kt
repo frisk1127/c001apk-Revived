@@ -6,96 +6,127 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Feed
-import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.DashboardCustomize
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.FollowType
-import com.example.c001apk.compose.R
+import com.example.c001apk.compose.ThemeMode
+import com.example.c001apk.compose.UiStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.blacklist.BlackListType
-import com.example.c001apk.compose.ui.component.LauncherIconImage
-import com.example.c001apk.compose.ui.component.settings.DropdownListItem
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
-import com.example.c001apk.compose.ui.component.settings.SelectionItem
-import com.example.c001apk.compose.ui.component.settings.SwitchListItem
-import top.yukonga.miuix.kmp.basic.Text
+import com.example.c001apk.compose.ui.main.CustomNavItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal data class SettingsHubSummaries(
+    val appearance: String,
+    val navigation: String,
+    val browsing: String,
+    val interaction: String,
+    val advanced: String,
+    val about: String,
+)
+
+@Composable
+internal fun rememberSettingsHubSummaries(cacheSize: String): SettingsHubSummaries {
+    val prefs = LocalUserPreferences.current
+    val styleName = when {
+        prefs.uiStyle == UiStyle.MD3 -> "MD3E"
+        prefs.miuixClassicStyle -> "Miuix OS3"
+        else -> "Miuix OS4"
+    }
+    val modeName = when (prefs.themeMode) {
+        ThemeMode.ALWAYS_ON -> if (prefs.pureBlack) "纯黑" else "深色"
+        ThemeMode.ALWAYS_OFF -> "浅色"
+        else -> if (prefs.pureBlack) "跟随系统 · 纯黑" else "跟随系统"
+    }
+    val pinned = CustomNavItem.parseNavBarItems(prefs.navBarItems)
+    val navSummary = if (pinned.isEmpty()) "仅首页与我的" else "已固定：${pinned.joinToString("、") { it.label }}"
+    val qualityName = when (prefs.imageQuality) {
+        1 -> "原图"
+        2 -> "普清"
+        else -> "网络自适应"
+    }
+    val followName = when (prefs.followType) {
+        FollowType.USER -> "好友"
+        FollowType.TOPIC -> "话题"
+        FollowType.PRODUCT -> "数码"
+        FollowType.APP -> "应用"
+        else -> "全部"
+    }
+    val interactionSummary = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            add("预测性返回${if (prefs.predictiveBack) "开" else "关"}")
+        }
+        add("触感${if (prefs.hapticFeedback) "开" else "关"}")
+    }.joinToString(" · ")
+    return SettingsHubSummaries(
+        appearance = "$styleName · $modeName",
+        navigation = navSummary,
+        browsing = "$qualityName · 关注$followName",
+        interaction = interactionSummary,
+        advanced = "缓存 $cacheSize · 设备参数与更新",
+        about = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+    )
+}
 
 @Composable
 internal fun MiuixSettingsContent(
-    viewModel: SettingsViewModel,
-    cacheSize: String,
+    summaries: SettingsHubSummaries,
     onThemeSettings: () -> Unit,
     onNavLayout: () -> Unit,
-    onIcon: () -> Unit,
-    onDeviceId: () -> Unit,
-    onParams: () -> Unit,
+    onBrowsing: () -> Unit,
+    onInteraction: () -> Unit,
+    onAdvanced: () -> Unit,
     onAbout: () -> Unit,
-    onBlacklist: (String) -> Unit,
-    onHapticStrength: () -> Unit,
-    onClearCache: () -> Unit,
 ) {
-    val prefs = LocalUserPreferences.current
-    Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-        Modifier.padding(horizontal = 26.dp), fontSize = 13.sp, maxLines = 1,
-        overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-
-    PreferenceGroup("主题") {
-        PreferenceLink("主题设置", "界面风格、配色、深浅模式与缩放", onClick = onThemeSettings)
-        PreferenceLink("导航与我的页布局", "自定义底栏显示项与顺序", onClick = onNavLayout)
-        PreferenceLink(stringResource(R.string.app_icon), stringResource(viewModel.launcherIcon.labelRes),
-            onClick = onIcon, trailing = { LauncherIconImage(Modifier.size(32.dp), viewModel.launcherIcon) })
+    PreferenceGroup("个性化") {
+        PreferenceLink(
+            title = "外观与显示",
+            summary = summaries.appearance,
+            icon = Icons.Outlined.Palette,
+            onClick = onThemeSettings,
+        )
+        PreferenceLink(
+            title = "导航与底栏",
+            summary = summaries.navigation,
+            icon = Icons.Outlined.DashboardCustomize,
+            onClick = onNavLayout,
+        )
     }
-    PreferenceGroup("浏览") {
-        DropdownListItem(value = prefs.followType.name, headlineText = "关注分组",
-            selections = listOf("全部", "好友", "话题", "数码", "应用").mapIndexed { index, label ->
-                SelectionItem(label, FollowType.entries[index].name)
-            }, onValueChanged = { index, _ -> viewModel.setFollowType(FollowType.forNumber(index)) })
-        DropdownListItem(value = prefs.imageQuality, headlineText = "图片画质",
-            selections = listOf("网络自适应", "原图", "普清").mapIndexed { index, label -> SelectionItem(label, index) },
-            onValueChanged = { index, _ -> viewModel.setImageQuality(index) })
-        SwitchListItem(prefs.imageFilter, Icons.Outlined.PhotoLibrary, "压暗图片", onValueChanged = viewModel::setImageFilter)
-        SwitchListItem(prefs.showSquare, Icons.AutoMirrored.Outlined.Feed, "头条显示广场", onValueChanged = viewModel::setShowSquare)
-        SwitchListItem(prefs.showEmoji, Icons.Outlined.EmojiEmotions, "显示表情", onValueChanged = viewModel::setShowEmoji)
-        SwitchListItem(prefs.recordHistory, Icons.Outlined.History, "记录浏览历史", onValueChanged = viewModel::setRecordHistory)
-        SwitchListItem(prefs.openInBrowser, Icons.Outlined.TravelExplore, "使用外部浏览器打开链接", onValueChanged = viewModel::setOpenInBrowser)
-    }
-    PreferenceGroup("屏蔽") {
-        PreferenceLink("用户黑名单", onClick = { onBlacklist(BlackListType.USER.name) })
-        PreferenceLink("话题黑名单", onClick = { onBlacklist(BlackListType.TOPIC.name) })
-    }
-    PreferenceGroup("触感") {
-        SwitchListItem(prefs.hapticFeedback, Icons.Outlined.TouchApp, "触感反馈", onValueChanged = viewModel::setHapticFeedback)
-        SwitchListItem(prefs.customHaptics, Icons.Outlined.TouchApp, "自定义触感", "关闭时跟随系统触感设置",
-            onValueChanged = viewModel::setCustomHaptics)
-        if (prefs.customHaptics) {
-            PreferenceLink("触感强度", prefs.hapticStrength.label, onClick = onHapticStrength)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                SwitchListItem(prefs.reverseHapticEffects, Icons.Outlined.TouchApp, "触感兼容模式",
-                    "轻重反馈与预期相反时开启", onValueChanged = viewModel::setReverseHapticEffects)
-            }
-        }
-    }
-    PreferenceGroup("高级") {
-        PreferenceLink("数字联盟 ID", prefs.szlmId.takeIf { it.isNotBlank() }, onClick = onDeviceId)
-        PreferenceLink("机型参数", onClick = onParams)
-    }
-    PreferenceGroup("应用") {
-        SwitchListItem(prefs.checkUpdate, Icons.Outlined.SystemUpdate, "检查已安装应用更新", "检查酷安中的应用版本",
-            onValueChanged = viewModel::setCheckUpdate)
-        PreferenceLink("清理缓存", cacheSize, onClick = onClearCache)
-        PreferenceLink("关于", onClick = onAbout)
+    PreferenceGroup("功能与系统") {
+        PreferenceLink(
+            title = "浏览与过滤",
+            summary = summaries.browsing,
+            icon = Icons.Outlined.Tune,
+            onClick = onBrowsing,
+        )
+        PreferenceLink(
+            title = "交互与触感",
+            summary = summaries.interaction,
+            icon = Icons.Outlined.TouchApp,
+            onClick = onInteraction,
+        )
+        PreferenceLink(
+            title = "数据与高级",
+            summary = summaries.advanced,
+            icon = Icons.Outlined.Storage,
+            onClick = onAdvanced,
+        )
+        PreferenceLink(
+            title = "关于",
+            summary = summaries.about,
+            icon = Icons.Outlined.Info,
+            onClick = onAbout,
+        )
     }
     Spacer(Modifier.height(24.dp))
 }
@@ -104,11 +135,24 @@ internal fun MiuixSettingsContent(
 internal fun PreferenceLink(
     title: String,
     summary: String? = null,
+    icon: ImageVector? = null,
     onClick: () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     top.yukonga.miuix.kmp.preference.ArrowPreference(
-        title = title, summary = summary, onClick = onClick,
+        title = title,
+        summary = summary,
+        startAction = icon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+            }
+        },
+        onClick = onClick,
         endActions = { trailing?.invoke() },
     )
 }

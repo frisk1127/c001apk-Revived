@@ -39,9 +39,10 @@ import com.example.c001apk.compose.constant.Constants.URL_SOURCE_CODE_FORK
 import com.example.c001apk.compose.ui.component.LauncherIconImage
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
-import com.example.c001apk.compose.ui.component.design.isMiuixWindowBlurEnabled
+import com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled
 import com.example.c001apk.compose.util.openInBrowser
 import com.example.c001apk.compose.ui.update.AboutClientUpdates
+import androidx.compose.ui.graphics.RectangleShape
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
@@ -53,6 +54,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -71,7 +73,8 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
         val collapsed by remember(scroll, heroPixels) { derivedStateOf { scroll.value > heroPixels * .65f } }
         val dark = LocalUserPreferences.current.isDarkMode()
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
-        val backdrop = if (os4 && isMiuixWindowBlurEnabled()) rememberLayerBackdrop() else null
+        val blurEnabled = isMiuixBlurEnabled()
+        val backdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
         // Capture only the background; the glass card must remain outside its source layer.
         AboutAnimatedBackground(Modifier.matchParentSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
             (1f - scroll.value / heroPixels).coerceIn(0f, 1f)
@@ -93,14 +96,24 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                             title = if (collapsed) "关于" else "",
                             isContentScrolled = collapsed,
                             expandable = false,
+                            progressiveBlur = blurEnabled,
                             backdrop = backdrop,
+                            bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
                             navigationIcon = { BackButton(onBack) },
                         )
                     }
                 } else {
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = if (collapsed) "关于" else "",
-                        color = Color.Transparent,
+                        color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
+                        modifier = if (collapsed && backdrop != null) {
+                            Modifier.textureBlur(
+                                backdrop = backdrop,
+                                shape = RectangleShape,
+                                blurRadius = 48f,
+                                colors = glassColors,
+                            )
+                        } else Modifier,
                         navigationIcon = { BackButton(onBack) },
                     )
                 }
