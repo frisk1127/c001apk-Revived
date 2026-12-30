@@ -1,7 +1,7 @@
 package com.example.c001apk.compose.ui.component.settings
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -13,9 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.BackButton
-import com.example.c001apk.compose.ui.component.design.LocalGlassRailStartPadding
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
 import com.example.c001apk.compose.ui.component.design.activeGlassBackdrop
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -35,7 +34,7 @@ fun PreferenceTopBar(
         val displayDensity = LocalContext.current.resources.displayMetrics.density
         val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
         val hideForRail = onBack == null && com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
-        val railStart = if (onBack == null) LocalGlassRailStartPadding.current else 0.dp
+        val railInsets = if (onBack == null) LocalGlassRailInsets.current else null
         GlassTopAppBar(
             title = if (hideForRail) "" else title,
             expandable = !wide && !hideForRail,
@@ -44,7 +43,7 @@ fun PreferenceTopBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = navigation,
             actions = actions,
-            contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
+            contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
             modifier = Modifier.testTag(if (wide) "compact-preference-header" else "collapsing-preference-header"),
         )
     } else if (isMiuix()) {

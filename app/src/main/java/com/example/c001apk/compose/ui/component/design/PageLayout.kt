@@ -16,13 +16,93 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalRefreshContentOffset = staticCompositionLocalOf { 0.dp }
+
+/** Combines scaffold padding with animated rail insets lazily during layout (zero recomposition). */
+private class RailScaffoldPaddingValues(
+    private val base: PaddingValues,
+    private val railInsets: WindowInsets?,
+    private val minBottom: Dp,
+    private val density: Density,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
+        val extra = railInsets?.let { with(density) { it.getLeft(this, layoutDirection).toDp() } } ?: 0.dp
+        return base.calculateLeftPadding(layoutDirection) + extra
+    }
+
+    override fun calculateTopPadding(): Dp = base.calculateTopPadding()
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp {
+        val extra = railInsets?.let { with(density) { it.getRight(this, layoutDirection).toDp() } } ?: 0.dp
+        return base.calculateRightPadding(layoutDirection) + extra
+    }
+
+    override fun calculateBottomPadding(): Dp = maxOf(base.calculateBottomPadding(), minBottom)
+}
+
+internal class DerivedPaddingValues(
+    private val base: PaddingValues,
+    private val extraStart: Dp = 0.dp,
+    private val extraTop: Dp = 0.dp,
+    private val extraEnd: Dp = 0.dp,
+    private val extraBottom: Dp = 0.dp,
+    private val includeStart: Boolean = true,
+    private val includeTop: Boolean = true,
+    private val includeEnd: Boolean = true,
+    private val includeBottom: Boolean = true,
+    private val minBottom: Dp = 0.dp,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        val baseVal = if (if (isLtr) includeStart else includeEnd) base.calculateLeftPadding(layoutDirection) else 0.dp
+        return baseVal + if (isLtr) extraStart else extraEnd
+    }
+
+    override fun calculateTopPadding(): Dp =
+        (if (includeTop) base.calculateTopPadding() else 0.dp) + extraTop
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp {
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        val baseVal = if (if (isLtr) includeEnd else includeStart) base.calculateRightPadding(layoutDirection) else 0.dp
+        return baseVal + if (isLtr) extraEnd else extraStart
+    }
+
+    override fun calculateBottomPadding(): Dp {
+        val baseVal = if (includeBottom) maxOf(base.calculateBottomPadding(), minBottom) else 0.dp
+        return baseVal + extraBottom
+    }
+}
+
+internal fun PaddingValues.withInsets(
+    extraStart: Dp = 0.dp,
+    extraTop: Dp = 0.dp,
+    extraEnd: Dp = 0.dp,
+    extraBottom: Dp = 0.dp,
+    includeStart: Boolean = true,
+    includeTop: Boolean = true,
+    includeEnd: Boolean = true,
+    includeBottom: Boolean = true,
+    minBottom: Dp = 0.dp,
+): PaddingValues = DerivedPaddingValues(
+    base = this,
+    extraStart = extraStart,
+    extraTop = extraTop,
+    extraEnd = extraEnd,
+    extraBottom = extraBottom,
+    includeStart = includeStart,
+    includeTop = includeTop,
+    includeEnd = includeEnd,
+    includeBottom = includeBottom,
+    minBottom = minBottom,
+)
 
 @Composable
 fun Scaffold(
@@ -35,13 +115,16 @@ fun Scaffold(
     contentColor: Color = MaterialTheme.colorScheme.onBackground,
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     topBarSurfaceAlpha: Float = .82f,
+    recordBackdrop: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val miuix = isMiuix()
     val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
-    val backdrop = rememberPageBackdrop()
+    val backdrop = if (recordBackdrop) rememberPageBackdrop() else null
     val headerScroll = remember { HeaderScrollState() }
     val navigationPadding = LocalNavigationPadding.current
+    val railInsets = LocalGlassRailInsets.current
+    val density = LocalDensity.current
     val view = androidx.compose.ui.platform.LocalView.current
     val tabBarHost = remember(backdrop, view) { TabBarHost(view, backdrop) }
     val currentTopBar by rememberUpdatedState(topBar)
@@ -71,14 +154,9 @@ fun Scaffold(
             containerColor = if (containerColor != Color.Unspecified) containerColor
                 else if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
         ) { padding ->
-            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-            val railStart = LocalGlassRailStartPadding.current
-            val bodyPadding = PaddingValues(
-                start = padding.calculateStartPadding(layoutDirection) + railStart,
-                top = padding.calculateTopPadding(),
-                end = padding.calculateEndPadding(layoutDirection),
-                bottom = maxOf(padding.calculateBottomPadding(), navigationPadding),
-            )
+            val bodyPadding = remember(padding, railInsets, navigationPadding, density) {
+                RailScaffoldPaddingValues(padding, railInsets, navigationPadding, density)
+            }
             Box(Modifier.consumeWindowInsets(padding)) {
                 Box(Modifier.pageBackdrop(backdrop)) {
                     CompositionLocalProvider(
@@ -101,8 +179,7 @@ fun RefreshContainer(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     indicatorTopInset: Dp = 0.dp,
-    indicatorStartInset: Dp = 0.dp,
-    indicatorEndInset: Dp = 0.dp,
+    indicatorPadding: PaddingValues? = null,
     onPullProgress: ((Float) -> Unit)? = null,
     topAppBarScrollBehavior: ScrollBehavior? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -111,7 +188,8 @@ fun RefreshContainer(
     val density = LocalDensity.current
     var contentOffset by remember(miuix) { mutableStateOf(0.dp) }
     val currentOffset by rememberUpdatedState(if (miuix) contentOffset else 0.dp)
-    val currentInset by rememberUpdatedState(if (miuix) indicatorTopInset else 0.dp)
+    val resolvedTopInset = indicatorPadding?.calculateTopPadding() ?: indicatorTopInset
+    val currentInset by rememberUpdatedState(if (miuix) resolvedTopInset else 0.dp)
     val updateOffset by rememberUpdatedState<(Float) -> Unit> { y ->
         contentOffset = if (miuix) with(density) { y.coerceAtLeast(0f).toDp() } else 0.dp
     }
@@ -129,11 +207,11 @@ fun RefreshContainer(
     } }
     if (miuix) {
         val state = top.yukonga.miuix.kmp.basic.rememberPullToRefreshState()
-        val headerInset = indicatorTopInset
+        val effectivePadding = indicatorPadding ?: PaddingValues(top = indicatorTopInset)
         top.yukonga.miuix.kmp.basic.PullToRefresh(
             isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier,
             pullToRefreshState = state,
-            contentPadding = PaddingValues(start = indicatorStartInset, top = headerInset, end = indicatorEndInset),
+            contentPadding = effectivePadding,
             topAppBarScrollBehavior = topAppBarScrollBehavior,
             onPullProgress = onPullProgress,
             color = MiuixTheme.colorScheme.primary,
@@ -148,12 +226,13 @@ fun RefreshContainer(
             state = pullState,
             modifier = modifier,
             indicator = {
+                val pad = indicatorPadding?.withInsets(includeTop = false, includeBottom = false) ?: PaddingValues()
                 PullToRefreshDefaults.LoadingIndicator(
                     state = pullState,
                     isRefreshing = isRefreshing,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(start = indicatorStartInset, end = indicatorEndInset),
+                        .padding(pad),
                 )
             },
         ) { body() }

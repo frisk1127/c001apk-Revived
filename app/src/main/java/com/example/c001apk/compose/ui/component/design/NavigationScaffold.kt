@@ -15,6 +15,7 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -22,9 +23,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -33,13 +35,35 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
 import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import kotlin.math.roundToInt
 
 data class NavigationDestination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
 internal val LocalGlassRailCollapsed = androidx.compose.runtime.compositionLocalOf { false }
-internal val LocalGlassRailStartPadding = androidx.compose.runtime.compositionLocalOf { 0.dp }
+internal val LocalGlassRailInsets = androidx.compose.runtime.compositionLocalOf<WindowInsets?> { null }
+
+/** Reads rail animation progress only during the layout pass so expanding/collapsing never triggers recomposition. */
+private class GlassRailWindowInsets(
+    private val rail: GlassNavigationRailState,
+    private val expandedWidth: Dp,
+) : WindowInsets {
+    private val totalWidth = GlassNavigationRailDefaults.Margin + expandedWidth
+
+    private fun widthPx(density: Density) = with(density) {
+        (totalWidth * rail.progress).toPx().toInt().coerceAtLeast(0)
+    }
+
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection) =
+        if (layoutDirection == LayoutDirection.Ltr) widthPx(density) else 0
+
+    override fun getRight(density: Density, layoutDirection: LayoutDirection) =
+        if (layoutDirection == LayoutDirection.Rtl) widthPx(density) else 0
+
+    override fun getTop(density: Density) = 0
+
+    override fun getBottom(density: Density) = 0
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -66,6 +90,7 @@ fun AppNavigationScaffold(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        recordBackdrop = compact,
         bottomBar = {
             if (compact) {
                 if (os4) {
@@ -121,8 +146,10 @@ fun AppNavigationScaffold(
         if (!compact && os4) {
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
-            val railCollapsed = railState.progress < 0.5f
-            val railStartPadding = (GlassNavigationRailDefaults.Margin + expandedWidth) * railState.progress
+            val railCollapsed by remember(railState) { derivedStateOf { railState.progress < 0.5f } }
+            val railInsets = remember(railState, expandedWidth) {
+                GlassRailWindowInsets(railState, expandedWidth)
+            }
             val surfaceColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
             val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
             Box(Modifier.fillMaxSize().background(surfaceColor)) {
@@ -135,7 +162,7 @@ fun AppNavigationScaffold(
                     CompositionLocalProvider(
                         LocalNavigationPadding provides 0.dp,
                         LocalGlassRailCollapsed provides railCollapsed,
-                        LocalGlassRailStartPadding provides railStartPadding,
+                        LocalGlassRailInsets provides railInsets,
                     ) {
                         stableContent()
                     }

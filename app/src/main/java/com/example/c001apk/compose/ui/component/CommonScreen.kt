@@ -109,17 +109,33 @@ fun CommonScreen(
         it(lazyListState.isScrollingUp())
     }
 
-    val overlayTop = needTopPadding && com.example.c001apk.compose.ui.theme.isMiuix()
+    val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
+    val overlayTop = needTopPadding && miuix
     val navigationPadding = com.example.c001apk.compose.ui.component.design.LocalNavigationPadding.current
-    val startInset = paddingValues.calculateLeftPadding(layoutDirection)
-    val endInset = paddingValues.calculateRightPadding(layoutDirection)
+    val refreshPadding = remember(paddingValues, overlayTop) {
+        com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+            base = paddingValues,
+            extraTop = if (overlayTop) 8.dp else 0.dp,
+            includeTop = overlayTop,
+            includeBottom = false,
+        )
+    }
+    val listPadding = remember(paddingValues, overlayTop, navigationPadding, miuix) {
+        com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+            base = paddingValues,
+            extraStart = if (miuix) 0.dp else 4.dp,
+            extraEnd = if (miuix) 0.dp else 4.dp,
+            extraTop = 12.dp,
+            extraBottom = 12.dp,
+            includeTop = overlayTop,
+            minBottom = navigationPadding,
+        )
+    }
     RefreshContainer(
         modifier = Modifier.padding(
             top = if (needTopPadding && !overlayTop) paddingValues.calculateTopPadding() else 0.dp,
         ),
-        indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() + 8.dp else 0.dp,
-        indicatorStartInset = startInset,
-        indicatorEndInset = endInset,
+        indicatorPadding = refreshPadding,
         isRefreshing = viewModel.isRefreshing,
         onRefresh = viewModel::refresh,
         onPullProgress = onPullProgress,
@@ -130,12 +146,7 @@ fun CommonScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(beforeRefreshScrollConnection?.let { Modifier.nestedScroll(it) } ?: Modifier),
-            contentPadding = PaddingValues(
-                start = startInset + if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
-                end = endInset + if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
-                top = 12.dp + if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
-                bottom = 12.dp + maxOf(paddingValues.calculateBottomPadding(), navigationPadding)
-            ),
+            contentPadding = listPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             state = lazyListState
         ) {

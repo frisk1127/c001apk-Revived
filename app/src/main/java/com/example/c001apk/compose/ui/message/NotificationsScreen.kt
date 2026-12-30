@@ -36,8 +36,9 @@ import com.example.c001apk.compose.ui.component.cards.backgroundList
 import com.example.c001apk.compose.ui.component.cards.iconList
 import com.example.c001apk.compose.ui.component.cards.titleList
 import com.example.c001apk.compose.ui.component.design.AlertDialog
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed
-import com.example.c001apk.compose.ui.component.design.LocalGlassRailStartPadding
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.RefreshContainer
 import com.example.c001apk.compose.ui.component.design.ReportHeaderScroll
@@ -99,7 +100,7 @@ fun NotificationsScreen(
                 if (os4) {
                     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
                     val railCollapsed = onBack == null && LocalGlassRailCollapsed.current
-                    val railStart = if (onBack == null) LocalGlassRailStartPadding.current else 0.dp
+                    val railInsets = if (onBack == null) LocalGlassRailInsets.current else null
                     GlassTopAppBar(
                         title = if (railCollapsed) "" else "消息",
                         isContentScrolled = scrolled,
@@ -108,7 +109,7 @@ fun NotificationsScreen(
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
-                        contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
+                        contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
                         navigationIcon = navIcon,
                     )
                 } else {
@@ -135,15 +136,26 @@ fun NotificationsScreen(
         if (miuix) {
             ReportHeaderScroll(lazyListState.canScrollBackward)
         }
-        val startInset = paddingValues.calculateLeftPadding(layoutDirection)
-        val endInset = paddingValues.calculateRightPadding(layoutDirection)
+        val refreshPadding = remember(paddingValues, miuix) {
+            com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+                base = paddingValues,
+                includeTop = miuix,
+                includeBottom = false,
+            )
+        }
+        val listPadding = remember(paddingValues, miuix) {
+            com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+                base = paddingValues,
+                extraTop = 8.dp,
+                extraBottom = 16.dp,
+                includeTop = miuix,
+            )
+        }
         RefreshContainer(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
-            indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
-            indicatorStartInset = startInset,
-            indicatorEndInset = endInset,
+            indicatorPadding = refreshPadding,
             topAppBarScrollBehavior = if (miuix) pageScroll else null,
             isRefreshing = viewModel.isRefreshing,
             onRefresh = viewModel::refresh,
@@ -151,12 +163,7 @@ fun NotificationsScreen(
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = startInset,
-                    end = endInset,
-                    top = (if (miuix) paddingValues.calculateTopPadding() else 0.dp) + 8.dp,
-                    bottom = 16.dp + paddingValues.calculateBottomPadding(),
-                ),
+                contentPadding = listPadding,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (miuix) {

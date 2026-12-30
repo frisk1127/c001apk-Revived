@@ -298,17 +298,22 @@ fun HistoryScreen(
     ) { paddingValues ->
         ReportHeaderScroll(lazyListState.canScrollBackward)
 
+        val listPadding = remember(paddingValues, miuix) {
+            com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+                base = paddingValues,
+                extraStart = 10.dp,
+                extraTop = 10.dp,
+                extraEnd = 10.dp,
+                extraBottom = 10.dp,
+                includeTop = miuix,
+            )
+        }
         LazyColumn(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
-            contentPadding = PaddingValues(
-                start = 10.dp + paddingValues.calculateLeftPadding(layoutDirection),
-                top = 10.dp + if (miuix) paddingValues.calculateTopPadding() else 0.dp,
-                end = 10.dp + paddingValues.calculateRightPadding(layoutDirection),
-                bottom = 10.dp + paddingValues.calculateBottomPadding(),
-            ),
+            contentPadding = listPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 

@@ -80,15 +80,24 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
         val blurEnabled = isMiuixBlurEnabled()
         val surfaceColor = MiuixTheme.colorScheme.surface
+        val cardSurface = MiuixTheme.colorScheme.surfaceContainer
         val bgBackdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
         val barBackdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
-        val glassColors = BlurDefaults.blurColors(blendColors = if (dark) listOf(
-            BlendColorEntry(Color(0x4DA9A9A9), BlurBlendMode.Luminosity),
-            BlendColorEntry(Color(0x1A9C9C9C), BlurBlendMode.PlusDarker),
-        ) else listOf(
-            BlendColorEntry(Color(0x340034F9), BlurBlendMode.Overlay),
-            BlendColorEntry(Color(0xB3FFFFFF), BlurBlendMode.HardLight),
-        ))
+        val barGlassColors = BlurDefaults.blurColors(
+            blendColors = listOf(BlendColorEntry(surfaceColor.copy(alpha = if (dark) 0.78f else 0.80f))),
+        )
+        val cardGlassColors = if (dark) {
+            BlurDefaults.blurColors(
+                blendColors = listOf(BlendColorEntry(cardSurface.copy(alpha = 0.52f))),
+            )
+        } else {
+            BlurDefaults.blurColors(
+                blendColors = listOf(
+                    BlendColorEntry(Color(0x240034F9), BlurBlendMode.Overlay),
+                    BlendColorEntry(Color(0x99FFFFFF), BlurBlendMode.HardLight),
+                ),
+            )
+        }
         Scaffold(containerColor = surfaceColor,
             topBar = {
                 if (os4) {
@@ -113,8 +122,8 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                             Modifier.textureBlur(
                                 backdrop = barBackdrop,
                                 shape = RectangleShape,
-                                blurRadius = 48f,
-                                colors = glassColors,
+                                blurRadius = 25f,
+                                colors = barGlassColors,
                             )
                         } else Modifier,
                         navigationIcon = { BackButton(onBack) },
@@ -153,9 +162,9 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                         SmallTitle("关于", textColor = MiuixTheme.colorScheme.primary,
                             insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
                         val cardColor = if (bgBackdrop != null) {
-                            Color.White.copy(alpha = if (dark) .18f else .65f)
+                            if (dark) cardSurface.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.65f)
                         } else {
-                            MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+                            cardSurface.copy(alpha = 0.88f)
                         }
                         Card(
                             Modifier.fillMaxWidth().testTag("about-links").then(
@@ -163,8 +172,8 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                                     Modifier.textureBlur(
                                         backdrop = bgBackdrop,
                                         shape = RoundedCornerShape(CardDefaults.CornerRadius),
-                                        blurRadius = 60f,
-                                        colors = glassColors,
+                                        blurRadius = if (os4) 36f else 25f,
+                                        colors = cardGlassColors,
                                     )
                                 } else Modifier,
                             ),

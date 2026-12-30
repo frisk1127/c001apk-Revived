@@ -62,8 +62,9 @@ import com.example.c001apk.compose.ui.component.cards.MessageHeaderCard
 import com.example.c001apk.compose.ui.component.design.Badge
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed
-import com.example.c001apk.compose.ui.component.design.LocalGlassRailStartPadding
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton
@@ -248,7 +249,7 @@ fun MessageScreen(
                 if (os4) {
                     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
                     val railCollapsed = LocalGlassRailCollapsed.current
-                    val railStart = LocalGlassRailStartPadding.current
+                    val railInsets = LocalGlassRailInsets.current
                     GlassTopAppBar(
                         title = if (railCollapsed) "" else accountTitle,
                         isContentScrolled = scrolled,
@@ -257,7 +258,7 @@ fun MessageScreen(
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
-                        contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
+                        contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
                         actions = topActions,
                     )
                 } else {
@@ -291,15 +292,26 @@ fun MessageScreen(
         if (miuix) {
             ReportHeaderScroll(lazyListState.canScrollBackward)
         }
-        val startInset = paddingValues.calculateLeftPadding(layoutDirection)
-        val endInset = paddingValues.calculateRightPadding(layoutDirection)
+        val refreshPadding = remember(paddingValues, miuix) {
+            com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+                base = paddingValues,
+                includeTop = miuix,
+                includeBottom = false,
+            )
+        }
+        val listPadding = remember(paddingValues, miuix) {
+            com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+                base = paddingValues,
+                extraTop = 8.dp,
+                extraBottom = 24.dp,
+                includeTop = miuix,
+            )
+        }
         RefreshContainer(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
-            indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
-            indicatorStartInset = startInset,
-            indicatorEndInset = endInset,
+            indicatorPadding = refreshPadding,
             topAppBarScrollBehavior = if (miuix) pageScroll else null,
             isRefreshing = viewModel.isRefreshing,
             onRefresh = viewModel::refresh,
@@ -307,12 +319,7 @@ fun MessageScreen(
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = startInset,
-                    end = endInset,
-                    top = (if (miuix) paddingValues.calculateTopPadding() else 0.dp) + 8.dp,
-                    bottom = 24.dp + paddingValues.calculateBottomPadding(),
-                ),
+                contentPadding = listPadding,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (miuix) {

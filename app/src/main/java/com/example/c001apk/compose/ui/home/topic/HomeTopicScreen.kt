@@ -81,11 +81,29 @@ fun HomeTopicScreen(
         else -> throw IllegalArgumentException("invalid type: $type")
     }
     val listState = rememberLazyListState()
-    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     val homePadding = com.example.c001apk.compose.ui.component.design.LocalHomePadding.current
-    val homeTopPadding = if (miuix) homePadding.calculateTopPadding() else 0.dp
-    val homeStartPadding = homePadding.calculateStartPadding(layoutDirection)
-    val homeEndPadding = homePadding.calculateEndPadding(layoutDirection)
+    val leftRailPadding = androidx.compose.runtime.remember(homePadding, miuix, navPadding) {
+        com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+            base = homePadding,
+            extraStart = if (miuix) 8.dp else 0.dp,
+            extraEnd = if (miuix) 4.dp else 0.dp,
+            extraTop = if (miuix) 6.dp else 0.dp,
+            extraBottom = if (miuix) 16.dp else 0.dp,
+            includeTop = miuix,
+            includeEnd = false,
+            minBottom = navPadding,
+        )
+    }
+    val rightListPadding = androidx.compose.runtime.remember(homePadding, miuix, navPadding) {
+        com.example.c001apk.compose.ui.component.design.DerivedPaddingValues(
+            base = homePadding,
+            extraTop = if (miuix) 6.dp else 0.dp,
+            extraBottom = 16.dp,
+            includeStart = false,
+            includeTop = miuix,
+            minBottom = navPadding,
+        )
+    }
     if (viewModel.loadingState !is LoadingState.Success) {
         com.example.c001apk.compose.ui.component.design.ReportHeaderScroll(false)
     }
@@ -139,16 +157,7 @@ fun HomeTopicScreen(
 
                         LazyColumn(
                             state = listState,
-                            contentPadding = if (miuix) {
-                                PaddingValues(
-                                    start = 8.dp + homeStartPadding,
-                                    end = 4.dp,
-                                    top = homeTopPadding + 6.dp,
-                                    bottom = navPadding + 16.dp,
-                                )
-                            } else {
-                                PaddingValues(start = homeStartPadding, bottom = navPadding)
-                            },
+                            contentPadding = leftRailPadding,
                             verticalArrangement = if (miuix) Arrangement.spacedBy(4.dp) else Arrangement.Top,
                             modifier = Modifier
                                 .fillMaxHeight()
@@ -242,11 +251,7 @@ fun HomeTopicScreen(
                                 CarouselContentScreen(
                                     url = it[index].url,
                                     title = it[index].title,
-                                    paddingValues = PaddingValues(
-                                        top = if (miuix) homeTopPadding + 6.dp else 0.dp,
-                                        end = homeEndPadding,
-                                        bottom = navPadding + 16.dp,
-                                    ),
+                                    paddingValues = rightListPadding,
                                     needTopPadding = miuix,
                                     refreshState = null,
                                     resetRefreshState = {},

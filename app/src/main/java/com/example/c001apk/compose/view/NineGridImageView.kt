@@ -78,6 +78,9 @@ class NineGridImageView @JvmOverloads constructor(
 
     var colorPrimaryContainer: Int = Color.BLACK
     var colorOnPrimaryContainer: Int = Color.WHITE
+    private var lastAppliedDimFilter: Boolean = false
+    private var lastPrimaryContainer: Int = Color.BLACK
+    private var lastOnPrimaryContainer: Int = Color.WHITE
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -215,11 +218,39 @@ class NineGridImageView @JvmOverloads constructor(
 
     fun setUrlList(urlList: List<String>?) {
         if (urlList != null) {
-            this.urlList = urlList.map { url ->
+            val normalized = urlList.map { url ->
                 val originalUrl = url.replace(SUFFIX_THUMBNAIL, EMPTY_STRING).http2https
                 if (originalUrl.isGifUrl) originalUrl else url.http2https
             }
-            generateChildrenLayout(urlList.size)
+            val shouldDim = CookieUtil.isDarkMode && CookieUtil.imageFilter
+            if (normalized == this.urlList && childCount == normalized.size) {
+                if (shouldDim != lastAppliedDimFilter ||
+                    colorPrimaryContainer != lastPrimaryContainer ||
+                    colorOnPrimaryContainer != lastOnPrimaryContainer
+                ) {
+                    lastAppliedDimFilter = shouldDim
+                    lastPrimaryContainer = colorPrimaryContainer
+                    lastOnPrimaryContainer = colorOnPrimaryContainer
+                    for (i in 0 until childCount) {
+                        val child = getChildAt(i) as? BadgedImageView ?: continue
+                        val replace = normalized[i].replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
+                        child.colorPrimaryContainer = colorPrimaryContainer
+                        child.colorOnPrimaryContainer = colorOnPrimaryContainer
+                        if (!replace.isGifUrl && shouldDim) {
+                            child.setColorFilter(Color.parseColor("#2D000000"), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                        } else {
+                            child.clearColorFilter()
+                        }
+                        child.invalidate()
+                    }
+                }
+                return
+            }
+            this.urlList = normalized
+            lastAppliedDimFilter = shouldDim
+            lastPrimaryContainer = colorPrimaryContainer
+            lastOnPrimaryContainer = colorOnPrimaryContainer
+            generateChildrenLayout(normalized.size)
             removeAllViews()
 
             this.urlList?.forEach {

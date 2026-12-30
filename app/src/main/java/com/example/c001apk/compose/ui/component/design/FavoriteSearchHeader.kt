@@ -118,7 +118,7 @@ fun FavoriteSearchHeader(
             val surfaceColor = MiuixTheme.colorScheme.surface
             if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
                 val railCollapsed = miuixOnBack == null && LocalGlassRailCollapsed.current
-                val railStart = if (miuixOnBack == null) LocalGlassRailStartPadding.current else 0.dp
+                val railInsets = if (miuixOnBack == null) LocalGlassRailInsets.current else null
                 GlassTopAppBar(
                     title = if (railCollapsed) "" else miuixTitle,
                     isContentScrolled = scrolled,
@@ -126,7 +126,7 @@ fun FavoriteSearchHeader(
                     progressiveBlur = isMiuixBlurEnabled(),
                     backdrop = activeGlassBackdrop(),
                     bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
-                    contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
+                    contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
                     navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
                     actions = miuixActions,
                     bottomContent = searchContent,
