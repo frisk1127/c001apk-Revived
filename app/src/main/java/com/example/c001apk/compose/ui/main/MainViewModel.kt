@@ -76,7 +76,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             userPreferencesRepository.data.map { it.sessionGeneration to it.pendingDeviceIdLogin }.distinctUntilChanged().collectLatest { (generation, pending) ->
                 badge = 0
-                CookieUtil.SESSID = ""
                 CookieUtil.atme = null; CookieUtil.atcommentme = null; CookieUtil.feedlike = null
                 CookieUtil.contacts_follow = null; CookieUtil.message = null
                 val session = userPreferencesRepository.data.first()

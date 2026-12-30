@@ -17,7 +17,7 @@ internal fun Request.withFeedApiCompatibility(): Request {
         } == true
     if (url.encodedPath != "/v6/feed/replyList" && !privateFeed) return this
 
-    // 只补齐评论读取和私密发布的版本门槛；全局升级 API 会改变话题页的数据结构。
+    // 兜底保障：即使用户在机型参数里手动调低了版本，评论读取和私密发布仍使用 API 16 协议头。
     return newBuilder().apply {
         if ((header("X-App-Code")?.toLongOrNull() ?: 0L) < REPLY_VERSION_CODE) {
             header("X-App-Version", REPLY_VERSION_NAME)

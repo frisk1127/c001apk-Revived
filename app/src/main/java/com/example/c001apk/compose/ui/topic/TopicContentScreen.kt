@@ -46,19 +46,31 @@ fun TopicContentScreen(
     val comparisonSelections by viewModel.productComparisonSelections.collectAsStateWithLifecycle()
     val selectedComparisonIds = comparisonSelections.mapNotNullTo(linkedSetOf()) { it.config.id }
 
-    if (entityType == "product" && title == "讨论") {
+    val isSortableTopicTab = url.contains("/topic/tagFeedList")
+    val isSortableProductTab = entityType == "product" && title == "讨论"
+    if (isSortableProductTab || isSortableTopicTab) {
         LaunchedEffect(sortType) {
             if (sortType != viewModel.sortType) {
                 viewModel.sortType = sortType
-                viewModel.title = when (sortType) {
-                    ProductSortType.REPLY -> "最近回复"
-                    ProductSortType.HOT -> "热度排序"
-                    ProductSortType.DATELINE -> "最新发布"
-                }
-                viewModel.url = "/page?url=/product/feedList?type=feed&id=$id&" + when (sortType) {
-                    ProductSortType.REPLY -> "ignoreEntityById=1"
-                    ProductSortType.HOT -> "listType=rank_score"
-                    ProductSortType.DATELINE -> "ignoreEntityById=1&listType=dateline_desc"
+                if (isSortableTopicTab) {
+                    val baseUrl = url.replace(Regex("&sortField=[^&]*"), "")
+                    val sortField = when (sortType) {
+                        ProductSortType.REPLY -> "lastupdate_desc"
+                        ProductSortType.HOT -> "rank_score"
+                        ProductSortType.DATELINE -> "dateline_desc"
+                    }
+                    viewModel.url = "$baseUrl&sortField=$sortField"
+                } else {
+                    viewModel.title = when (sortType) {
+                        ProductSortType.REPLY -> "最近回复"
+                        ProductSortType.HOT -> "热度排序"
+                        ProductSortType.DATELINE -> "最新发布"
+                    }
+                    viewModel.url = "/page?url=/product/feedList?type=feed&id=$id&" + when (sortType) {
+                        ProductSortType.REPLY -> "ignoreEntityById=1"
+                        ProductSortType.HOT -> "listType=rank_score"
+                        ProductSortType.DATELINE -> "ignoreEntityById=1&listType=dateline_desc"
+                    }
                 }
                 viewModel.refresh()
             }

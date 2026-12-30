@@ -72,6 +72,7 @@ data class UserPreferencesCompat(
     val miuixClassicStyle: Boolean = false,
     val navBarItems: String = "",
     val predictiveBack: Boolean = true,
+    val protocolRevision: Int = 0,
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -132,6 +133,7 @@ data class UserPreferencesCompat(
         miuixClassicStyle = original.miuixClassicStyle,
         navBarItems = original.navBarItems,
         predictiveBack = if (original.hasPredictiveBack()) original.predictiveBack else true,
+        protocolRevision = original.protocolRevision,
     )
 
     @Composable
@@ -200,6 +202,7 @@ data class UserPreferencesCompat(
         .setMiuixClassicStyle(miuixClassicStyle)
         .setNavBarItems(navBarItems)
         .setPredictiveBack(predictiveBack)
+        .setProtocolRevision(protocolRevision)
         .build()
 
     companion object {
@@ -249,6 +252,9 @@ data class UserPreferencesCompat(
             hapticStrength = HapticStrength.Medium,
             customHaptics = false,
             reverseHapticEffects = false,
+            protocolRevision = CURRENT_PROTOCOL_REVISION,
         )
+
+        const val CURRENT_PROTOCOL_REVISION = 1
     }
 }

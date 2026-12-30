@@ -31,3 +31,14 @@ The motion and color-cycle behavior was checked against
 which uses the same Miuix example effect.
 The shader clamps empty color fields to avoid division by zero. The full license
 is distributed in `app/src/main/assets/licenses/miuix-background-Apache-2.0.txt`.
+
+The Token V3 compatibility implementation in `TokenV3.kt` / `TokenV3Data.kt`
+and the NetEase Yidun (`NEC`) captcha protocol handling in `CaptchaChallenge.kt`
+reference [daimiaopeng/coolapk-desktop](https://github.com/daimiaopeng/coolapk-desktop)
+(`src-tauri/src/coolapk/auth.rs`, `auth_blob.b64`, `src/utils/neteaseCaptcha.ts`, MIT)
+and [TG-Twilight/c001apk](https://github.com/TG-Twilight/c001apk) (AGPL-3.0).
+The complete MIT license is distributed in
+`app/src/main/assets/licenses/coolapk-desktop-MIT.txt`.
+The Android Kotlin session store, OkHttp interceptor integration, and dual-UI
+WebView verification screen are implemented in this project; the NetEase Yidun
+Web SDK is loaded at runtime and is not bundled in source.

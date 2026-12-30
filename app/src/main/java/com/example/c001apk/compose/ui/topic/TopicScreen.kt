@@ -178,9 +178,10 @@ fun TopicScreen(
                                 isLogin,
                             ) {
                                 DropdownEntry(buildList {
-                                    if (viewModel.entityType == "product" &&
-                                        tabList.getOrNull(pagerState.currentPage)?.title == "讨论"
-                                    ) {
+                                    val currentTab = tabList.getOrNull(pagerState.currentPage)
+                                    val supportsSort = (viewModel.entityType == "product" && currentTab?.title == "讨论") ||
+                                        currentTab?.url?.contains("/topic/tagFeedList") == true
+                                    if (supportsSort) {
                                         add(
                                             DropdownItem(
                                                 text = context.getString(R.string.menu_sort),
@@ -285,9 +286,10 @@ fun TopicScreen(
                                     expanded = dropdownMenuExpanded,
                                     onDismissRequest = { dropdownMenuExpanded = false }
                                 ) {
-                                    if (viewModel.entityType == "product"
-                                        && viewModel.tabList?.getOrNull(pagerState.currentPage)?.title == "讨论"
-                                    ) {
+                                    val currentTab = viewModel.tabList?.getOrNull(pagerState.currentPage)
+                                    val supportsSort = (viewModel.entityType == "product" && currentTab?.title == "讨论") ||
+                                        currentTab?.url?.contains("/topic/tagFeedList") == true
+                                    if (supportsSort) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(id = R.string.menu_sort)) },
                                             onClick = {

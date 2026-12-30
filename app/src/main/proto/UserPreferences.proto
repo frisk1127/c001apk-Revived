@@ -62,6 +62,7 @@ message UserPreferences {
   bool miuixClassicStyle = 56;
   string navBarItems = 57;
   optional bool predictiveBack = 58;
+  int32 protocolRevision = 59;
 }
 
 message SavedAccount {

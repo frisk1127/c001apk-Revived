@@ -126,4 +126,6 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setReverseHapticEffects(value: Boolean) =
         userPreferencesDataSource.setReverseHapticEffects(value)
 
+    suspend fun migrateProtocolParams() = userPreferencesDataSource.migrateProtocolParams()
+
 }

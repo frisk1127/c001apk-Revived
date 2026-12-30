@@ -43,6 +43,11 @@
             android:exported="false"
             android:theme="@style/Theme.C001apkCompose"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.captcha.CaptchaActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.C001apkCompose" />
 
         <activity
             android:name=".ui.main.MainActivity"

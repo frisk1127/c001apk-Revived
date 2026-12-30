@@ -36,6 +36,7 @@ lateinit var c001Application: C001Application
 class C001Application : Application() {
     @javax.inject.Inject lateinit var apiCookies: AddCookiesInterceptor
     @javax.inject.Inject lateinit var userPreferencesRepository: UserPreferencesRepository
+    @javax.inject.Inject lateinit var captchaCoordinator: com.example.c001apk.compose.logic.network.CaptchaCoordinator
 
     companion object {
         fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enable: Boolean) {
@@ -58,6 +59,10 @@ class C001Application : Application() {
 
         c001Application = this
         DevLog.init(this)
+        captchaCoordinator.register(this)
+        runCatching {
+            runBlocking { userPreferencesRepository.migrateProtocolParams() }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             HiddenApiBypass.addHiddenApiExemptions(
                 "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"

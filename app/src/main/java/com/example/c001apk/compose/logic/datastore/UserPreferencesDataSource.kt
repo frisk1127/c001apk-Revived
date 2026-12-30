@@ -225,4 +225,41 @@ class UserPreferencesDataSource @Inject constructor(
         userPreferences.updateData { it.copy(reverseHapticEffects = value) }
     }
 
+    suspend fun migrateProtocolParams() = withContext(Dispatchers.IO) {
+        userPreferences.updateData { current ->
+            if (current.protocolRevision >= UserPreferencesCompat.CURRENT_PROTOCOL_REVISION) {
+                return@updateData current
+            }
+            val currentCode = current.versionCode.toLongOrNull() ?: 0L
+            val currentApi = current.apiVersion.toIntOrNull() ?: 0
+            val targetCode = com.example.c001apk.compose.constant.Constants.VERSION_CODE
+            val targetName = com.example.c001apk.compose.constant.Constants.VERSION_NAME
+            val targetApi = com.example.c001apk.compose.constant.Constants.API_VERSION
+            val needsUpgrade = current.versionName.isBlank() ||
+                currentCode < targetCode.toLong() ||
+                currentApi < targetApi.toInt()
+            if (!needsUpgrade) {
+                return@updateData current.copy(protocolRevision = UserPreferencesCompat.CURRENT_PROTOCOL_REVISION)
+            }
+            val updatedAgent = if (current.userAgent.isBlank()) {
+                current.userAgent
+            } else {
+                val appAgent = "+CoolMarket/$targetName-$targetCode-${com.example.c001apk.compose.constant.Constants.MODE}"
+                val regex = Regex("""\+CoolMarket/\S+""")
+                if (regex.containsMatchIn(current.userAgent)) {
+                    regex.replace(current.userAgent, appAgent)
+                } else {
+                    "${current.userAgent} $appAgent".trim()
+                }
+            }
+            current.copy(
+                versionName = targetName,
+                versionCode = targetCode,
+                apiVersion = targetApi,
+                userAgent = updatedAgent,
+                protocolRevision = UserPreferencesCompat.CURRENT_PROTOCOL_REVISION,
+            )
+        }
+    }
+
 }

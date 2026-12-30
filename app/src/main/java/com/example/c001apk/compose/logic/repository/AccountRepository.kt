@@ -3,15 +3,28 @@ package com.example.c001apk.compose.logic.repository
 import androidx.datastore.core.DataStore
 import com.example.c001apk.compose.SavedAccount
 import com.example.c001apk.compose.logic.datastore.UserPreferencesCompat
+import com.example.c001apk.compose.logic.network.ApiSessionStore
 import com.example.c001apk.compose.util.CookieUtil
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AccountRepository @Inject constructor(
+class AccountRepository private constructor(
     private val store: DataStore<UserPreferencesCompat>,
     private val cipher: AccountTokenCipher,
+    private val onSessionCleared: () -> Unit,
 ) {
+    @Inject
+    constructor(
+        store: DataStore<UserPreferencesCompat>,
+        cipher: AccountTokenCipher,
+        apiSessionStore: ApiSessionStore,
+    ) : this(store, cipher, apiSessionStore::clear)
+
+    constructor(
+        store: DataStore<UserPreferencesCompat>,
+        cipher: AccountTokenCipher,
+    ) : this(store, cipher, {})
     val data get() = store.data
 
     private fun UserPreferencesCompat.archiveCurrent(): UserPreferencesCompat {
@@ -73,12 +86,15 @@ class AccountRepository @Inject constructor(
     }
 
     suspend fun expire(generation: Long) {
+        var expired = false
         store.updateData { old ->
             if (old.sessionGeneration != generation) old else {
-                val expired = SavedAccount.newBuilder().setUid(old.uid).setUsername(old.username).setAvatar(old.userAvatar).build()
-                old.copy(accounts = old.accounts.filterNot { it.uid == old.uid } + expired).loggedOut()
+                expired = true
+                val saved = SavedAccount.newBuilder().setUid(old.uid).setUsername(old.username).setAvatar(old.userAvatar).build()
+                old.copy(accounts = old.accounts.filterNot { it.uid == old.uid } + saved).loggedOut()
             }
         }
+        if (expired) clearTransientSession()
     }
 
     suspend fun updateProfile(generation: Long, uid: String, username: String, avatar: String,
@@ -95,6 +111,7 @@ class AccountRepository @Inject constructor(
         userAvatar = "", level = "", experience = "", nextLevelExperience = "", sessionGeneration = sessionGeneration + 1, pendingDeviceIdLogin = 0)
 
     private fun clearTransientSession() {
+        onSessionCleared()
         CookieUtil.SESSID = ""
         CookieUtil.atme = null; CookieUtil.atcommentme = null; CookieUtil.feedlike = null
         CookieUtil.contacts_follow = null; CookieUtil.message = null; CookieUtil.notification = 0

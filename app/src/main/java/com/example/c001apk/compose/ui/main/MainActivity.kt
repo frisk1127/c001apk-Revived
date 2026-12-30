@@ -139,8 +139,11 @@ class MainActivity : ComponentActivity() {
                 LocalUserPreferences provides preferences,
                 LocalClientUpdates provides clientUpdates,
             ) {
-                if (preferences.xAppDevice.isEmpty())
-                    viewModel.regenerateParams()
+                LaunchedEffect(preferences.xAppDevice.isEmpty()) {
+                    if (preferences.xAppDevice.isEmpty()) {
+                        viewModel.regenerateParams()
+                    }
+                }
 
                 isLogin = preferences.isLogin
                 szlmId = preferences.szlmId
@@ -208,7 +211,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             if (preferences.pendingDeviceIdLogin > 0 && preferences.pendingDeviceIdLogin == preferences.sessionGeneration) {
                                 LoginInitialization()
-                            } else androidx.compose.runtime.key(preferences.sessionGeneration) {
+                            } else if (preferences.xAppDevice.isNotEmpty()) androidx.compose.runtime.key(preferences.sessionGeneration) {
                                 CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides navigationOwner) {
                                     MainNavigation(
                                         navController = navController,

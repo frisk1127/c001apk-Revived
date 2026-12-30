@@ -4,9 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.c001apk.compose.constant.Constants
 import com.example.c001apk.compose.logic.repository.UserPreferencesRepository
-import com.example.c001apk.compose.util.CookieUtil.szlmId
-import com.example.c001apk.compose.util.CookieUtil.versionCode
-import com.example.c001apk.compose.util.CookieUtil.versionName
 import com.example.c001apk.compose.util.TokenDeviceUtils.encode
 import com.example.c001apk.compose.util.TokenDeviceUtils.randHexString
 import com.example.c001apk.compose.util.Utils.randomAndroidVersionRelease
@@ -15,6 +12,7 @@ import com.example.c001apk.compose.util.Utils.randomDeviceModel
 import com.example.c001apk.compose.util.Utils.randomMacAddress
 import com.example.c001apk.compose.util.Utils.randomManufacturer
 import com.example.c001apk.compose.util.Utils.randomSdkInt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +24,11 @@ open class PrefsViewModel(
 
     fun regenerateParams() {
         viewModelScope.launch {
+            val current = userPreferencesRepository.data.first()
+            val versionName = current.versionName.ifBlank { Constants.VERSION_NAME }
+            val versionCode = current.versionCode.ifBlank { Constants.VERSION_CODE }
+            val apiVersion = current.apiVersion.ifBlank { Constants.API_VERSION }
+            val szlmId = current.szlmId
             val manufacturer = randomManufacturer()
             val brand = randomBrand()
             val model = randomDeviceModel()
@@ -39,6 +42,9 @@ open class PrefsViewModel(
                 encode("$szlmId; ; ; $mac; $manufacturer; $brand; $model; $buildNumber; null")
 
             userPreferencesRepository.apply {
+                setVersionName(versionName)
+                setVersionCode(versionCode)
+                setApiVersion(apiVersion)
                 setManufacturer(manufacturer)
                 setBrand(brand)
                 setModel(model)
