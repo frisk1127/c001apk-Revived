@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 data class NavigationDestination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
 internal val LocalGlassRailCollapsed = androidx.compose.runtime.compositionLocalOf { false }
+internal val LocalGlassRailStartPadding = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -121,6 +122,7 @@ fun AppNavigationScaffold(
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
             val railCollapsed = railState.progress < 0.5f
+            val railStartPadding = (GlassNavigationRailDefaults.Margin + expandedWidth) * railState.progress
             val surfaceColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
             val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
             Box(Modifier.fillMaxSize().background(surfaceColor)) {
@@ -128,19 +130,12 @@ fun AppNavigationScaffold(
                     Modifier
                         .fillMaxSize()
                         .background(surfaceColor)
-                        .then(if (behindRail != null) Modifier.layerBackdrop(behindRail) else Modifier)
-                        .layout { measurable, constraints ->
-                            val startInset = ((GlassNavigationRailDefaults.Margin + expandedWidth).toPx() *
-                                railState.progress).roundToInt()
-                            val placeable = measurable.measure(constraints.offset(horizontal = -startInset))
-                            layout(constraints.maxWidth, placeable.height) {
-                                placeable.placeRelative(startInset, 0)
-                            }
-                        },
+                        .then(if (behindRail != null) Modifier.layerBackdrop(behindRail) else Modifier),
                 ) {
                     CompositionLocalProvider(
                         LocalNavigationPadding provides 0.dp,
                         LocalGlassRailCollapsed provides railCollapsed,
+                        LocalGlassRailStartPadding provides railStartPadding,
                     ) {
                         stableContent()
                     }

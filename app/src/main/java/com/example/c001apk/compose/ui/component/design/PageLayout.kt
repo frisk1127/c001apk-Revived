@@ -72,8 +72,9 @@ fun Scaffold(
                 else if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
         ) { padding ->
             val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+            val railStart = LocalGlassRailStartPadding.current
             val bodyPadding = PaddingValues(
-                start = padding.calculateStartPadding(layoutDirection),
+                start = padding.calculateStartPadding(layoutDirection) + railStart,
                 top = padding.calculateTopPadding(),
                 end = padding.calculateEndPadding(layoutDirection),
                 bottom = maxOf(padding.calculateBottomPadding(), navigationPadding),
@@ -100,6 +101,8 @@ fun RefreshContainer(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     indicatorTopInset: Dp = 0.dp,
+    indicatorStartInset: Dp = 0.dp,
+    indicatorEndInset: Dp = 0.dp,
     onPullProgress: ((Float) -> Unit)? = null,
     topAppBarScrollBehavior: ScrollBehavior? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -129,7 +132,8 @@ fun RefreshContainer(
         val headerInset = indicatorTopInset
         top.yukonga.miuix.kmp.basic.PullToRefresh(
             isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier,
-            pullToRefreshState = state, contentPadding = PaddingValues(top = headerInset),
+            pullToRefreshState = state,
+            contentPadding = PaddingValues(start = indicatorStartInset, top = headerInset, end = indicatorEndInset),
             topAppBarScrollBehavior = topAppBarScrollBehavior,
             onPullProgress = onPullProgress,
             color = MiuixTheme.colorScheme.primary,
@@ -147,7 +151,9 @@ fun RefreshContainer(
                 PullToRefreshDefaults.LoadingIndicator(
                     state = pullState,
                     isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(start = indicatorStartInset, end = indicatorEndInset),
                 )
             },
         ) { body() }

@@ -302,16 +302,12 @@ fun HistoryScreen(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    top = if (miuix) 0.dp else paddingValues.calculateTopPadding(),
-                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                    end = paddingValues.calculateRightPadding(layoutDirection),
-                ),
+                .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
             contentPadding = PaddingValues(
-                start = 10.dp,
+                start = 10.dp + paddingValues.calculateLeftPadding(layoutDirection),
                 top = 10.dp + if (miuix) paddingValues.calculateTopPadding() else 0.dp,
-                end = 10.dp,
-                bottom = 10.dp + paddingValues.calculateBottomPadding()
+                end = 10.dp + paddingValues.calculateRightPadding(layoutDirection),
+                bottom = 10.dp + paddingValues.calculateBottomPadding(),
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

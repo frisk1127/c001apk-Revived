@@ -69,6 +69,9 @@ object MiuixSymbols {
     val Copy by lazy { MiuixIcons.Symbol.Copy.medium() }
     val Pin by lazy { MiuixIcons.Symbol.Pin.medium() }
     val ListView by lazy { MiuixIcons.Symbol.ListView.medium() }
+    val GridView by lazy { MiuixIcons.Symbol.GridView.medium() }
+    val HapticIntensity by lazy { MiuixIcons.Symbol.HapticIntensity.medium() }
+    val AppData by lazy { MiuixIcons.Symbol.AppData.medium() }
     val Reset by lazy { MiuixIcons.Symbol.Reset.medium() }
     val Notifications by lazy { MiuixIcons.Symbol.Notifications.medium() }
     val Gift by lazy { MiuixIcons.Symbol.Gift.medium() }
@@ -124,7 +127,9 @@ internal fun miuixIcon(vector: ImageVector): ImageVector {
         "MyLocation" -> MiuixSymbols.Location
         "FavoriteBorder", "CollectionsBookmark" -> MiuixSymbols.Favorites
         "PushPin" -> MiuixSymbols.Pin
-        "DashboardCustomize" -> MiuixSymbols.ListView
+        "DashboardCustomize" -> MiuixSymbols.GridView
+        "Storage" -> MiuixSymbols.AppData
+        "CompareArrows" -> MiuixSymbols.Sort
         "ThumbUp", "ThumbUpOffAlt" -> AppGlyphs.Like
         "ThumbUpAlt" -> AppGlyphs.LikeFilled
         "EmojiEmotions" -> MiuixSymbols.Smile
@@ -134,7 +139,7 @@ internal fun miuixIcon(vector: ImageVector): ImageVector {
         "ForkRight" -> AppGlyphs.Fork
         "DarkMode" -> AppGlyphs.Moon
         "TextFields" -> AppGlyphs.TextSize
-        "TouchApp" -> MiuixSymbols.TouchHaptics
+        "TouchApp" -> MiuixSymbols.HapticIntensity
         "CardGiftcard" -> MiuixSymbols.Gift
         "Notifications" -> MiuixSymbols.Notifications
         "StarOutline" -> AppGlyphs.Star

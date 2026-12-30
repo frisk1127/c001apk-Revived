@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,18 +70,18 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 @Composable
 internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll: ScrollState) {
     val context = LocalContext.current
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     BoxWithConstraints(Modifier.fillMaxSize().testTag("miuix-about-page")) {
         val heroHeight = (maxHeight * .46f).coerceIn(if (maxWidth > maxHeight) 260.dp else 300.dp, 480.dp)
         val heroPixels = with(LocalDensity.current) { heroHeight.toPx() }
         val collapsed by remember(scroll, heroPixels) { derivedStateOf { scroll.value > heroPixels * .65f } }
+        val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
         val dark = LocalUserPreferences.current.isDarkMode()
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
         val blurEnabled = isMiuixBlurEnabled()
-        val backdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
-        // Capture only the background; the glass card must remain outside its source layer.
-        AboutAnimatedBackground(Modifier.matchParentSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
-            (1f - scroll.value / heroPixels).coerceIn(0f, 1f)
-        }
+        val surfaceColor = MiuixTheme.colorScheme.surface
+        val bgBackdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
+        val barBackdrop = if (blurEnabled) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
         val glassColors = BlurDefaults.blurColors(blendColors = if (dark) listOf(
             BlendColorEntry(Color(0x4DA9A9A9), BlurBlendMode.Luminosity),
             BlendColorEntry(Color(0x1A9C9C9C), BlurBlendMode.PlusDarker),
@@ -86,29 +89,29 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
             BlendColorEntry(Color(0x340034F9), BlurBlendMode.Overlay),
             BlendColorEntry(Color(0xB3FFFFFF), BlurBlendMode.HardLight),
         ))
-        Scaffold(containerColor = Color.Transparent,
+        Scaffold(containerColor = surfaceColor,
             topBar = {
                 if (os4) {
                     androidx.compose.runtime.CompositionLocalProvider(
-                        com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled provides collapsed,
+                        com.example.c001apk.compose.ui.component.design.LocalCustomTopBarScrolled provides scrolled,
                     ) {
                         GlassTopAppBar(
                             title = if (collapsed) "关于" else "",
-                            isContentScrolled = collapsed,
+                            isContentScrolled = scrolled,
                             expandable = false,
                             progressiveBlur = blurEnabled,
-                            backdrop = backdrop,
-                            bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
+                            backdrop = barBackdrop,
+                            bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                             navigationIcon = { BackButton(onBack) },
                         )
                     }
                 } else {
                     top.yukonga.miuix.kmp.basic.SmallTopAppBar(
                         title = if (collapsed) "关于" else "",
-                        color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
-                        modifier = if (collapsed && backdrop != null) {
+                        color = if (scrolled && barBackdrop == null) surfaceColor else Color.Transparent,
+                        modifier = if (scrolled && barBackdrop != null) {
                             Modifier.textureBlur(
-                                backdrop = backdrop,
+                                backdrop = barBackdrop,
                                 shape = RectangleShape,
                                 blurRadius = 48f,
                                 colors = glassColors,
@@ -119,27 +122,62 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
                 }
             },
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-                    AboutHeader(compact = false, modifier = Modifier.heightIn(min = heroHeight))
-                    SmallTitle("关于", textColor = MiuixTheme.colorScheme.primary,
-                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
-                    val cardColor = if (backdrop != null) {
-                        Color.White.copy(alpha = if (dark) .18f else .65f)
-                    } else {
-                        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+            // Record both the animated backdrop and scrolling content for top-bar blur;
+            // keep the glass card outside bgBackdrop so it only blurs the background layer.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (barBackdrop != null) Modifier.layerBackdrop(barBackdrop) else Modifier),
+            ) {
+                AboutAnimatedBackground(
+                    Modifier
+                        .matchParentSize()
+                        .then(if (bgBackdrop != null) Modifier.layerBackdrop(bgBackdrop) else Modifier),
+                ) {
+                    (1f - scroll.value / heroPixels).coerceIn(0f, 1f)
+                }
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(
+                            start = padding.calculateStartPadding(layoutDirection),
+                            top = padding.calculateTopPadding(),
+                            end = padding.calculateEndPadding(layoutDirection),
+                            bottom = padding.calculateBottomPadding(),
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                        AboutHeader(compact = false, modifier = Modifier.heightIn(min = heroHeight))
+                        SmallTitle("关于", textColor = MiuixTheme.colorScheme.primary,
+                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+                        val cardColor = if (bgBackdrop != null) {
+                            Color.White.copy(alpha = if (dark) .18f else .65f)
+                        } else {
+                            MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+                        }
+                        Card(
+                            Modifier.fillMaxWidth().testTag("about-links").then(
+                                if (bgBackdrop != null) {
+                                    Modifier.textureBlur(
+                                        backdrop = bgBackdrop,
+                                        shape = RoundedCornerShape(CardDefaults.CornerRadius),
+                                        blurRadius = 60f,
+                                        colors = glassColors,
+                                    )
+                                } else Modifier,
+                            ),
+                            colors = CardDefaults.defaultColors(cardColor),
+                        ) {
+                            AboutClientUpdates()
+                            ProjectLinks()
+                            ArrowPreference(title = "开源许可证", onClick = onLicense)
+                            ArrowPreference(title = "反馈", summary = "报告问题或提出建议",
+                                onClick = { context.openInBrowser("$URL_SOURCE_CODE_FORK/issues") })
+                        }
+                        Spacer(Modifier.height(24.dp))
                     }
-                    Card(Modifier.fillMaxWidth().testTag("about-links").then(if (backdrop != null)
-                        Modifier.textureBlur(backdrop = backdrop, shape = RoundedCornerShape(CardDefaults.CornerRadius),
-                            blurRadius = 60f, colors = glassColors) else Modifier),
-                        colors = CardDefaults.defaultColors(cardColor)) {
-                        AboutClientUpdates()
-                        ProjectLinks()
-                        ArrowPreference(title = "开源许可证", onClick = onLicense)
-                        ArrowPreference(title = "反馈", summary = "报告问题或提出建议",
-                            onClick = { context.openInBrowser("$URL_SOURCE_CODE_FORK/issues") })
-                    }
-                    Spacer(Modifier.height(24.dp))
                 }
             }
         }

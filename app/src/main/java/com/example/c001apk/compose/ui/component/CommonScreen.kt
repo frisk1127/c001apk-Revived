@@ -111,13 +111,15 @@ fun CommonScreen(
 
     val overlayTop = needTopPadding && com.example.c001apk.compose.ui.theme.isMiuix()
     val navigationPadding = com.example.c001apk.compose.ui.component.design.LocalNavigationPadding.current
+    val startInset = paddingValues.calculateLeftPadding(layoutDirection)
+    val endInset = paddingValues.calculateRightPadding(layoutDirection)
     RefreshContainer(
         modifier = Modifier.padding(
-            start = paddingValues.calculateLeftPadding(layoutDirection),
-            end = paddingValues.calculateRightPadding(layoutDirection),
-            top = if (needTopPadding && !overlayTop) paddingValues.calculateTopPadding() else 0.dp
+            top = if (needTopPadding && !overlayTop) paddingValues.calculateTopPadding() else 0.dp,
         ),
         indicatorTopInset = if (overlayTop) paddingValues.calculateTopPadding() + 8.dp else 0.dp,
+        indicatorStartInset = startInset,
+        indicatorEndInset = endInset,
         isRefreshing = viewModel.isRefreshing,
         onRefresh = viewModel::refresh,
         onPullProgress = onPullProgress,
@@ -129,8 +131,8 @@ fun CommonScreen(
                 .fillMaxSize()
                 .then(beforeRefreshScrollConnection?.let { Modifier.nestedScroll(it) } ?: Modifier),
             contentPadding = PaddingValues(
-                start = if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
-                end = if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
+                start = startInset + if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
+                end = endInset + if (com.example.c001apk.compose.ui.theme.isMiuix()) 0.dp else 4.dp,
                 top = 12.dp + if (overlayTop) paddingValues.calculateTopPadding() else 0.dp,
                 bottom = 12.dp + maxOf(paddingValues.calculateBottomPadding(), navigationPadding)
             ),

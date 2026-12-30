@@ -23,12 +23,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -611,8 +614,8 @@ fun HomeScreen(
                 },
             )
         },
-        contentWindowInsets = ScaffoldDefaults
-            .contentWindowInsets
+        contentWindowInsets = WindowInsets.systemBars
+            .union(WindowInsets.displayCutout)
             .exclude(WindowInsets.navigationBars)
     ) { paddingValues ->
 
@@ -675,10 +678,20 @@ fun HomeScreen(
             HorizontalPager(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 state = pagerState,
+                pageSpacing = 16.dp,
                 key = { tabList[it].name },
             ) { index ->
                 CompositionLocalProvider(
                     com.example.c001apk.compose.ui.component.design.LocalHeaderScrollActive provides (pagerState.currentPage == index)
+                ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val pageOffset = ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
+                                .coerceIn(-1f, 1f)
+                            alpha = 1f - 0.14f * kotlin.math.abs(pageOffset)
+                        },
                 ) {
                 when (val type = tabList[index]) {
                     TabType.FOLLOW, TabType.FEED, TabType.HOT, TabType.COOLPIC ->
@@ -709,6 +722,7 @@ fun HomeScreen(
                         onOpenLink = onOpenLink,
                         onCopyText = onCopyText
                     )
+                }
                 }
                 }
             }

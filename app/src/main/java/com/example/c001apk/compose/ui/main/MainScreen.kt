@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -246,6 +247,7 @@ fun MainScreen(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
+                pageSpacing = 16.dp,
                 userScrollEnabled = false,
                 beyondViewportPageCount = (tabs.size - 1).coerceAtLeast(1),
                 key = { tabs.getOrNull(it)?.key ?: it },

@@ -63,6 +63,7 @@ import com.example.c001apk.compose.ui.component.design.Badge
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailStartPadding
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton
@@ -247,6 +248,7 @@ fun MessageScreen(
                 if (os4) {
                     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
                     val railCollapsed = LocalGlassRailCollapsed.current
+                    val railStart = LocalGlassRailStartPadding.current
                     GlassTopAppBar(
                         title = if (railCollapsed) "" else accountTitle,
                         isContentScrolled = scrolled,
@@ -255,6 +257,7 @@ fun MessageScreen(
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
+                        contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
                         actions = topActions,
                     )
                 } else {
@@ -288,15 +291,15 @@ fun MessageScreen(
         if (miuix) {
             ReportHeaderScroll(lazyListState.canScrollBackward)
         }
+        val startInset = paddingValues.calculateLeftPadding(layoutDirection)
+        val endInset = paddingValues.calculateRightPadding(layoutDirection)
         RefreshContainer(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    top = if (miuix) 0.dp else paddingValues.calculateTopPadding(),
-                    start = paddingValues.calculateLeftPadding(layoutDirection),
-                    end = paddingValues.calculateRightPadding(layoutDirection),
-                ),
+                .padding(top = if (miuix) 0.dp else paddingValues.calculateTopPadding()),
             indicatorTopInset = if (miuix) paddingValues.calculateTopPadding() else 0.dp,
+            indicatorStartInset = startInset,
+            indicatorEndInset = endInset,
             topAppBarScrollBehavior = if (miuix) pageScroll else null,
             isRefreshing = viewModel.isRefreshing,
             onRefresh = viewModel::refresh,
@@ -305,6 +308,8 @@ fun MessageScreen(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
+                    start = startInset,
+                    end = endInset,
                     top = (if (miuix) paddingValues.calculateTopPadding() else 0.dp) + 8.dp,
                     bottom = 24.dp + paddingValues.calculateBottomPadding(),
                 ),

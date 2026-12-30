@@ -133,7 +133,7 @@ fun UserScreen(
         }
     }
     val topBarSurfaceAlpha by animateFloatAsState(
-        targetValue = if (extendCover && !headerCollapsed) .65f else .82f,
+        targetValue = if (extendCover && !lazyListState.canScrollBackward) .65f else .82f,
         animationSpec = tween(180), label = "profile-cover-scrim",
     )
 
@@ -257,7 +257,7 @@ fun UserScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = when {
-                        miuix && (os4 || !extendCover || headerCollapsed) -> MiuixTheme.colorScheme.surface
+                        miuix && (os4 || !extendCover || lazyListState.canScrollBackward) -> MiuixTheme.colorScheme.surface
                         else -> Color.Transparent
                     },
                     scrolledContainerColor = if (miuix) MiuixTheme.colorScheme.surface
@@ -267,7 +267,7 @@ fun UserScreen(
             )
         }
     ) { paddingValues ->
-        ReportHeaderScroll(headerCollapsed || (!extendCover && lazyListState.canScrollBackward))
+        ReportHeaderScroll(lazyListState.canScrollBackward)
 
         Box(Modifier.fillMaxSize()) {
             if (extendCover && firstVisibleItemIndex == 0) {

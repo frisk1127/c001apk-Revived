@@ -107,6 +107,7 @@ fun TopAppBar(
                         Modifier
                             .fillMaxWidth()
                             .windowInsetsPadding(windowInsets)
+                            .padding(start = LocalGlassRailStartPadding.current)
                             .height(64.dp)
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -196,6 +197,7 @@ fun TopAppBar(
         val surfaceColor = colors?.containerColor ?: MiuixTheme.colorScheme.surface
         val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
         if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
+            val railStart = LocalGlassRailStartPadding.current
             GlassTopAppBar(
                 title = title,
                 isContentScrolled = scrolled,
@@ -204,6 +206,7 @@ fun TopAppBar(
                 backdrop = activeGlassBackdrop(),
                 bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                 modifier = modifier,
+                contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
                 navigationIcon = navigationIcon,
                 actions = actions,
             )
@@ -281,6 +284,7 @@ fun MiuixTabTopAppBar(
         }
         return
     }
+    val railStart = LocalGlassRailStartPadding.current
     GlassTopAppBar(
         title = title,
         subtitle = subtitle.orEmpty(),
@@ -290,6 +294,7 @@ fun MiuixTabTopAppBar(
         backdrop = backdrop,
         bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
         modifier = modifier,
+        contentModifier = if (railStart > 0.dp) Modifier.padding(start = railStart) else Modifier,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = {

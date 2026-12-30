@@ -5,14 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DashboardCustomize
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,8 +14,10 @@ import com.example.c001apk.compose.FollowType
 import com.example.c001apk.compose.ThemeMode
 import com.example.c001apk.compose.UiStyle
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
+import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.settings.PreferenceGroup
 import com.example.c001apk.compose.ui.main.CustomNavItem
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class SettingsHubSummaries(
@@ -92,13 +86,13 @@ internal fun MiuixSettingsContent(
         PreferenceLink(
             title = "外观与显示",
             summary = summaries.appearance,
-            icon = Icons.Outlined.Palette,
+            icon = MiuixSymbols.Theme,
             onClick = onThemeSettings,
         )
         PreferenceLink(
             title = "导航与底栏",
             summary = summaries.navigation,
-            icon = Icons.Outlined.DashboardCustomize,
+            icon = MiuixSymbols.GridView,
             onClick = onNavLayout,
         )
     }
@@ -106,25 +100,25 @@ internal fun MiuixSettingsContent(
         PreferenceLink(
             title = "浏览与过滤",
             summary = summaries.browsing,
-            icon = Icons.Outlined.Tune,
+            icon = MiuixSymbols.Tune,
             onClick = onBrowsing,
         )
         PreferenceLink(
             title = "交互与触感",
             summary = summaries.interaction,
-            icon = Icons.Outlined.TouchApp,
+            icon = MiuixSymbols.HapticIntensity,
             onClick = onInteraction,
         )
         PreferenceLink(
             title = "数据与高级",
             summary = summaries.advanced,
-            icon = Icons.Outlined.Storage,
+            icon = MiuixSymbols.AppData,
             onClick = onAdvanced,
         )
         PreferenceLink(
             title = "关于",
             summary = summaries.about,
-            icon = Icons.Outlined.Info,
+            icon = MiuixSymbols.Info,
             onClick = onAbout,
         )
     }
