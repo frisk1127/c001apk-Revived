@@ -66,6 +66,7 @@ message UserPreferences {
   optional bool showBackToTopFab = 60;
   optional bool showCreateFeedFab = 61;
   optional bool showFeedReplyFab = 62;
+  bool clientUpdateBetaChannel = 63;
 }
 
 message SavedAccount {

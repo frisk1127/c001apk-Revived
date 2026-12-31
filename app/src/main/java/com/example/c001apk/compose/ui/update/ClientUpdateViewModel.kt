@@ -20,7 +20,8 @@ import javax.inject.Inject
 val LocalClientUpdates = staticCompositionLocalOf<ClientUpdateViewModel?> { null }
 
 data class ClientUpdateNotice(val release: ClientRelease? = null, val error: String? = null) {
-    val hasUpdate: Boolean get() = (release?.versionCode ?: 0) > BuildConfig.VERSION_CODE
+    val hasUpdate: Boolean
+        get() = release?.isNewerThan(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) == true
 }
 
 @HiltViewModel
@@ -42,10 +43,16 @@ class ClientUpdateViewModel @Inject constructor(
             try {
                 val prefs = store.data.first()
                 val now = System.currentTimeMillis()
-                if (!manual && (!prefs.autoCheckClientUpdate ||
-                            now - prefs.lastClientUpdateCheck in 0 until 6 * 60 * 60 * 1000L)) return@launch
+                val betaChannel = prefs.clientUpdateBetaChannel
+                if (!manual) {
+                    if (!prefs.autoCheckClientUpdate) return@launch
+                    // Beta/CI channel checks on every cold launch so each new CI build pops up promptly.
+                    if (!betaChannel && now - prefs.lastClientUpdateCheck in 0 until 6 * 60 * 60 * 1000L) {
+                        return@launch
+                    }
+                }
                 store.updateData { it.copy(lastClientUpdateCheck = now) }
-                val release = repository.latest()
+                val release = repository.latest(includePrerelease = betaChannel)
                 val result = ClientUpdateNotice(release = release)
                 if (manual || (result.hasUpdate && store.data.first().autoCheckClientUpdate)) notice = result
             } catch (e: CancellationException) {
@@ -61,6 +68,10 @@ class ClientUpdateViewModel @Inject constructor(
 
     fun setAutomatic(enabled: Boolean) {
         viewModelScope.launch { store.updateData { it.copy(autoCheckClientUpdate = enabled) } }
+    }
+
+    fun setBetaChannel(enabled: Boolean) {
+        viewModelScope.launch { store.updateData { it.copy(clientUpdateBetaChannel = enabled) } }
     }
 
     fun dismiss() { notice = null }

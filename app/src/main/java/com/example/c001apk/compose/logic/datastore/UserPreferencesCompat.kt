@@ -76,6 +76,7 @@ data class UserPreferencesCompat(
     val showBackToTopFab: Boolean = true,
     val showCreateFeedFab: Boolean = true,
     val showFeedReplyFab: Boolean = true,
+    val clientUpdateBetaChannel: Boolean = false,
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -140,6 +141,7 @@ data class UserPreferencesCompat(
         showBackToTopFab = if (original.hasShowBackToTopFab()) original.showBackToTopFab else true,
         showCreateFeedFab = if (original.hasShowCreateFeedFab()) original.showCreateFeedFab else true,
         showFeedReplyFab = if (original.hasShowFeedReplyFab()) original.showFeedReplyFab else true,
+        clientUpdateBetaChannel = original.clientUpdateBetaChannel,
     )
 
     @Composable
@@ -212,6 +214,7 @@ data class UserPreferencesCompat(
         .setShowBackToTopFab(showBackToTopFab)
         .setShowCreateFeedFab(showCreateFeedFab)
         .setShowFeedReplyFab(showFeedReplyFab)
+        .setClientUpdateBetaChannel(clientUpdateBetaChannel)
         .build()
 
     companion object {

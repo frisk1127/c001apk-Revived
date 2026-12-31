@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.constant.Constants.URL_RELEASES
 import com.example.c001apk.compose.constant.Constants.URL_TELEGRAM_CHANNEL
+import com.example.c001apk.compose.constant.Constants.URL_TELEGRAM_CI_CHANNEL
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.design.AlertDialog
 import com.example.c001apk.compose.ui.component.design.Text
@@ -42,24 +44,38 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun aboutClientUpdateItems(): List<@Composable () -> Unit> = listOf(
     {
         val updates = LocalClientUpdates.current
+        val betaChannel = LocalUserPreferences.current.clientUpdateBetaChannel
         val title = if (updates?.checking == true) "正在检查更新…" else "检查更新"
         val check = rememberHapticClick { updates?.check() }
         BasicListItem(
             headlineText = title,
-            supportingText = "通过 GitHub Releases 获取正式版",
+            supportingText = if (betaChannel) "通过 GitHub Releases 获取正式版与 CI 测试版" else "通过 GitHub Releases 获取正式版",
             leadingImageVector = Icons.Outlined.SystemUpdate,
             onClick = if (updates != null && !updates.checking) check else null,
         )
     },
     {
         val updates = LocalClientUpdates.current
-        val automatic = LocalUserPreferences.current.autoCheckClientUpdate
+        val prefs = LocalUserPreferences.current
+        val automatic = prefs.autoCheckClientUpdate
+        val betaChannel = prefs.clientUpdateBetaChannel
         SwitchListItem(
             value = automatic,
             headlineText = "自动检查客户端更新",
-            supportingText = "启动时检查 GitHub 正式版",
+            supportingText = if (betaChannel) "启动时检查正式版与每次 CI 构建" else "启动时检查 GitHub 正式版",
             leadingImageVector = Icons.Outlined.SystemUpdate,
             onValueChanged = { updates?.setAutomatic(it) },
+        )
+    },
+    {
+        val updates = LocalClientUpdates.current
+        val betaChannel = LocalUserPreferences.current.clientUpdateBetaChannel
+        SwitchListItem(
+            value = betaChannel,
+            headlineText = "测试通道（CI 测试版）",
+            supportingText = "开启后接收 GitHub Pre-release 与每次 CI 构建更新",
+            leadingImageVector = Icons.Outlined.Science,
+            onValueChanged = { updates?.setBetaChannel(it) },
         )
     },
     {
@@ -78,32 +94,50 @@ fun aboutClientUpdateItems(): List<@Composable () -> Unit> = listOf(
 fun AboutClientUpdates() {
     val context = LocalContext.current
     val updates = LocalClientUpdates.current
-    val automatic = LocalUserPreferences.current.autoCheckClientUpdate
+    val prefs = LocalUserPreferences.current
+    val automatic = prefs.autoCheckClientUpdate
+    val betaChannel = prefs.clientUpdateBetaChannel
     val title = if (updates?.checking == true) "正在检查更新…" else "检查更新"
+    val checkSummary = if (betaChannel) "通过 GitHub Releases 获取正式版与 CI 测试版" else "通过 GitHub Releases 获取正式版"
+    val autoSummary = if (betaChannel) "启动时检查正式版与每次 CI 构建" else "启动时检查 GitHub 正式版"
     val check = rememberHapticClick { updates?.check() }
     val channel = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) }
     if (isMiuix()) {
-        val switchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
-        ArrowPreference(title = title, summary = "通过 GitHub Releases 获取正式版",
+        val autoSwitchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
+        val betaSwitchHaptics = com.example.c001apk.compose.ui.component.rememberSwitchHapticController()
+        ArrowPreference(title = title, summary = checkSummary,
             enabled = updates != null && !updates.checking, onClick = check)
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalHapticFeedback provides switchHaptics.hapticFeedback,
+            androidx.compose.ui.platform.LocalHapticFeedback provides autoSwitchHaptics.hapticFeedback,
         ) {
-            SwitchPreference(title = "自动检查客户端更新", summary = "启动时检查 GitHub 正式版",
+            SwitchPreference(title = "自动检查客户端更新", summary = autoSummary,
                 checked = automatic, enabled = updates != null,
                 onCheckedChange = {
-                    switchHaptics.triggerIfNotHandledBySwitch()
+                    autoSwitchHaptics.triggerIfNotHandledBySwitch()
                     updates?.setAutomatic(it)
+                })
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalHapticFeedback provides betaSwitchHaptics.hapticFeedback,
+        ) {
+            SwitchPreference(title = "测试通道（CI 测试版）", summary = "开启后接收 GitHub Pre-release 与每次 CI 构建更新",
+                checked = betaChannel, enabled = updates != null,
+                onCheckedChange = {
+                    betaSwitchHaptics.triggerIfNotHandledBySwitch()
+                    updates?.setBetaChannel(it)
                 })
         }
         ArrowPreference(title = "Telegram 频道", summary = "@c001apk_revived · 版本更新与项目消息", onClick = channel)
     } else {
-        BasicListItem(headlineText = title, supportingText = "通过 GitHub Releases 获取正式版",
+        BasicListItem(headlineText = title, supportingText = checkSummary,
             leadingImageVector = Icons.Outlined.SystemUpdate,
             onClick = if (updates != null && !updates.checking) check else null)
         SwitchListItem(value = automatic, headlineText = "自动检查客户端更新",
-            supportingText = "启动时检查 GitHub 正式版", leadingImageVector = Icons.Outlined.SystemUpdate,
+            supportingText = autoSummary, leadingImageVector = Icons.Outlined.SystemUpdate,
             onValueChanged = { updates?.setAutomatic(it) })
+        SwitchListItem(value = betaChannel, headlineText = "测试通道（CI 测试版）",
+            supportingText = "开启后接收 GitHub Pre-release 与每次 CI 构建更新", leadingImageVector = Icons.Outlined.Science,
+            onValueChanged = { updates?.setBetaChannel(it) })
         BasicListItem(headlineText = "Telegram 频道", supportingText = "@c001apk_revived · 版本更新与项目消息",
             leadingImageVector = Icons.AutoMirrored.Outlined.Send, onClick = channel)
     }
@@ -119,16 +153,31 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
     AlertDialog(
         onDismissRequest = viewModel::dismiss,
         modifier = Modifier.testTag("client-update-dialog"),
-        title = { Text(when { notice.error != null -> "检查更新失败"; notice.hasUpdate -> "发现新版本"; else -> "当前已是最新版本" }) },
+        title = {
+            Text(
+                when {
+                    notice.error != null -> "检查更新失败"
+                    notice.hasUpdate && release?.isPrerelease == true -> "发现 CI 测试版更新"
+                    notice.hasUpdate -> "发现新版本"
+                    else -> "当前已是最新版本"
+                },
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("当前版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     style = MaterialTheme.typography.bodySmall)
-                Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (notice.error != null) Text(notice.error)
                     else if (release != null) {
-                        Text("GitHub 正式版：${release.tag}", style = MaterialTheme.typography.titleSmall)
+                        val headerText = if (release.isPrerelease) {
+                            val sha = release.commitSha.take(8).ifBlank { release.tag }
+                            "GitHub CI 测试版：$sha (${release.versionCode})"
+                        } else {
+                            "GitHub 正式版：${release.tag}"
+                        }
+                        Text(headerText, style = MaterialTheme.typography.titleSmall)
                         ReleaseNotes(release.notes)
                     }
                 }
@@ -136,6 +185,10 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
                     TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
                         modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel")) {
                         Text("Telegram 频道：@c001apk_revived")
+                    }
+                    TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CI_CHANNEL) },
+                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-ci-channel")) {
+                        Text("Telegram CI 频道：@c001apk_Revived_CI")
                     }
                     TextButton(onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
                         modifier = Modifier.fillMaxWidth()) { Text("在 GitHub 查看发布信息") }
@@ -146,6 +199,13 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
                         modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel"),
                     ) {
                         Text("Telegram 频道：@c001apk_revived")
+                    }
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CI_CHANNEL) },
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-ci-channel"),
+                    ) {
+                        Text("Telegram CI 频道：@c001apk_Revived_CI")
                     }
                     androidx.compose.material3.FilledTonalButton(
                         onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },

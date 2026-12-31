@@ -44,7 +44,9 @@ object Constants {
     const val URL_SOURCE_CODE_FORK = "https://github.com/frisk1127/c001apk-Revived"
     const val URL_RELEASES = "$URL_SOURCE_CODE_FORK/releases"
     const val URL_TELEGRAM_CHANNEL = "https://t.me/c001apk_revived"
+    const val URL_TELEGRAM_CI_CHANNEL = "https://t.me/c001apk_Revived_CI"
     const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/frisk1127/c001apk-Revived/releases/latest"
+    const val GITHUB_RELEASES_API = "https://api.github.com/repos/frisk1127/c001apk-Revived/releases?per_page=10"
 
     val entityTypeList =
         listOf(
