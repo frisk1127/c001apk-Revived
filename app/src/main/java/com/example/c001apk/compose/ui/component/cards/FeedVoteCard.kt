@@ -96,7 +96,8 @@ fun FeedVoteCard(
     val userSelectedIds = remember(vote.userSelectedOption) { VoteUtils.selectedOptionIds(vote).toSet() }
     val hasVoted = userSelectedIds.isNotEmpty()
     val expired = remember(vote.endTime) { VoteUtils.isExpired(vote) }
-    val showResult = hasVoted || expired
+    val hasOptionCounts = remember(options) { options.any { (it.totalSelectNum ?: 0L) > 0L } }
+    val showResult = hasVoted || (expired && (isFeedContent || hasOptionCounts || (vote.totalVoteNum ?: 0) == 0))
     val allowsAnonymous = VoteUtils.allowsAnonymous(vote)
     val minSelect = VoteUtils.effectiveMinSelect(vote)
     val maxSelect = VoteUtils.effectiveMaxSelect(vote)
@@ -282,9 +283,12 @@ fun FeedVoteCard(
                 }
             }
 
-            if (!isFeedContent && ordered.size > 3) {
+            if (!isFeedContent && (ordered.size > 3 || (expired && !showResult))) {
                 Text(
-                    text = "还有 ${ordered.size - 3} 个选项，点击查看详情",
+                    text = when {
+                        expired && !showResult -> "投票已截止，点击查看结果"
+                        else -> "还有 ${ordered.size - 3} 个选项，点击查看详情"
+                    },
                     fontSize = 12.sp,
                     color = primaryColor,
                     fontWeight = FontWeight.Medium,

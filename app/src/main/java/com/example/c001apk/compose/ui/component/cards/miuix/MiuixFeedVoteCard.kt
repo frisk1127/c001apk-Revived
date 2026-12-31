@@ -53,8 +53,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -89,7 +87,9 @@ fun MiuixFeedVoteCard(
     val userSelectedIds = remember(vote.userSelectedOption) { VoteUtils.selectedOptionIds(vote).toSet() }
     val hasVoted = userSelectedIds.isNotEmpty()
     val expired = remember(vote.endTime) { VoteUtils.isExpired(vote) }
-    val showResult = hasVoted || expired
+    val hasOptionCounts = remember(options) { options.any { (it.totalSelectNum ?: 0L) > 0L } }
+    // List endpoints may omit per-option counts for expired votes; avoid rendering misleading all-0% bars in previews.
+    val showResult = hasVoted || (expired && (isFeedContent || hasOptionCounts || (vote.totalVoteNum ?: 0) == 0))
     val allowsAnonymous = VoteUtils.allowsAnonymous(vote)
     val minSelect = VoteUtils.effectiveMinSelect(vote)
     val maxSelect = VoteUtils.effectiveMaxSelect(vote)
@@ -325,9 +325,12 @@ fun MiuixFeedVoteCard(
                 }
             }
 
-            if (!isFeedContent && ordered.size > 3) {
+            if (!isFeedContent && (ordered.size > 3 || (expired && !showResult))) {
                 Text(
-                    text = "还有 ${ordered.size - 3} 个选项，点击查看详情",
+                    text = when {
+                        expired && !showResult -> "投票已截止，点击查看结果"
+                        else -> "还有 ${ordered.size - 3} 个选项，点击查看详情"
+                    },
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
@@ -773,14 +776,22 @@ private fun MiuixMultiVoteResultRow(
                 maxLines = 1,
             )
         }
-        LinearProgressIndicator(
-            progress = animatedProgress,
-            height = 6.dp,
-            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = foregroundColor,
-                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(MiuixTheme.colorScheme.secondaryContainer),
+        ) {
+            if (animatedProgress > 0.001f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                        .clip(CircleShape)
+                        .background(foregroundColor),
+                )
+            }
+        }
     }
 }

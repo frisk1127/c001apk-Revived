@@ -1,24 +1,42 @@
 package com.example.c001apk.compose.ui.update
 
 import android.widget.TextView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.c001apk.compose.BuildConfig
 import com.example.c001apk.compose.constant.Constants.URL_RELEASES
@@ -26,19 +44,23 @@ import com.example.c001apk.compose.constant.Constants.URL_TELEGRAM_CHANNEL
 import com.example.c001apk.compose.constant.Constants.URL_TELEGRAM_CI_CHANNEL
 import com.example.c001apk.compose.logic.providable.LocalUserPreferences
 import com.example.c001apk.compose.ui.component.design.AlertDialog
+import com.example.c001apk.compose.ui.component.design.HorizontalDivider
+import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.TextButton
+import com.example.c001apk.compose.ui.component.design.contentPress
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.settings.BasicListItem
 import com.example.c001apk.compose.ui.component.settings.SwitchListItem
 import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.util.openInBrowser
 import io.noties.markwon.Markwon
-import io.noties.markwon.movement.MovementMethodPlugin
 import io.noties.markwon.ext.tables.TableAwareMovementMethod
 import io.noties.markwon.ext.tables.TablePlugin
+import io.noties.markwon.movement.MovementMethodPlugin
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 fun aboutClientUpdateItems(): List<@Composable () -> Unit> = listOf(
@@ -150,75 +172,105 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
     val context = LocalContext.current
     val release = notice.release
     val miuix = isMiuix()
+
+    val dialogTitle = when {
+        notice.error != null -> "检查更新失败"
+        notice.hasUpdate && release?.isPrerelease == true -> "发现 CI 测试版"
+        notice.hasUpdate -> "发现新版本"
+        else -> "已是最新版本"
+    }
+    val dialogIcon: ImageVector = when {
+        notice.error != null -> Icons.Outlined.ErrorOutline
+        notice.hasUpdate && release?.isPrerelease == true -> Icons.Outlined.Science
+        notice.hasUpdate -> Icons.Outlined.SystemUpdate
+        else -> Icons.Outlined.CheckCircle
+    }
+    val remoteVersionText = release?.let {
+        if (it.isPrerelease) "${it.commitSha.take(8).ifBlank { it.tag }} (${it.versionCode})"
+        else it.tag
+    }
+    val channelBadge = release?.let { if (it.isPrerelease) "CI 测试版" else "正式版" }
+
+    val openStableChannel = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) }
+    val openCiChannel = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CI_CHANNEL) }
+    val openGithub = rememberHapticClick { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) }
+
     AlertDialog(
         onDismissRequest = viewModel::dismiss,
         modifier = Modifier.testTag("client-update-dialog"),
-        title = {
-            Text(
-                when {
-                    notice.error != null -> "检查更新失败"
-                    notice.hasUpdate && release?.isPrerelease == true -> "发现 CI 测试版更新"
-                    notice.hasUpdate -> "发现新版本"
-                    else -> "当前已是最新版本"
-                },
+        icon = if (!miuix) ({
+            Icon(
+                imageVector = dialogIcon,
+                contentDescription = null,
+                tint = if (notice.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
             )
-        },
+        }) else null,
+        title = { Text(dialogTitle) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("当前版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.bodySmall)
-                Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (notice.error != null) Text(notice.error)
-                    else if (release != null) {
-                        val headerText = if (release.isPrerelease) {
-                            val sha = release.commitSha.take(8).ifBlank { release.tag }
-                            "GitHub CI 测试版：$sha (${release.versionCode})"
-                        } else {
-                            "GitHub 正式版：${release.tag}"
-                        }
-                        Text(headerText, style = MaterialTheme.typography.titleSmall)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                UpdateVersionSummaryCard(
+                    miuix = miuix,
+                    currentVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    remoteVersion = remoteVersionText,
+                    channelBadge = channelBadge,
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (notice.error != null) {
+                        Text(
+                            text = notice.error,
+                            style = if (miuix) MiuixTheme.textStyles.body2 else MaterialTheme.typography.bodyMedium,
+                            color = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (release != null) {
                         ReleaseNotes(release.notes)
                     }
                 }
-                if (miuix) {
-                    TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
-                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel")) {
-                        Text("Telegram 频道：@c001apk_revived")
-                    }
-                    TextButton(onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CI_CHANNEL) },
-                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-ci-channel")) {
-                        Text("Telegram CI 频道：@c001apk_Revived_CI")
-                    }
-                    TextButton(onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
-                        modifier = Modifier.fillMaxWidth()) { Text("在 GitHub 查看发布信息") }
-                } else {
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CHANNEL) },
-                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-channel"),
-                    ) {
-                        Text("Telegram 频道：@c001apk_revived")
-                    }
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = rememberHapticClick { context.openInBrowser(URL_TELEGRAM_CI_CHANNEL) },
-                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().testTag("update-telegram-ci-channel"),
-                    ) {
-                        Text("Telegram CI 频道：@c001apk_Revived_CI")
-                    }
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = { context.openInBrowser(release?.pageUrl ?: URL_RELEASES) },
-                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("在 GitHub 查看发布信息") }
+
+                if (!miuix) {
+                    HorizontalDivider()
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    UpdateLinkChip(
+                        label = "正式频道",
+                        icon = Icons.AutoMirrored.Outlined.Send,
+                        miuix = miuix,
+                        onClick = openStableChannel,
+                        modifier = Modifier.weight(1f).testTag("update-telegram-channel"),
+                    )
+                    UpdateLinkChip(
+                        label = "CI 频道",
+                        icon = Icons.Outlined.Science,
+                        miuix = miuix,
+                        onClick = openCiChannel,
+                        modifier = Modifier.weight(1f).testTag("update-telegram-ci-channel"),
+                    )
+                    UpdateLinkChip(
+                        label = "GitHub",
+                        icon = Icons.Outlined.Code,
+                        miuix = miuix,
+                        onClick = openGithub,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         },
         confirmButton = {
             val confirmAction: () -> Unit = {
-                if (notice.error != null) { viewModel.dismiss(); viewModel.check() }
-                else {
+                if (notice.error != null) {
+                    viewModel.dismiss()
+                    viewModel.check()
+                } else {
                     if (notice.hasUpdate) context.openInBrowser(release?.apkUrl ?: release?.pageUrl ?: URL_RELEASES)
                     viewModel.dismiss()
                 }
@@ -242,6 +294,217 @@ fun ClientUpdateDialog(viewModel: ClientUpdateViewModel) {
             TextButton(onClick = viewModel::dismiss) { Text(if (notice.hasUpdate) "稍后" else "关闭") }
         }) else null,
     )
+}
+
+@Composable
+private fun UpdateVersionSummaryCard(
+    miuix: Boolean,
+    currentVersion: String,
+    remoteVersion: String?,
+    channelBadge: String?,
+) {
+    if (miuix) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .squircleClip(12.dp)
+                .background(MiuixTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                top.yukonga.miuix.kmp.basic.Text(
+                    text = "当前版本",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                top.yukonga.miuix.kmp.basic.Text(
+                    text = currentVersion,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (remoteVersion != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        top.yukonga.miuix.kmp.basic.Text(
+                            text = "最新版本",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        if (channelBadge != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MiuixTheme.colorScheme.tertiaryContainer)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                            ) {
+                                top.yukonga.miuix.kmp.basic.Text(
+                                    text = channelBadge,
+                                    color = MiuixTheme.colorScheme.primary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = remoteVersion,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "当前版本",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = currentVersion,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (remoteVersion != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = "最新版本",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (channelBadge != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                ) {
+                                    Text(
+                                        text = channelBadge,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = remoteVersion,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateLinkChip(
+    label: String,
+    icon: ImageVector,
+    miuix: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (miuix) {
+        Box(
+            modifier = modifier
+                .height(36.dp)
+                .squircleClip(10.dp)
+                .background(MiuixTheme.colorScheme.secondaryContainer)
+                .contentPress()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            top.yukonga.miuix.kmp.basic.Text(
+                text = label,
+                style = MiuixTheme.textStyles.footnote1,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.height(36.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }
 
 @Composable
