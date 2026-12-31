@@ -53,6 +53,7 @@ import com.example.c001apk.compose.ui.component.design.NavigationDestination
 import com.example.c001apk.compose.ui.component.design.Switch
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop
+import com.example.c001apk.compose.ui.component.design.rememberModalOverlayVisibility
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.component.rememberSwitchHapticController
 import com.example.c001apk.compose.ui.theme.isMiuix
@@ -447,7 +448,7 @@ fun NavLayoutEditorSheet(
     }
 
     if (miuix) {
-        var visible by remember { mutableStateOf(true) }
+        var visible by rememberModalOverlayVisibility()
         var save by remember { mutableStateOf(false) }
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.78f
         GlobalPopupBlur(visible)

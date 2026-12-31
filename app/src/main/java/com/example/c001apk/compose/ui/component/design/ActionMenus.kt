@@ -194,7 +194,7 @@ fun MiuixCascadingMenuButton(
             submenu = false
             dismissAfterSecondary = false
             if (!submenuPresent) {
-                delay(450L)
+                delay(600L)
                 overlayMounted = false
             }
         }
@@ -475,7 +475,7 @@ fun MiuixActionMenuButton(
             expanded = true
         } else {
             expanded = false
-            delay(450L)
+            delay(600L)
             overlayMounted = false
         }
     }

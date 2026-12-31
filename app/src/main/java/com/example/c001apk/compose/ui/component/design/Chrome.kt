@@ -442,7 +442,7 @@ fun ModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (isMiuix()) {
-        var visible by remember { mutableStateOf(true) }
+        var visible by rememberModalOverlayVisibility()
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.88f
         GlobalPopupBlur(visible)
         val sheetBody: @Composable (PaddingValues) -> Unit = { innerPadding ->

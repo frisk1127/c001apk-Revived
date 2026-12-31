@@ -65,6 +65,7 @@ import com.example.c001apk.compose.ui.component.design.IconButton
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailState
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
+import com.example.c001apk.compose.ui.component.design.rememberSplitActionsForCollapsedRail
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
 import com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton
@@ -226,24 +227,31 @@ fun MessageScreen(
             .nestedScroll(if (miuix) pageScroll.nestedScrollConnection else md3ScrollBehavior.nestedScrollConnection),
         topBar = {
             if (miuix) {
+                val accountButton: @Composable () -> Unit = {
+                    MiuixTopBarIconButton(onClick = rememberHapticClick { showAccounts = true }) {
+                        top.yukonga.miuix.kmp.basic.Icon(
+                            MiuixSymbols.Contacts,
+                            contentDescription = "账号管理",
+                            modifier = Modifier.size(22.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                val settingsButton: @Composable () -> Unit = {
+                    MiuixTopBarIconButton(onClick = rememberHapticClick(onClick = onOpenSettings)) {
+                        top.yukonga.miuix.kmp.basic.Icon(
+                            MiuixSymbols.Settings,
+                            contentDescription = "设置",
+                            modifier = Modifier.size(22.dp),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                val splitActions = os4 && rememberSplitActionsForCollapsedRail()
                 val topActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiuixTopBarIconButton(onClick = rememberHapticClick { showAccounts = true }) {
-                            top.yukonga.miuix.kmp.basic.Icon(
-                                MiuixSymbols.Contacts,
-                                contentDescription = "账号管理",
-                                modifier = Modifier.size(22.dp),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                        MiuixTopBarIconButton(onClick = rememberHapticClick(onClick = onOpenSettings)) {
-                            top.yukonga.miuix.kmp.basic.Icon(
-                                MiuixSymbols.Settings,
-                                contentDescription = "设置",
-                                modifier = Modifier.size(22.dp),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
+                        if (!splitActions) accountButton()
+                        settingsButton()
                     }
                 }
                 if (os4) {
@@ -260,6 +268,9 @@ fun MessageScreen(
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
                         contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
                         titleAlpha = { railState?.progress ?: 1f },
+                        navigationIcon = {
+                            if (splitActions) accountButton()
+                        },
                         actions = topActions,
                     )
                 } else {

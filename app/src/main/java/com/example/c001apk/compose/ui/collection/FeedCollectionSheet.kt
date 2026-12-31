@@ -284,12 +284,19 @@ fun FeedCollectionSheet(
             }
         }
         if (os4) {
-            var backdropHeld by remember { mutableStateOf(show) }
+            var backdropHeld by remember { mutableStateOf(false) }
+            var sheetVisible by remember { mutableStateOf(false) }
             LaunchedEffect(show) {
-                if (show) backdropHeld = true
+                if (show) {
+                    backdropHeld = true
+                    androidx.compose.runtime.withFrameNanos {}
+                    sheetVisible = true
+                } else {
+                    sheetVisible = false
+                }
             }
             GlassBottomSheet(
-                show = show,
+                show = sheetVisible,
                 title = sheetTitle,
                 backdrop = activeWindowGlassBackdrop(active = backdropHeld),
                 insideMargin = DpSize(16.dp, 0.dp),

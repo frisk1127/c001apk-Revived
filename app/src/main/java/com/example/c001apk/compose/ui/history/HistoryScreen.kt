@@ -122,30 +122,38 @@ fun HistoryScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importFavorites) }
 
+    val splitActions = com.example.c001apk.compose.ui.component.design.rememberSplitActionsForCollapsedRail(
+        enabled = onBackClick == null && type == HistoryType.FAV.name && dataList.isNotEmpty(),
+    )
+    val miuixDeleteButton: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = dataList.isNotEmpty(),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
+                onClick = rememberHapticClick {
+                    if (!viewModel.isBackupBusy) showClearDialog = true
+                },
+            ) {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    imageVector = MiuixSymbols.Delete,
+                    contentDescription = "清空列表",
+                    modifier = Modifier.size(22.dp),
+                    tint = MiuixTheme.colorScheme.onSurface.copy(
+                        alpha = if (viewModel.isBackupBusy) 0.38f else 1f,
+                    ),
+                )
+            }
+        }
+    }
     val miuixHeaderActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AnimatedVisibility(
-                visible = dataList.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
-                    onClick = rememberHapticClick {
-                        if (!viewModel.isBackupBusy) showClearDialog = true
-                    },
-                ) {
-                    top.yukonga.miuix.kmp.basic.Icon(
-                        imageVector = MiuixSymbols.Delete,
-                        contentDescription = "清空列表",
-                        modifier = Modifier.size(22.dp),
-                        tint = MiuixTheme.colorScheme.onSurface.copy(
-                            alpha = if (viewModel.isBackupBusy) 0.38f else 1f,
-                        ),
-                    )
-                }
+            if (!splitActions) {
+                miuixDeleteButton()
             }
             if (type == HistoryType.FAV.name) {
                 if (viewModel.isBackupBusy) {
@@ -199,6 +207,7 @@ fun HistoryScreen(
                 hint = "搜索本地收藏",
                 miuixTitle = pageTitle,
                 miuixOnBack = onBackClick,
+                miuixNavigationIcon = if (splitActions) miuixDeleteButton else null,
                 miuixActions = miuixHeaderActions,
             ) {
                 val md3Actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {

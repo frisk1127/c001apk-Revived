@@ -59,6 +59,7 @@ fun FavoriteSearchHeader(
     hint: String,
     miuixTitle: String? = null,
     miuixOnBack: (() -> Unit)? = null,
+    miuixNavigationIcon: (@Composable () -> Unit)? = null,
     miuixActions: @Composable RowScope.() -> Unit = {},
     titleBar: @Composable () -> Unit,
 ) {
@@ -128,7 +129,10 @@ fun FavoriteSearchHeader(
                     bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                     contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
                     titleAlpha = { railState?.progress ?: 1f },
-                    navigationIcon = { miuixOnBack?.let { BackButton(onBackClick = it) } },
+                    navigationIcon = {
+                        if (miuixNavigationIcon != null) miuixNavigationIcon()
+                        else miuixOnBack?.let { BackButton(onBackClick = it) }
+                    },
                     actions = miuixActions,
                     bottomContent = searchContent,
                 )

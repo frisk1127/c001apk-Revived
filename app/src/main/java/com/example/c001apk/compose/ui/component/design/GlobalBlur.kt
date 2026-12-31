@@ -123,6 +123,23 @@ internal fun activeWindowGlassBackdrop(active: Boolean = true): LayerBackdrop? {
     return if (enabled) LocalWindowBackdrop.current ?: LocalPageBackdrop.current?.layer else null
 }
 
+/**
+ * Delays OS4 modal entry by one frame so `WindowBackdropBox` attaches `layerBackdrop`
+ * and records a live frame before the glass dialog or sheet starts sampling it.
+ */
+@Composable
+internal fun rememberModalOverlayVisibility(): MutableState<Boolean> {
+    val waitForBackdrop = com.example.c001apk.compose.ui.theme.isMiuixOs4() && isMiuixWindowBlurEnabled()
+    val visible = remember { mutableStateOf(!waitForBackdrop) }
+    LaunchedEffect(waitForBackdrop) {
+        if (waitForBackdrop) {
+            withFrameNanos {}
+            visible.value = true
+        }
+    }
+    return visible
+}
+
 @Composable
 fun isMiuixBlurEnabled(): Boolean = isMiuix() && LocalUserPreferences.current.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 

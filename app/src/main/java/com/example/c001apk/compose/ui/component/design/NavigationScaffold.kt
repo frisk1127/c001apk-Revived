@@ -15,6 +15,7 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,25 @@ data class NavigationDestination(val label: String, val icon: ImageVector, val s
 
 internal val LocalGlassRailState = staticCompositionLocalOf<GlassNavigationRailState?> { null }
 internal val LocalGlassRailInsets = androidx.compose.runtime.compositionLocalOf<WindowInsets?> { null }
+
+/**
+ * Splits two-action root headers (1 leading + 1 trailing) when `GlassNavigationRail` collapses
+ * inside a narrow landscape or split-screen pane where the centered capsule would collide with
+ * two trailing actions. Stays `false` on full-width tablets (`collapsedStart >= 136.dp`) so
+ * expanding/collapsing the rail causes zero recompositions.
+ */
+@Composable
+internal fun rememberSplitActionsForCollapsedRail(enabled: Boolean = true): Boolean {
+    val railState = if (enabled) LocalGlassRailState.current else null
+    return remember(railState) {
+        derivedStateOf {
+            railState != null &&
+                !railState.expanded &&
+                railState.collapsedWidth > 0.dp &&
+                railState.collapsedStart < 136.dp
+        }
+    }.value
+}
 
 /** Reads rail animation progress only during the layout pass so expanding/collapsing never triggers recomposition. */
 private class GlassRailWindowInsets(

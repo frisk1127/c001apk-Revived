@@ -428,7 +428,7 @@ internal fun HomeTabEditorDialog(
     }
     if (miuix) {
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
-        var visible by remember { mutableStateOf(true) }
+        var visible by com.example.c001apk.compose.ui.component.design.rememberModalOverlayVisibility()
         var save by remember { mutableStateOf(false) }
         val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .78f
         com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)

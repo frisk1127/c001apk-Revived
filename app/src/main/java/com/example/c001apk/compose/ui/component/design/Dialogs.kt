@@ -49,7 +49,7 @@ fun AlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
     if (isMiuix()) {
-        var visible by remember { mutableStateOf(true) }
+        var visible by rememberModalOverlayVisibility()
         GlobalPopupBlur(visible)
         val dialogBody: @Composable () -> Unit = {
             CompositionLocalProvider(

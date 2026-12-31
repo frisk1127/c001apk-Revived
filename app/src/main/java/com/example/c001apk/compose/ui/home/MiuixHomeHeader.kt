@@ -97,6 +97,15 @@ internal fun MiuixHomeHeader(
         }
         return
     }
+    val splitActions = com.example.c001apk.compose.ui.component.design.rememberSplitActionsForCollapsedRail()
+    val searchButton: @Composable () -> Unit = {
+        com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
+            onClick = rememberHapticClick(onClick = onSearch),
+            modifier = Modifier.focusProperties { canFocus = false },
+        ) {
+            Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
+        }
+    }
     MiuixTabTopAppBar(
         title = "主页",
         tabs = labels,
@@ -104,14 +113,12 @@ internal fun MiuixHomeHeader(
         onTabSelected = onTabSelected,
         scrollableTabs = labels.size > 4,
         fadeTitleWithRail = true,
+        navigationIcon = {
+            if (splitActions) searchButton()
+        },
         actions = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
-                    onClick = rememberHapticClick(onClick = onSearch),
-                    modifier = Modifier.focusProperties { canFocus = false },
-                ) {
-                    Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
-                }
+                if (!splitActions) searchButton()
                 com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onEditTabs),
                     modifier = Modifier.focusProperties { canFocus = false },

@@ -23,6 +23,7 @@ import com.example.c001apk.compose.ui.component.design.GlobalPopupBlur
 import com.example.c001apk.compose.ui.component.design.StyleButton
 import com.example.c001apk.compose.ui.component.design.Text
 import com.example.c001apk.compose.ui.component.design.activeWindowGlassBackdrop
+import com.example.c001apk.compose.ui.component.design.rememberModalOverlayVisibility
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -46,7 +47,7 @@ fun DeleteCollectionDialog(
         }
     }
     if (isMiuix()) {
-        var visible by remember { mutableStateOf(true) }
+        var visible by rememberModalOverlayVisibility()
         GlobalPopupBlur(visible)
         val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
         val body: @Composable () -> Unit = {

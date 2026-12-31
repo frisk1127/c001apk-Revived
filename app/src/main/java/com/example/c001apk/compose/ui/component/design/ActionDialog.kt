@@ -15,7 +15,7 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 fun ActionDialog(title: String, actions: List<MenuAction>, onDismiss: () -> Unit) {
-    var visible by remember { mutableStateOf(true) }
+    var visible by rememberModalOverlayVisibility()
     var selected by remember { mutableStateOf<(() -> Unit)?>(null) }
     if (isMiuix()) {
         GlobalPopupBlur(visible)
@@ -71,16 +71,17 @@ fun ProgressContent() {
 
 @Composable
 fun ProgressDialog(message: String) {
-    GlobalPopupBlur(true)
+    val visible by rememberModalOverlayVisibility()
+    GlobalPopupBlur(visible)
     if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) GlassDialog(
-        show = true,
+        show = visible,
         title = message,
         backdrop = activeWindowGlassBackdrop(),
         onDismissRequest = {},
     ) {
         ProgressContent()
     } else if (isMiuix()) top.yukonga.miuix.kmp.overlay.OverlayDialog(
-        show = true,
+        show = visible,
         title = message,
         onDismissRequest = {},
     ) {

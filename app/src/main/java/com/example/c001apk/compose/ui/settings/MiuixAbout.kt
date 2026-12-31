@@ -195,7 +195,7 @@ internal fun MiuixAboutScreen(onBack: () -> Unit, onLicense: () -> Unit, scroll:
 
 @Composable
 internal fun MiuixAboutDialog(onDismiss: () -> Unit) {
-    var visible by remember { mutableStateOf(true) }
+    var visible by com.example.c001apk.compose.ui.component.design.rememberModalOverlayVisibility()
     com.example.c001apk.compose.ui.component.design.GlobalPopupBlur(visible)
     val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

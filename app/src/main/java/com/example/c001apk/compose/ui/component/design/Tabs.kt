@@ -3,6 +3,7 @@ package com.example.c001apk.compose.ui.component.design
 import androidx.compose.foundation.layout.BoxWithConstraints
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -36,6 +38,10 @@ import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
+import top.yukonga.miuix.kmp.glass.glass
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -227,6 +233,17 @@ internal fun AutoTrackingScrollableTabs(
 ) {
     val safeIndex = selectedIndex.coerceIn(tabs.indices)
     val listState = rememberLazyListState()
+    val pillHeight = 38.dp
+    val pillShape = GlassTabRowDefaults.shape(pillHeight)
+    val pillMaterial = GlassTabRowDefaults.material()
+    val pillStroke = GlassTabRowDefaults.stroke()
+    val animatedSurfaceAlpha by animateFloatAsState(
+        targetValue = surfaceAlpha.coerceIn(0f, 1f),
+        animationSpec = tween(180),
+        label = "tab-surface-alpha",
+    )
+    val effectiveBackdrop = backdrop?.takeIf { isRuntimeShaderSupported() }
+    val showGlass = effectiveBackdrop != null && animatedSurfaceAlpha > 0.001f
     LaunchedEffect(safeIndex, tabs.size) {
         if (tabs.isEmpty()) return@LaunchedEffect
         val info = listState.layoutInfo
@@ -255,10 +272,10 @@ internal fun AutoTrackingScrollableTabs(
                 targetValue = if (selected) {
                     MiuixTheme.colorScheme.primary
                 } else {
-                    val alpha = if (backdrop != null) {
-                        if (surfaceAlpha > 0.5f) 0.72f else 0.52f
+                    val alpha = if (effectiveBackdrop != null) {
+                        0.60f * (1f - animatedSurfaceAlpha)
                     } else {
-                        if (surfaceAlpha > 0.5f) 0.88f else 0.70f
+                        if (surfaceAlpha > 0.5f) 0.90f else 0.70f
                     }
                     MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
                 },
@@ -276,27 +293,44 @@ internal fun AutoTrackingScrollableTabs(
             )
             Box(
                 modifier = Modifier
-                    .height(38.dp)
+                    .height(pillHeight)
                     .contentPress(enabled = true)
                     .clip(CircleShape)
                     .background(containerColor)
                     .then(
-                        if (!selected) {
+                        if (!selected && !showGlass) {
                             Modifier.border(
                                 width = 0.75.dp,
                                 color = MiuixTheme.colorScheme.outline.copy(
-                                    alpha = if (backdrop != null) 0.28f else 0.35f,
+                                    alpha = if (effectiveBackdrop != null) 0.26f else 0.35f,
                                 ),
                                 shape = CircleShape,
                             )
                         } else Modifier
                     )
-                    .clickable(role = Role.Tab) { onSelect(index) }
-                    .padding(horizontal = 20.dp),
+                    .clickable(role = Role.Tab) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
+                if (!selected && showGlass && effectiveBackdrop != null) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = animatedSurfaceAlpha }
+                            .glass(
+                                backdrop = effectiveBackdrop,
+                                shape = pillShape,
+                                style = GlassDefaults.Style,
+                                alpha = animatedSurfaceAlpha,
+                                material = pillMaterial,
+                                stroke = pillStroke,
+                                enabled = true,
+                                shading = false,
+                            ),
+                    )
+                }
                 top.yukonga.miuix.kmp.basic.Text(
                     text = label,
+                    modifier = Modifier.padding(horizontal = 20.dp),
                     color = contentColor,
                     fontSize = 14.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
