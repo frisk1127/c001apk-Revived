@@ -139,50 +139,20 @@ class NineGridImageView @JvmOverloads constructor(
         layoutChildrenView()
     }
 
-    private fun findPosition(childNum: Int): IntArray {
-        val position = IntArray(2)
-        for (i in 0 until rows) {
-            for (j in 0 until columns) {
-                if (i * columns + j == childNum) {
-                    position[0] = i //行
-                    position[1] = j //列
-                    break
-                }
-            }
-        }
-        return position
-    }
-
     private fun layoutChildrenView() {
-        if (urlList.isNullOrEmpty()) {
+        val urls = urlList
+        if (urls.isNullOrEmpty() || columns <= 0) {
             return
         }
-        val childrenCount = urlList?.size ?: 0
+        val childrenCount = minOf(urls.size, childCount)
         for (i in 0 until childrenCount) {
-            val position = findPosition(i)
-            val left = (singleWidth + gap) * position[1] + paddingLeft
-            val top = (singleHeight + gap) * position[0] + paddingTop
+            val row = i / columns
+            val col = i % columns
+            val left = (singleWidth + gap) * col + paddingLeft
+            val top = (singleHeight + gap) * row + paddingTop
             val right = left + singleWidth
             val bottom = top + singleHeight
-            val childrenView = getChildAt(i) as ImageView
-            if (childrenCount == 1) {
-                //只有一张图片
-                childrenView.scaleType = ImageView.ScaleType.FIT_CENTER
-            } else {
-                childrenView.scaleType = ImageView.ScaleType.CENTER_CROP
-            }
-            urlList?.let { urlList ->
-                childrenView.setOnClickListener {
-                    ImageShowUtil.startBigImgView(
-                        this,
-                        childrenView,
-                        urlList,
-                        i,
-                        userAgent = userAgent,
-                    )
-                }
-            }
-            childrenView.layout(left, top, right, bottom)
+            getChildAt(i).layout(left, top, right, bottom)
         }
     }
 
@@ -253,7 +223,8 @@ class NineGridImageView @JvmOverloads constructor(
             generateChildrenLayout(normalized.size)
             removeAllViews()
 
-            this.urlList?.forEach {
+            val isSingleItem = normalized.size == 1
+            normalized.forEachIndexed { index, it ->
                 val replace = it.replace(SUFFIX_THUMBNAIL, EMPTY_STRING)
                 val isGif = replace.isGifUrl
                 val imageView = BadgedImageView(context)
@@ -268,7 +239,16 @@ class NineGridImageView @JvmOverloads constructor(
                         AppCompatResources.getDrawable(context, R.drawable.round_corners_12)
                     foreground =
                         AppCompatResources.getDrawable(context, R.drawable.selector_bg_12_trans)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    scaleType = if (isSingleItem) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                    setOnClickListener {
+                        ImageShowUtil.startBigImgView(
+                            this@NineGridImageView,
+                            this,
+                            normalized,
+                            index,
+                            userAgent = userAgent,
+                        )
+                    }
                     val imageLp = getImageLp(replace)
                     imgWidth = imageLp.first
                     imgHeight = imageLp.second

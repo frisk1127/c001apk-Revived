@@ -270,16 +270,15 @@ fun HistoryScreen(
                     }
                 }
                 if (miuix) {
-                    val railCollapsed = onBackClick == null &&
-                        com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
                     TopAppBar(
                         windowInsets = WindowInsets.systemBars
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                         navigationIcon = {
                             onBackClick?.let { BackButton(it) }
                         },
-                        title = if (railCollapsed) "" else pageTitle,
+                        title = pageTitle,
                         actions = { miuixHeaderActions() },
+                        fadeTitleWithRail = onBackClick == null,
                     )
                 } else {
                     androidx.compose.material3.MediumFlexibleTopAppBar(

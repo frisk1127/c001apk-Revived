@@ -35,9 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -229,7 +227,6 @@ internal fun AutoTrackingScrollableTabs(
 ) {
     val safeIndex = selectedIndex.coerceIn(tabs.indices)
     val listState = rememberLazyListState()
-    val pillGlassVisuals = GlassPopupDefaults.visuals()
     LaunchedEffect(safeIndex, tabs.size) {
         if (tabs.isEmpty()) return@LaunchedEffect
         val info = listState.layoutInfo
@@ -258,7 +255,12 @@ internal fun AutoTrackingScrollableTabs(
                 targetValue = if (selected) {
                     MiuixTheme.colorScheme.primary
                 } else {
-                    MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (surfaceAlpha > 0.5f) 0.78f else 0.55f)
+                    val alpha = if (backdrop != null) {
+                        if (surfaceAlpha > 0.5f) 0.72f else 0.52f
+                    } else {
+                        if (surfaceAlpha > 0.5f) 0.88f else 0.70f
+                    }
+                    MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
                 },
                 animationSpec = tween(180),
                 label = "tab-pill-bg",
@@ -272,23 +274,19 @@ internal fun AutoTrackingScrollableTabs(
                 animationSpec = tween(180),
                 label = "tab-pill-fg",
             )
-            val useGlass = !selected && backdrop != null
-            val glassModifier = if (useGlass) {
-                glassSurface(backdrop = backdrop, visuals = pillGlassVisuals)(CircleShape)
-            } else {
-                Modifier.background(containerColor)
-            }
             Box(
                 modifier = Modifier
                     .height(38.dp)
                     .contentPress(enabled = true)
                     .clip(CircleShape)
-                    .then(glassModifier)
+                    .background(containerColor)
                     .then(
-                        if (!selected && !useGlass) {
+                        if (!selected) {
                             Modifier.border(
                                 width = 0.75.dp,
-                                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                color = MiuixTheme.colorScheme.outline.copy(
+                                    alpha = if (backdrop != null) 0.28f else 0.35f,
+                                ),
                                 shape = CircleShape,
                             )
                         } else Modifier

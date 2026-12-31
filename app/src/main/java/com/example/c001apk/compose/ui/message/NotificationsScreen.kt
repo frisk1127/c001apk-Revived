@@ -37,7 +37,7 @@ import com.example.c001apk.compose.ui.component.cards.iconList
 import com.example.c001apk.compose.ui.component.cards.titleList
 import com.example.c001apk.compose.ui.component.design.AlertDialog
 import androidx.compose.foundation.layout.windowInsetsPadding
-import com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailState
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.RefreshContainer
@@ -99,17 +99,18 @@ fun NotificationsScreen(
             if (miuix) {
                 if (os4) {
                     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
-                    val railCollapsed = onBack == null && LocalGlassRailCollapsed.current
+                    val railState = if (onBack == null) LocalGlassRailState.current else null
                     val railInsets = if (onBack == null) LocalGlassRailInsets.current else null
                     GlassTopAppBar(
-                        title = if (railCollapsed) "" else "消息",
+                        title = "消息",
                         isContentScrolled = scrolled,
-                        expandable = !railCollapsed,
+                        expandable = railState == null,
                         progressiveBlur = true,
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
                         contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
+                        titleAlpha = { railState?.progress ?: 1f },
                         navigationIcon = navIcon,
                     )
                 } else {

@@ -249,7 +249,7 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize().clipToBounds(),
                 pageSpacing = 16.dp,
                 userScrollEnabled = false,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = 0,
                 key = { tabs.getOrNull(it)?.key ?: it },
             ) { page ->
                 tabs.getOrNull(page)?.let { renderMovableTab(it) }

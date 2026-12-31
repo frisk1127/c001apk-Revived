@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import com.example.c001apk.compose.ui.component.BackButton
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailState
 import com.example.c001apk.compose.ui.component.design.activeGlassBackdrop
 import com.example.c001apk.compose.ui.theme.isMiuix
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -33,17 +34,18 @@ fun PreferenceTopBar(
     if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
         val displayDensity = LocalContext.current.resources.displayMetrics.density
         val wide = LocalWindowInfo.current.containerSize.width / displayDensity >= 600f
-        val hideForRail = onBack == null && com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
+        val railState = if (onBack == null) LocalGlassRailState.current else null
         val railInsets = if (onBack == null) LocalGlassRailInsets.current else null
         GlassTopAppBar(
-            title = if (hideForRail) "" else title,
-            expandable = !wide && !hideForRail,
+            title = title,
+            expandable = !wide && railState == null,
             progressiveBlur = true,
             backdrop = activeGlassBackdrop(),
             scrollBehavior = scrollBehavior,
             navigationIcon = navigation,
             actions = actions,
             contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
+            titleAlpha = { railState?.progress ?: 1f },
             modifier = Modifier.testTag(if (wide) "compact-preference-header" else "collapsing-preference-header"),
         )
     } else if (isMiuix()) {

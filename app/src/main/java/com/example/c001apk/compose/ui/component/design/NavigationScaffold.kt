@@ -15,11 +15,11 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 
 data class NavigationDestination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
-internal val LocalGlassRailCollapsed = androidx.compose.runtime.compositionLocalOf { false }
+internal val LocalGlassRailState = staticCompositionLocalOf<GlassNavigationRailState?> { null }
 internal val LocalGlassRailInsets = androidx.compose.runtime.compositionLocalOf<WindowInsets?> { null }
 
 /** Reads rail animation progress only during the layout pass so expanding/collapsing never triggers recomposition. */
@@ -80,13 +80,15 @@ fun AppNavigationScaffold(
     val os4 = com.example.c001apk.compose.ui.theme.isMiuixOs4()
     val currentContent by rememberUpdatedState(content)
     val stableContent = remember { movableContentOf { currentContent() } }
-    val glassItems = if (os4) destinations.mapIndexed { index, destination ->
-        GlassNavigationItem(
-            icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
-            label = destination.label,
-            badge = if (index == badgeIndex && badge > 0) ({ NativeBadge(badge) }) else null,
-        )
-    } else emptyList()
+    val glassItems = remember(os4, destinations, selected, badge, badgeIndex) {
+        if (os4) destinations.mapIndexed { index, destination ->
+            GlassNavigationItem(
+                icon = miuixIcon(if (selected == index) destination.selectedIcon else destination.icon),
+                label = destination.label,
+                badge = if (index == badgeIndex && badge > 0) ({ NativeBadge(badge) }) else null,
+            )
+        } else emptyList()
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -146,13 +148,12 @@ fun AppNavigationScaffold(
         if (!compact && os4) {
             val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val expandedWidth = GlassNavigationRailDefaults.ExpandedWidth
-            val railCollapsed by remember(railState) { derivedStateOf { railState.progress < 0.5f } }
             val railInsets = remember(railState, expandedWidth) {
                 GlassRailWindowInsets(railState, expandedWidth)
             }
             val surfaceColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
-            val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop(backgroundColor = surfaceColor) else null
-            Box(Modifier.fillMaxSize().background(surfaceColor)) {
+            val behindRail = if (isMiuixBlurEnabled()) rememberLayerBackdrop() else null
+            Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -161,7 +162,7 @@ fun AppNavigationScaffold(
                 ) {
                     CompositionLocalProvider(
                         LocalNavigationPadding provides 0.dp,
-                        LocalGlassRailCollapsed provides railCollapsed,
+                        LocalGlassRailState provides railState,
                         LocalGlassRailInsets provides railInsets,
                     ) {
                         stableContent()

@@ -192,6 +192,7 @@ fun TopAppBar(
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     colors: TopAppBarColors? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    fadeTitleWithRail: Boolean = false,
 ) {
     if (isMiuix()) {
         SideEffect { scrollBehavior?.state?.let { it.heightOffsetLimit = 0f; it.heightOffset = 0f } }
@@ -199,6 +200,7 @@ fun TopAppBar(
         val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
         if (com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
             val railInsets = LocalGlassRailInsets.current
+            val railState = if (fadeTitleWithRail) LocalGlassRailState.current else null
             GlassTopAppBar(
                 title = title,
                 isContentScrolled = scrolled,
@@ -208,6 +210,7 @@ fun TopAppBar(
                 bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
                 modifier = modifier,
                 contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
+                titleAlpha = { railState?.progress ?: 1f },
                 navigationIcon = navigationIcon,
                 actions = actions,
             )
@@ -245,6 +248,7 @@ fun MiuixTabTopAppBar(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     modifier: Modifier = Modifier,
+    fadeTitleWithRail: Boolean = false,
 ) {
     val haptic = rememberHapticClick {}
     val backdrop = activeGlassBackdrop()
@@ -286,6 +290,7 @@ fun MiuixTabTopAppBar(
         return
     }
     val railInsets = LocalGlassRailInsets.current
+    val railState = if (fadeTitleWithRail) LocalGlassRailState.current else null
     GlassTopAppBar(
         title = title,
         subtitle = subtitle.orEmpty(),
@@ -296,6 +301,7 @@ fun MiuixTabTopAppBar(
         bandBrush = GlassTopAppBarDefaults.bandBrush(surfaceColor),
         modifier = modifier,
         contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
+        titleAlpha = { railState?.progress ?: 1f },
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = {

@@ -158,7 +158,7 @@ fun Scaffold(
                 RailScaffoldPaddingValues(padding, railInsets, navigationPadding, density)
             }
             Box(Modifier.consumeWindowInsets(padding)) {
-                Box(Modifier.pageBackdrop(backdrop)) {
+                Box(Modifier.pageBackdrop(backdrop, trackPosition = !os4)) {
                     CompositionLocalProvider(
                         LocalInsidePageBackdrop provides true,
                         LocalTabBarHost provides tabBarHost,

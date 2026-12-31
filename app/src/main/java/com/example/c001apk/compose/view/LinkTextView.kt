@@ -157,14 +157,31 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
         }
     }
 
+    private var lastIsReply: Boolean? = null
+    private var lastScaledSizeSp: Float = Float.NaN
+    private var lastSpText: String? = null
+    private var lastSpColor: Int = 0
+    private var lastSpTextSizePx: Float = Float.NaN
+    private var lastHasTotalReply: Boolean = false
+    private var currentOnShowTotalReply: (() -> Unit)? = null
+    private var currentOnOpenLink: ((String, String?) -> Unit)? = null
+    private var currentOnShowImages: ((String) -> Unit)? = null
+
     fun setParams(
         isReply: Boolean = false,
         size: Float,
         fontScale: Float,
     ) {
-        movementMethod =
-            if (isReply) LocalLinkMovementMethod.instanceR else LocalLinkMovementMethod.instance
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size * fontScale)
+        if (lastIsReply != isReply) {
+            lastIsReply = isReply
+            movementMethod =
+                if (isReply) LocalLinkMovementMethod.instanceR else LocalLinkMovementMethod.instance
+        }
+        val scaledSize = size * fontScale
+        if (lastScaledSizeSp != scaledSize) {
+            lastScaledSizeSp = scaledSize
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, scaledSize)
+        }
     }
 
 
@@ -175,14 +192,30 @@ class LinkTextView : androidx.appcompat.widget.AppCompatTextView {
         onOpenLink: (String, String?) -> Unit,
         onShowImages: (String) -> Unit,
     ) {
+        currentOnShowTotalReply = onShowTotalReply
+        currentOnOpenLink = onOpenLink
+        currentOnShowImages = onShowImages
+        val hasTotalReply = onShowTotalReply != null
+        val currentSizePx = textSize
+        if (lastSpText == text &&
+            lastSpColor == color &&
+            lastSpTextSizePx == currentSizePx &&
+            lastHasTotalReply == hasTotalReply
+        ) {
+            return
+        }
+        lastSpText = text
+        lastSpColor = color
+        lastSpTextSizePx = currentSizePx
+        lastHasTotalReply = hasTotalReply
         val spText = SpannableStringBuilderUtil.setText(
             context,
             text,
-            textSize,
+            currentSizePx,
             color,
-            onShowTotalReply,
-            onOpenLink,
-            onShowImages,
+            if (hasTotalReply) ({ currentOnShowTotalReply?.invoke() }) else null,
+            { url, title -> currentOnOpenLink?.invoke(url, title) },
+            { url -> currentOnShowImages?.invoke(url) },
         )
         setText(spText)
     }

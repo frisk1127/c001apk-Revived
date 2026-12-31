@@ -5,6 +5,9 @@ import com.example.c001apk.compose.ui.component.design.GlassOverlayHostLayer
 import com.example.c001apk.compose.ui.component.design.LocalGlassOverlayHost
 import com.example.c001apk.compose.ui.component.design.LocalModalBlur
 import com.example.c001apk.compose.ui.component.design.LocalWindowBackdrop
+import com.example.c001apk.compose.ui.component.design.LocalWindowBackdropState
+import com.example.c001apk.compose.ui.component.design.ModalBlurState
+import com.example.c001apk.compose.ui.component.design.WindowBackdropState
 import com.example.c001apk.compose.ui.component.design.isMiuixWindowBlurEnabled
 import com.example.c001apk.compose.ui.component.design.rememberModalBlurState
 import com.example.c001apk.compose.ui.component.design.modalBackgroundBlur
@@ -19,11 +22,14 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.c001apk.compose.UiStyle
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -111,11 +117,13 @@ fun UiStyleTheme(
     // Keep the provider tree stable so a style change does not discard page state.
     val modalBlur = rememberModalBlurState()
     val overlayHost = remember { GlassOverlayHost() }
+    val windowBackdropState = remember { WindowBackdropState() }
     MiuixTheme(controller = controller) {
         CompositionLocalProvider(
             LocalUiStyle provides style,
             LocalMiuixOs4Style provides os4Style,
             LocalModalBlur provides modalBlur,
+            LocalWindowBackdropState provides windowBackdropState,
             LocalGlassOverlayHost provides overlayHost,
             LocalOverscrollFactory provides if (style == UiStyle.MIUIX) LocalOverscrollFactory.current else materialOverscroll,
             LocalIndication provides if (style == UiStyle.MIUIX) LocalIndication.current
@@ -131,11 +139,11 @@ fun UiStyleTheme(
                     containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 ) { padding ->
-                    Box(
-                        Modifier.fillMaxSize()
-                            .padding(padding)
-                            .then(if (windowBackdrop != null) Modifier.layerBackdrop(windowBackdrop) else Modifier)
-                            .modalBackgroundBlur(modalBlur)
+                    WindowBackdropBox(
+                        windowBackdrop = windowBackdrop,
+                        state = windowBackdropState,
+                        modalBlur = modalBlur,
+                        modifier = Modifier.fillMaxSize().padding(padding),
                     ) {
                         CompositionLocalProvider(LocalWindowBackdrop provides windowBackdrop) {
                             content()
@@ -146,5 +154,23 @@ fun UiStyleTheme(
                 GlassOverlayHostLayer(overlayHost, Modifier.fillMaxSize())
             }
         }
+    }
+}
+
+@Composable
+private fun WindowBackdropBox(
+    windowBackdrop: LayerBackdrop?,
+    state: WindowBackdropState,
+    modalBlur: ModalBlurState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val recording by remember(state) { derivedStateOf { state.consumers.isNotEmpty() } }
+    Box(
+        modifier
+            .then(if (windowBackdrop != null && recording) Modifier.layerBackdrop(windowBackdrop) else Modifier)
+            .modalBackgroundBlur(modalBlur),
+    ) {
+        content()
     }
 }

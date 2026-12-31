@@ -63,7 +63,7 @@ import com.example.c001apk.compose.ui.component.design.Badge
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.IconButton
 import androidx.compose.foundation.layout.windowInsetsPadding
-import com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed
+import com.example.c001apk.compose.ui.component.design.LocalGlassRailState
 import com.example.c001apk.compose.ui.component.design.LocalGlassRailInsets
 import com.example.c001apk.compose.ui.component.design.LocalHeaderScrollState
 import com.example.c001apk.compose.ui.component.design.MiuixSymbols
@@ -248,17 +248,18 @@ fun MessageScreen(
                 }
                 if (os4) {
                     val scrolled = LocalHeaderScrollState.current?.effectiveScrolled ?: false
-                    val railCollapsed = LocalGlassRailCollapsed.current
+                    val railState = LocalGlassRailState.current
                     val railInsets = LocalGlassRailInsets.current
                     GlassTopAppBar(
-                        title = if (railCollapsed) "" else accountTitle,
+                        title = accountTitle,
                         isContentScrolled = scrolled,
-                        expandable = !railCollapsed,
+                        expandable = railState == null,
                         progressiveBlur = true,
                         scrollBehavior = pageScroll,
                         backdrop = activeGlassBackdrop(),
                         bandBrush = GlassTopAppBarDefaults.bandBrush(MiuixTheme.colorScheme.surface),
                         contentModifier = if (railInsets != null) Modifier.windowInsetsPadding(railInsets) else Modifier,
+                        titleAlpha = { railState?.progress ?: 1f },
                         actions = topActions,
                     )
                 } else {

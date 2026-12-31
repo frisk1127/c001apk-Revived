@@ -66,11 +66,25 @@ fun LinkText(
         },
         update = { textView ->
             textView.setParams(isReply = isReply, size = textSize, fontScale = userPreference.fontScale * userPreference.contentScale)
-            textView.setTextColor(color ?: contentColor.toArgb())
-            textView.setTypeface(textView.typeface, if (isBold) Typeface.BOLD else Typeface.NORMAL)
-            textView.setLineSpacing(0f, lineSpacingMultiplier)
-            textView.maxLines = maxLines ?: Int.MAX_VALUE
-            textView.ellipsize = if (maxLines != null) ellipsize else null
+            val targetColor = color ?: contentColor.toArgb()
+            if (textView.currentTextColor != targetColor) {
+                textView.setTextColor(targetColor)
+            }
+            val targetStyle = if (isBold) Typeface.BOLD else Typeface.NORMAL
+            if ((textView.typeface?.style ?: Typeface.NORMAL) != targetStyle) {
+                textView.setTypeface(textView.typeface, targetStyle)
+            }
+            if (textView.lineSpacingMultiplier != lineSpacingMultiplier) {
+                textView.setLineSpacing(0f, lineSpacingMultiplier)
+            }
+            val targetMaxLines = maxLines ?: Int.MAX_VALUE
+            if (textView.maxLines != targetMaxLines) {
+                textView.maxLines = targetMaxLines
+            }
+            val targetEllipsize = if (maxLines != null) ellipsize else null
+            if (textView.ellipsize != targetEllipsize) {
+                textView.ellipsize = targetEllipsize
+            }
             textView.dragHandoffToParent = dragHandoffToParent
             textView.setSpText(
                 text = text.orEmpty(),
@@ -102,13 +116,17 @@ fun HtmlText(html: String, modifier: Modifier = Modifier) {
                 movementMethod = LinkMovementMethodCompat.getInstance()
                 setTextColor(contentColor)
                 setLinkTextColor(primary)
+                tag = html
                 text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
             }
         },
         update = {
-            it.setTextColor(contentColor)
-            it.setLinkTextColor(primary)
-            it.text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
+            if (it.currentTextColor != contentColor) it.setTextColor(contentColor)
+            if (it.linkTextColors?.defaultColor != primary) it.setLinkTextColor(primary)
+            if (it.tag != html) {
+                it.tag = html
+                it.text = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
+            }
         },
     )
 }

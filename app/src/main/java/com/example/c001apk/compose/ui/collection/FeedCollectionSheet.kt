@@ -284,14 +284,21 @@ fun FeedCollectionSheet(
             }
         }
         if (os4) {
+            var backdropHeld by remember { mutableStateOf(show) }
+            LaunchedEffect(show) {
+                if (show) backdropHeld = true
+            }
             GlassBottomSheet(
                 show = show,
                 title = sheetTitle,
-                backdrop = activeWindowGlassBackdrop(),
+                backdrop = activeWindowGlassBackdrop(active = backdropHeld),
                 insideMargin = DpSize(16.dp, 0.dp),
                 allowDismiss = !state.saving,
                 onDismissRequest = onDismiss,
-                onDismissFinished = { resetForm() },
+                onDismissFinished = {
+                    backdropHeld = false
+                    resetForm()
+                },
                 startAction = startBtn,
                 endAction = endBtn,
                 content = sheetContent,
@@ -336,7 +343,7 @@ private fun CollectionSheetAction(
         val hapticClick = rememberHapticClick(onClick = onClick)
         GlassIconButton(
             onClick = { if (enabled) hapticClick() },
-            backdrop = activeWindowGlassBackdrop(),
+            backdrop = activeWindowGlassBackdrop(active = false),
             material = GlassPopupDefaults.material(),
             modifier = Modifier.semantics(mergeDescendants = true) { if (!enabled) disabled() },
             content = content,

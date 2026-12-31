@@ -97,32 +97,20 @@ internal fun MiuixHomeHeader(
         }
         return
     }
-    val railCollapsed = com.example.c001apk.compose.ui.component.design.LocalGlassRailCollapsed.current
     MiuixTabTopAppBar(
-        title = if (railCollapsed) "" else "主页",
+        title = "主页",
         tabs = labels,
         selectedTabIndex = selectedTabIndex,
         onTabSelected = onTabSelected,
         scrollableTabs = labels.size > 4,
-        navigationIcon = {
-            if (railCollapsed) {
+        fadeTitleWithRail = true,
+        actions = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onSearch),
                     modifier = Modifier.focusProperties { canFocus = false },
                 ) {
                     Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
-                }
-            }
-        },
-        actions = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!railCollapsed) {
-                    com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
-                        onClick = rememberHapticClick(onClick = onSearch),
-                        modifier = Modifier.focusProperties { canFocus = false },
-                    ) {
-                        Icon(MiuixSymbols.Search, "搜索", Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurface)
-                    }
                 }
                 com.example.c001apk.compose.ui.component.design.MiuixTopBarIconButton(
                     onClick = rememberHapticClick(onClick = onEditTabs),

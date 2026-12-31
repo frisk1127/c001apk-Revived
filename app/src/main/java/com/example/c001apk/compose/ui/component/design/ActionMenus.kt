@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.c001apk.compose.ui.component.rememberHapticClick
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -98,32 +99,35 @@ fun MiuixCascadingMenuButton(
     icon: ImageVector = MiuixSymbols.More,
     inTopBar: Boolean = true,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var requestedOpen by remember { mutableStateOf(false) }
+    var overlayMounted by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
-    val backdrop = activeWindowGlassBackdrop()
     val haptic = rememberHapticClick {}
     val iconTint = MiuixTheme.colorScheme.onSurface
 
     if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
-        GlobalPopupBlur(expanded)
+        if (requestedOpen) GlobalPopupBlur(true)
         ConfiguredMenuHaptics {
             top.yukonga.miuix.kmp.menu.OverlayIconCascadingDropdownMenu(
                 entry = entry,
                 modifier = modifier.contentPress(pressedScale = .92f),
                 minWidth = 44.dp,
                 minHeight = 44.dp,
-                onExpandedChange = { expanded = it },
+                onExpandedChange = { requestedOpen = it },
             ) {
                 Icon(icon, contentDescription, modifier = Modifier.size(22.dp), tint = iconTint)
             }
         }
         return
     }
-    GlobalPopupBlur(expanded)
-    val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
     if (inTopBar) {
+        val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
         GlassIconButton(
-            onClick = { haptic(); expanded = true },
+            onClick = {
+                haptic()
+                overlayMounted = true
+                requestedOpen = true
+            },
             inheritTopBarMaterial = false,
             backdrop = activeGlassBackdrop(),
             material = GlassPopupDefaults.material(),
@@ -145,7 +149,11 @@ fun MiuixCascadingMenuButton(
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
-            onClick = { haptic(); expanded = true },
+            onClick = {
+                haptic()
+                overlayMounted = true
+                requestedOpen = true
+            },
             modifier = modifier.glassPopupAnchor(anchor, cornerRadius = 16.dp, floating = true),
             minWidth = 44.dp,
             minHeight = 44.dp,
@@ -158,6 +166,12 @@ fun MiuixCascadingMenuButton(
             )
         }
     }
+
+    if (!overlayMounted) return
+
+    var expanded by remember { mutableStateOf(false) }
+    val backdrop = activeWindowGlassBackdrop(active = true)
+    GlobalPopupBlur(expanded)
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -172,10 +186,17 @@ fun MiuixCascadingMenuButton(
 
     // Always track latest entry while closed or open; only freeze during submenu-selection dismiss.
     val activeEntry = if (dismissAfterSecondary) frozenEntry else entry
-    LaunchedEffect(expanded) {
-        if (!expanded) {
+    LaunchedEffect(requestedOpen, submenuPresent) {
+        if (requestedOpen) {
+            expanded = true
+        } else {
+            expanded = false
             submenu = false
             dismissAfterSecondary = false
+            if (!submenuPresent) {
+                delay(450L)
+                overlayMounted = false
+            }
         }
     }
 
@@ -228,7 +249,7 @@ fun MiuixCascadingMenuButton(
                         dismissAfterSecondary = false
                         submenu = false
                     } else {
-                        expanded = false
+                        requestedOpen = false
                     }
                 },
                 anchor = anchor,
@@ -272,7 +293,7 @@ fun MiuixCascadingMenuButton(
                                     submenu = true
                                 }
                             } else {
-                                expanded = false
+                                requestedOpen = false
                                 item.onClick?.invoke()
                             }
                         },
@@ -297,7 +318,7 @@ fun MiuixCascadingMenuButton(
                     submenuIndex = null
                     if (dismissAfterSecondary) {
                         dismissAfterSecondary = false
-                        expanded = false
+                        requestedOpen = false
                     }
                 },
             ) {
@@ -352,16 +373,22 @@ fun MiuixActionMenuButton(
     enabled: Boolean = true,
     inTopBar: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var requestedOpen by remember { mutableStateOf(false) }
+    var overlayMounted by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
-    val backdrop = activeWindowGlassBackdrop()
     val haptic = rememberHapticClick {}
     val iconTint = if (inTopBar) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantActions
 
     if (!com.example.c001apk.compose.ui.theme.isMiuixOs4()) {
         Box(modifier = modifier) {
             top.yukonga.miuix.kmp.basic.IconButton(
-                onClick = { if (enabled) { haptic(); expanded = true } },
+                onClick = {
+                    if (enabled) {
+                        haptic()
+                        overlayMounted = true
+                        requestedOpen = true
+                    }
+                },
                 enabled = enabled,
                 minWidth = 44.dp,
                 minHeight = 44.dp,
@@ -373,15 +400,29 @@ fun MiuixActionMenuButton(
                     tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSurface,
                 )
             }
-            MiuixActionMenu(expanded = expanded, onDismiss = { expanded = false }, actions = actions)
+            if (overlayMounted) {
+                var os3Expanded by remember { mutableStateOf(false) }
+                LaunchedEffect(requestedOpen) { os3Expanded = requestedOpen }
+                MiuixActionMenu(
+                    expanded = os3Expanded,
+                    onDismiss = { requestedOpen = false },
+                    onDismissFinished = { if (!requestedOpen) overlayMounted = false },
+                    actions = actions,
+                )
+            }
         }
         return
     }
-    GlobalPopupBlur(expanded)
-    val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
     if (inTopBar) {
+        val topBarSurfaceAlpha = rememberTopBarButtonSurfaceAlpha()
         GlassIconButton(
-            onClick = { if (enabled) { haptic(); expanded = true } },
+            onClick = {
+                if (enabled) {
+                    haptic()
+                    overlayMounted = true
+                    requestedOpen = true
+                }
+            },
             inheritTopBarMaterial = false,
             backdrop = activeGlassBackdrop(),
             material = GlassPopupDefaults.material(),
@@ -403,7 +444,13 @@ fun MiuixActionMenuButton(
         }
     } else {
         top.yukonga.miuix.kmp.basic.IconButton(
-            onClick = { if (enabled) { haptic(); expanded = true } },
+            onClick = {
+                if (enabled) {
+                    haptic()
+                    overlayMounted = true
+                    requestedOpen = true
+                }
+            },
             enabled = enabled,
             minWidth = 44.dp,
             minHeight = 44.dp,
@@ -418,10 +465,25 @@ fun MiuixActionMenuButton(
         }
     }
 
+    if (!overlayMounted) return
+
+    var expanded by remember { mutableStateOf(false) }
+    val backdrop = activeWindowGlassBackdrop(active = true)
+    GlobalPopupBlur(expanded)
+    LaunchedEffect(requestedOpen) {
+        if (requestedOpen) {
+            expanded = true
+        } else {
+            expanded = false
+            delay(450L)
+            overlayMounted = false
+        }
+    }
+
     RegisterGlassOverlay {
         GlassTransformPopup(
             show = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { requestedOpen = false },
             anchor = anchor,
             backdrop = backdrop,
             anchorContent = {
@@ -435,7 +497,7 @@ fun MiuixActionMenuButton(
                     enabled = action.enabled,
                     onClick = {
                         haptic()
-                        expanded = false
+                        requestedOpen = false
                         action.onClick()
                     },
                 )
@@ -445,11 +507,16 @@ fun MiuixActionMenuButton(
 }
 
 @Composable
-fun MiuixActionMenu(expanded: Boolean, onDismiss: () -> Unit, actions: List<MenuAction>) {
+fun MiuixActionMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    actions: List<MenuAction>,
+    onDismissFinished: () -> Unit = {},
+) {
     GlobalPopupBlur(expanded)
     ConfiguredMenuHaptics {
         OverlayDropdownPopup(entry = actionEntry(actions), show = expanded, onDismiss = onDismiss,
-            onDismissFinished = {}, maxHeight = null,
+            onDismissFinished = onDismissFinished, maxHeight = null,
             dropdownColors = DropdownDefaults.dropdownColors(), renderInRootScaffold = true)
     }
 }

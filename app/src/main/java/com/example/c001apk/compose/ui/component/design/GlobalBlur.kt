@@ -49,8 +49,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal class ModalBlurState {
     val overlays = mutableStateMapOf<Any, Unit>()
 }
+
+internal class WindowBackdropState {
+    val consumers = mutableStateMapOf<Any, Unit>()
+}
+
 private val activityBlurStates = WeakHashMap<Activity, ModalBlurState>()
 internal val LocalModalBlur = staticCompositionLocalOf<ModalBlurState?> { null }
+internal val LocalWindowBackdropState = staticCompositionLocalOf<WindowBackdropState?> { null }
 internal val LocalBlurredBar = compositionLocalOf { false }
 internal val LocalNavigationPadding = compositionLocalOf { 0.dp }
 internal val LocalPageBackdrop = compositionLocalOf<PageBackdrop?> { null }
@@ -101,8 +107,21 @@ internal fun activeGlassBackdrop(): LayerBackdrop? =
     } else null
 
 @Composable
-internal fun activeWindowGlassBackdrop(): LayerBackdrop? =
-    if (isMiuixWindowBlurEnabled()) LocalWindowBackdrop.current ?: LocalPageBackdrop.current?.layer else null
+internal fun activeWindowGlassBackdrop(active: Boolean = true): LayerBackdrop? {
+    val enabled = isMiuixWindowBlurEnabled()
+    val state = LocalWindowBackdropState.current
+    val token = remember { Any() }
+    val hold = active && enabled
+    DisposableEffect(state, hold) {
+        if (state != null && hold) {
+            state.consumers[token] = Unit
+        }
+        onDispose {
+            state?.consumers?.remove(token)
+        }
+    }
+    return if (enabled) LocalWindowBackdrop.current ?: LocalPageBackdrop.current?.layer else null
+}
 
 @Composable
 fun isMiuixBlurEnabled(): Boolean = isMiuix() && LocalUserPreferences.current.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -147,8 +166,10 @@ internal class PageBackdrop(val layer: LayerBackdrop) {
     var position by mutableStateOf(Offset.Zero)
 }
 
-internal fun Modifier.pageBackdrop(backdrop: PageBackdrop?): Modifier = if (backdrop == null) this else
-    onGloballyPositioned { backdrop.position = it.positionInWindow() }.layerBackdrop(backdrop.layer)
+internal fun Modifier.pageBackdrop(backdrop: PageBackdrop?, trackPosition: Boolean = true): Modifier =
+    if (backdrop == null) this
+    else if (trackPosition) onGloballyPositioned { backdrop.position = it.positionInWindow() }.layerBackdrop(backdrop.layer)
+    else layerBackdrop(backdrop.layer)
 
 @Composable
 internal fun rememberPageBackdrop(): PageBackdrop? {
