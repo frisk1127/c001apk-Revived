@@ -56,9 +56,10 @@ internal fun rememberSettingsHubSummaries(cacheSize: String): SettingsHubSummari
         FollowType.APP -> "应用"
         else -> "全部"
     }
+    val publishInNavBar = CustomNavItem.PUBLISH in pinned
     val hiddenFabs = listOf(
         !prefs.showBackToTopFab,
-        !prefs.showCreateFeedFab,
+        !prefs.showCreateFeedFab && !publishInNavBar,
         !prefs.showFeedReplyFab,
     ).count { it }
     val interactionSummary = buildList {

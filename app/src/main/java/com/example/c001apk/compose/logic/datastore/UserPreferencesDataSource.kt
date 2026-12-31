@@ -36,7 +36,15 @@ class UserPreferencesDataSource @Inject constructor(
     }
 
     suspend fun setNavBarItems(value: String) = withContext(Dispatchers.IO) {
-        userPreferences.updateData { it.copy(navBarItems = value) }
+        userPreferences.updateData { current ->
+            current.copy(
+                navBarItems = value,
+                showCreateFeedFab = com.example.c001apk.compose.ui.main.resolveShowCreateFeedFabForNavBar(
+                    currentShowCreateFeedFab = current.showCreateFeedFab,
+                    newNavBarItems = value,
+                ),
+            )
+        }
     }
 
     suspend fun setPredictiveBack(value: Boolean) = withContext(Dispatchers.IO) {
@@ -230,7 +238,15 @@ class UserPreferencesDataSource @Inject constructor(
     }
 
     suspend fun setShowCreateFeedFab(value: Boolean) = withContext(Dispatchers.IO) {
-        userPreferences.updateData { it.copy(showCreateFeedFab = value) }
+        userPreferences.updateData { current ->
+            current.copy(
+                showCreateFeedFab = value,
+                navBarItems = com.example.c001apk.compose.ui.main.resolveNavBarItemsForCreateFeedFab(
+                    currentNavBarItems = current.navBarItems,
+                    showCreateFeedFab = value,
+                ),
+            )
+        }
     }
 
     suspend fun setShowFeedReplyFab(value: Boolean) = withContext(Dispatchers.IO) {

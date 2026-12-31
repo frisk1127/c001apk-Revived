@@ -307,6 +307,12 @@ fun InteractionSettingsScreen(
                 }
             }
 
+            val publishInNavBar = com.example.c001apk.compose.ui.main.hasPublishInNavBar(prefs.navBarItems)
+            val createFeedFabSummary = if (publishInNavBar) {
+                "当前已固定到底栏，开启悬浮按钮将自动取消底栏固定"
+            } else {
+                "在首页、话题与应用页右下角显示发布动态按钮"
+            }
             if (miuix) {
                 PreferenceGroup("悬浮按钮") {
                     SwitchListItem(
@@ -317,10 +323,10 @@ fun InteractionSettingsScreen(
                         onValueChanged = viewModel::setShowBackToTopFab,
                     )
                     SwitchListItem(
-                        value = prefs.showCreateFeedFab,
+                        value = prefs.showCreateFeedFab && !publishInNavBar,
                         leadingImageVector = Icons.Outlined.Create,
                         headlineText = "发帖按钮",
-                        supportingText = "在首页、话题与应用页右下角显示发布动态按钮",
+                        supportingText = createFeedFabSummary,
                         onValueChanged = viewModel::setShowCreateFeedFab,
                     )
                     SwitchListItem(
@@ -346,10 +352,10 @@ fun InteractionSettingsScreen(
                         },
                         {
                             SwitchListItem(
-                                value = prefs.showCreateFeedFab,
+                                value = prefs.showCreateFeedFab && !publishInNavBar,
                                 leadingImageVector = Icons.Outlined.Create,
                                 headlineText = "发帖按钮",
-                                supportingText = "在首页、话题与应用页右下角显示发布动态按钮",
+                                supportingText = createFeedFabSummary,
                                 onValueChanged = viewModel::setShowCreateFeedFab,
                             )
                         },

@@ -56,4 +56,29 @@ class NavDestinationConfigTest {
         assertEquals(2, findPublishBarSlotIndex(raw))
         assertEquals(null, findPublishBarSlotIndex(""))
     }
+
+    @Test
+    fun publishNavBarAndCreateFeedFabStayMutuallyExclusive() {
+        val pinnedWithPublish = CustomNavItem.encodeNavBarItems(
+            listOf(CustomNavItem.NOTIFICATIONS, CustomNavItem.PUBLISH, CustomNavItem.HISTORY),
+        )
+        assertEquals(false, resolveShowCreateFeedFabForNavBar(true, pinnedWithPublish))
+        assertEquals(true, resolveShowCreateFeedFabForNavBar(true, CustomNavItem.NONE_SENTINEL))
+
+        val afterEnablingFab = resolveNavBarItemsForCreateFeedFab(pinnedWithPublish, showCreateFeedFab = true)
+        assertEquals(
+            listOf(CustomNavItem.NOTIFICATIONS, CustomNavItem.HISTORY),
+            CustomNavItem.parseNavBarItems(afterEnablingFab),
+        )
+
+        val publishOnly = CustomNavItem.encodeNavBarItems(listOf(CustomNavItem.PUBLISH))
+        assertEquals(
+            CustomNavItem.NONE_SENTINEL,
+            resolveNavBarItemsForCreateFeedFab(publishOnly, showCreateFeedFab = true),
+        )
+        assertEquals(
+            publishOnly,
+            resolveNavBarItemsForCreateFeedFab(publishOnly, showCreateFeedFab = false),
+        )
+    }
 }

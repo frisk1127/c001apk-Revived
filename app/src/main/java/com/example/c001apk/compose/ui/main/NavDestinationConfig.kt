@@ -166,6 +166,25 @@ fun findPublishBarSlotIndex(rawNavBarItems: String): Int? {
     return if (idx >= 0) idx + 1 else null
 }
 
+fun hasPublishInNavBar(rawNavBarItems: String): Boolean =
+    findPublishBarSlotIndex(rawNavBarItems) != null
+
+fun removePublishFromNavBarItems(rawNavBarItems: String): String {
+    val pinned = CustomNavItem.parseNavBarItems(rawNavBarItems)
+    if (CustomNavItem.PUBLISH !in pinned) return rawNavBarItems
+    return CustomNavItem.encodeNavBarItems(pinned.filterNot { it == CustomNavItem.PUBLISH })
+}
+
+fun resolveShowCreateFeedFabForNavBar(
+    currentShowCreateFeedFab: Boolean,
+    newNavBarItems: String,
+): Boolean = if (hasPublishInNavBar(newNavBarItems)) false else currentShowCreateFeedFab
+
+fun resolveNavBarItemsForCreateFeedFab(
+    currentNavBarItems: String,
+    showCreateFeedFab: Boolean,
+): String = if (showCreateFeedFab) removePublishFromNavBarItems(currentNavBarItems) else currentNavBarItems
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NavLayoutEditorSheet(
@@ -336,8 +355,8 @@ fun NavLayoutEditorSheet(
                                 top.yukonga.miuix.kmp.preference.SwitchPreference(
                                     title = item.label,
                                     summary = when {
-                                        item.isActionOnly && checked && isMiuixOs4() -> "底栏右侧玻璃按钮"
-                                        item.isActionOnly && checked -> "底栏快捷发布"
+                                        item.isActionOnly && checked && isMiuixOs4() -> "底栏右侧玻璃按钮 · 自动隐藏悬浮发帖"
+                                        item.isActionOnly && checked -> "底栏快捷发布 · 自动隐藏悬浮发帖"
                                         item.isActionOnly -> "未固定"
                                         checked -> "底栏"
                                         else -> "我的页"
@@ -447,7 +466,7 @@ fun NavLayoutEditorSheet(
                                 supportingContent = {
                                     Text(
                                         text = when {
-                                            item.isActionOnly && checked -> "底栏快捷发布"
+                                            item.isActionOnly && checked -> "底栏快捷发布 · 自动隐藏悬浮发帖"
                                             item.isActionOnly -> "未固定"
                                             checked -> "底栏"
                                             else -> "我的页"

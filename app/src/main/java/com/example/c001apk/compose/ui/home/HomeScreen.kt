@@ -599,10 +599,11 @@ fun HomeScreen(
         },
         floatingActionButton = {
             val prefs = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current
+            val publishInNavBar = com.example.c001apk.compose.ui.main.hasPublishInNavBar(prefs.navBarItems)
             HomeFeedActions(
                 listState = homeFeedListState,
                 isActive = tabList.getOrNull(selectedTabIndex) == TabType.FEED,
-                canPublish = isLogin && prefs.showCreateFeedFab,
+                canPublish = isLogin && prefs.showCreateFeedFab && !publishInNavBar,
                 showBackToTop = prefs.showBackToTopFab,
                 onPublish = {
                     val intent = Intent(context, ReplyActivity::class.java)
