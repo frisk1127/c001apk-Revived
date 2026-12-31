@@ -598,10 +598,12 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
+            val prefs = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current
             HomeFeedActions(
                 listState = homeFeedListState,
                 isActive = tabList.getOrNull(selectedTabIndex) == TabType.FEED,
-                canPublish = isLogin,
+                canPublish = isLogin && prefs.showCreateFeedFab,
+                showBackToTop = prefs.showBackToTopFab,
                 onPublish = {
                     val intent = Intent(context, ReplyActivity::class.java)
                     intent.putExtra("type", "createFeed")

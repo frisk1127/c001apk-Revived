@@ -385,7 +385,8 @@ fun TopicScreen(
             )
         },
         floatingActionButton = {
-            if (isLogin) {
+            val prefs = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current
+            if (isLogin && prefs.showCreateFeedFab) {
                 AnimatedVisibility(
                     visible = isScrollingUp,
                     enter = slideInVertically { it * 2 },

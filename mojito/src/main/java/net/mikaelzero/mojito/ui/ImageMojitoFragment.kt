@@ -208,8 +208,15 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                         isTargetLoaded = true
                         hasLoadedDiskFile = true
                         fragmentCoverLoader?.imageCacheHandle(isCache = true, hasTargetUrl = true)
-                        startAnim(image)
-                        applyOrDeferImageFile(image, resetSize = false)
+                        val realSizes = getRealSizeFromFile(image)
+                        val previewMismatch = isPreviewAspectMismatched(previewBitmap, realSizes[0], realSizes[1])
+                        if (!hasVisibleContent || previewMismatch) {
+                            applyImageFileNow(image, resetSize = false)
+                            startAnim(realSizes[0], realSizes[1])
+                        } else {
+                            startAnim(realSizes[0], realSizes[1])
+                            applyOrDeferImageFile(image, resetSize = false)
+                        }
                     }
                 }
 
@@ -242,27 +249,43 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
                     if (fragmentConfig.originUrl == fragmentConfig.targetUrl) {
                         isTargetLoaded = true
                     }
-                    startAnim(image)
-                    applyOrDeferImageFile(image, resetSize = false)
+                    val realSizes = getRealSizeFromFile(image)
+                    val previewMismatch = isPreviewAspectMismatched(previewBitmap, realSizes[0], realSizes[1])
+                    if (!hasVisibleContent || previewMismatch) {
+                        applyImageFileNow(image, resetSize = false)
+                        startAnim(realSizes[0], realSizes[1])
+                    } else {
+                        startAnim(realSizes[0], realSizes[1])
+                        applyOrDeferImageFile(image, resetSize = false)
+                    }
                 }
             }
 
             override fun onFail(error: Exception) {
                 runOnMainSync {
-                    val initialWidth: Int
-                    val initialHeight: Int
-                    if (hasPreviewBitmap && previewBitmap != null) {
-                        val isLong = contentLoader?.isLongImage(previewBitmap.width, previewBitmap.height) == true
-                        if (isLong) {
-                            initialWidth = ScreenUtils.getScreenWidth(context)
-                            initialHeight = ScreenUtils.getScreenHeight(context)
-                        } else {
-                            initialWidth = previewBitmap.width
-                            initialHeight = previewBitmap.height
+                    val urlDims = parseUrlDimensions(fragmentConfig.targetUrl)
+                        ?: parseUrlDimensions(fragmentConfig.originUrl)
+                    val rawW: Int
+                    val rawH: Int
+                    when {
+                        urlDims != null -> {
+                            rawW = urlDims.first
+                            rawH = urlDims.second
                         }
-                    } else {
-                        initialWidth = ScreenUtils.getScreenWidth(context)
-                        initialHeight = ScreenUtils.getScreenHeight(context)
+                        hasPreviewBitmap && previewBitmap != null -> {
+                            rawW = previewBitmap.width
+                            rawH = previewBitmap.height
+                        }
+                        else -> {
+                            rawW = ScreenUtils.getScreenWidth(context)
+                            rawH = ScreenUtils.getScreenHeight(context)
+                        }
+                    }
+                    val isLong = contentLoader?.isLongImage(rawW, rawH) == true
+                    val initialWidth = if (isLong) ScreenUtils.getScreenWidth(context) else rawW
+                    val initialHeight = if (isLong) ScreenUtils.getScreenHeight(context) else rawH
+                    if (!isLong && shouldUseFitCenterDuringEnter(previewBitmap, initialWidth, initialHeight)) {
+                        (showView as? ImageView)?.scaleType = ImageView.ScaleType.FIT_CENTER
                     }
                     // When thumbnail pixels are already displayed from source view and auto-original is enabled,
                     // fetch the target original directly after entering fullscreen to avoid any enter-time flash.
@@ -286,20 +309,69 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         })
     }
 
-    private fun applyOrDeferImageFile(image: File, resetSize: Boolean) {
+    private fun applyImageFileNow(image: File, resetSize: Boolean) {
         val targetView = showView ?: return
-        // Avoid replacing drawable mid-enter-animation when preview pixels are already visible.
-        if (isEnterAnimRunning && hasVisibleContent) {
-            pendingImageFile = image
-            pendingResetSize = pendingResetSize || resetSize
-            return
-        }
         hasVisibleContent = true
         mViewLoadFactory?.loadSillContent(targetView, Uri.fromFile(image))
         if (resetSize) {
             val realSizes = getRealSizeFromFile(image)
             binding.mojitoView.resetSize(realSizes[0], realSizes[1])
         }
+    }
+
+    private fun applyOrDeferImageFile(image: File, resetSize: Boolean) {
+        if (showView == null) return
+        // Avoid replacing drawable mid-enter-animation when preview pixels are already visible.
+        if (isEnterAnimRunning && hasVisibleContent) {
+            pendingImageFile = image
+            pendingResetSize = pendingResetSize || resetSize
+            return
+        }
+        applyImageFileNow(image, resetSize)
+    }
+
+    private fun parseUrlDimensions(url: String?): Pair<Int, Int>? {
+        if (url.isNullOrEmpty()) return null
+        val from = url.lastIndexOf("@")
+        val middle = url.lastIndexOf("x")
+        val end = url.lastIndexOf(".")
+        if (from != -1 && middle > from && end > middle) {
+            val parsedW = url.substring(from + 1, middle).toIntOrNull()
+            val parsedH = url.substring(middle + 1, end).toIntOrNull()
+            if (parsedW != null && parsedH != null && parsedW > 0 && parsedH > 0) {
+                return parsedW to parsedH
+            }
+        }
+        return null
+    }
+
+    private fun isPreviewAspectMismatched(
+        previewBitmap: android.graphics.Bitmap?,
+        targetW: Int,
+        targetH: Int,
+    ): Boolean {
+        if (previewBitmap == null || previewBitmap.isRecycled) return false
+        if (previewBitmap.width <= 0 || previewBitmap.height <= 0 || targetW <= 0 || targetH <= 0) return false
+        val previewRatio = previewBitmap.width.toFloat() / previewBitmap.height.toFloat()
+        val targetRatio = targetW.toFloat() / targetH.toFloat()
+        return kotlin.math.abs(previewRatio - targetRatio) / targetRatio > 0.08f
+    }
+
+    private fun shouldUseFitCenterDuringEnter(
+        previewBitmap: android.graphics.Bitmap?,
+        targetW: Int,
+        targetH: Int,
+    ): Boolean {
+        if (targetW <= 0 || targetH <= 0) return false
+        val vp = fragmentConfig.viewParams
+        if (vp != null && vp.getWidth() > 0 && vp.getHeight() > 0) {
+            val originRatio = vp.getWidth().toFloat() / vp.getHeight().toFloat()
+            val targetRatio = targetW.toFloat() / targetH.toFloat()
+            if (kotlin.math.abs(originRatio - targetRatio) / targetRatio <= 0.14f) {
+                return true
+            }
+        }
+        return isPreviewAspectMismatched(previewBitmap, targetW, targetH)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -542,18 +614,9 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         var h = arr[1]
         // Trust actual EXIF-corrected file bounds; only fall back to URL @WxH if file bounds failed.
         if (w <= 0 || h <= 0) {
-            fragmentConfig.targetUrl?.let {
-                val from = it.lastIndexOf("@")
-                val middle = it.lastIndexOf("x")
-                val end = it.lastIndexOf(".")
-                if (from != -1 && middle > from && end > middle) {
-                    val parsedW = it.substring(from + 1, middle).toIntOrNull()
-                    val parsedH = it.substring(middle + 1, end).toIntOrNull()
-                    if (parsedW != null && parsedH != null && parsedW > 0 && parsedH > 0) {
-                        w = parsedW
-                        h = parsedH
-                    }
-                }
+            parseUrlDimensions(fragmentConfig.targetUrl)?.let { (parsedW, parsedH) ->
+                w = parsedW
+                h = parsedH
             }
         }
         if (w <= 0 || h <= 0) {
@@ -564,6 +627,11 @@ class ImageMojitoFragment : Fragment(), IMojitoFragment, OnMojitoViewCallback {
         if (isLongImage != null && isLongImage) {
             w = ScreenUtils.getScreenWidth(context)
             h = ScreenUtils.getScreenHeight(context)
+        } else if (isEnterAnimRunning || !hasLoadedDiskFile) {
+            val previewBitmap = DataWrapUtil.getPreviewBitmap(fragmentConfig.position)
+            if (shouldUseFitCenterDuringEnter(previewBitmap, w, h)) {
+                (showView as? ImageView)?.scaleType = ImageView.ScaleType.FIT_CENTER
+            }
         }
         return arrayOf(w, h)
     }

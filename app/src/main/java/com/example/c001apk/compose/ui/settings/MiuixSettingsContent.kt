@@ -56,11 +56,17 @@ internal fun rememberSettingsHubSummaries(cacheSize: String): SettingsHubSummari
         FollowType.APP -> "应用"
         else -> "全部"
     }
+    val hiddenFabs = listOf(
+        !prefs.showBackToTopFab,
+        !prefs.showCreateFeedFab,
+        !prefs.showFeedReplyFab,
+    ).count { it }
     val interactionSummary = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             add("预测性返回${if (prefs.predictiveBack) "开" else "关"}")
         }
         add("触感${if (prefs.hapticFeedback) "开" else "关"}")
+        if (hiddenFabs > 0) add("已隐藏 $hiddenFabs 个悬浮按钮")
     }.joinToString(" · ")
     return SettingsHubSummaries(
         appearance = "$styleName · $modeName",

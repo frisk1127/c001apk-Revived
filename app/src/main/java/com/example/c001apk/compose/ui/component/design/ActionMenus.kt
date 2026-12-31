@@ -100,7 +100,8 @@ fun MiuixCascadingMenuButton(
     inTopBar: Boolean = true,
 ) {
     var requestedOpen by remember { mutableStateOf(false) }
-    var overlayMounted by remember { mutableStateOf(false) }
+    var overlayMounted by remember(inTopBar) { mutableStateOf(inTopBar) }
+    var backdropHeld by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
     val haptic = rememberHapticClick {}
     val iconTint = MiuixTheme.colorScheme.onSurface
@@ -125,6 +126,7 @@ fun MiuixCascadingMenuButton(
         GlassIconButton(
             onClick = {
                 haptic()
+                backdropHeld = true
                 overlayMounted = true
                 requestedOpen = true
             },
@@ -151,6 +153,7 @@ fun MiuixCascadingMenuButton(
         top.yukonga.miuix.kmp.basic.IconButton(
             onClick = {
                 haptic()
+                backdropHeld = true
                 overlayMounted = true
                 requestedOpen = true
             },
@@ -169,9 +172,10 @@ fun MiuixCascadingMenuButton(
 
     if (!overlayMounted) return
 
-    var expanded by remember { mutableStateOf(false) }
-    val backdrop = activeWindowGlassBackdrop(active = true)
-    GlobalPopupBlur(expanded)
+    val backdrop = activeWindowGlassBackdrop(active = backdropHeld)
+    if (backdropHeld) {
+        GlobalPopupBlur(requestedOpen)
+    }
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -186,22 +190,24 @@ fun MiuixCascadingMenuButton(
 
     // Always track latest entry while closed or open; only freeze during submenu-selection dismiss.
     val activeEntry = if (dismissAfterSecondary) frozenEntry else entry
-    LaunchedEffect(requestedOpen, submenuPresent) {
+    LaunchedEffect(requestedOpen, submenuPresent, inTopBar) {
         if (requestedOpen) {
-            expanded = true
+            backdropHeld = true
         } else {
-            expanded = false
             submenu = false
             dismissAfterSecondary = false
             if (!submenuPresent) {
-                delay(600L)
-                overlayMounted = false
+                delay(1000L)
+                backdropHeld = false
+                if (!inTopBar) {
+                    overlayMounted = false
+                }
             }
         }
     }
 
     val activeParent = submenuIndex?.let { activeEntry.items.getOrNull(it) }
-    val submenuShown = expanded && submenu && !activeParent?.children.isNullOrEmpty()
+    val submenuShown = requestedOpen && submenu && !activeParent?.children.isNullOrEmpty()
     val secondaryActive = submenuShown || submenuPresent
     val arrowTurn = CascadingPopupDefaults.arrowRotation(layoutDirection)
     val submenuArrow = animateFloatAsState(
@@ -211,6 +217,17 @@ fun MiuixCascadingMenuButton(
     )
 
     RegisterGlassOverlay {
+        // Keep show state inside the overlay host so GlassTransformPopup always mounts with
+        // show = false for one frame before transitioning false -> true (smooth enter every time).
+        var popupShown by remember { mutableStateOf(false) }
+        LaunchedEffect(requestedOpen) {
+            if (requestedOpen) {
+                withFrameNanos {}
+                popupShown = true
+            } else {
+                popupShown = false
+            }
+        }
         val primaryPopupBackdrop = if (secondaryActive && backdrop != null) rememberLayerBackdrop() else null
         val secondaryBackdrop = if (primaryPopupBackdrop != null && backdrop != null) {
             remember(backdrop, primaryPopupBackdrop) {
@@ -243,7 +260,7 @@ fun MiuixCascadingMenuButton(
             },
         ) {
             GlassTransformPopup(
-                show = expanded,
+                show = popupShown,
                 onDismissRequest = {
                     if (submenuPresent) {
                         dismissAfterSecondary = false
@@ -285,7 +302,7 @@ fun MiuixCascadingMenuButton(
                         onClick = {
                             haptic()
                             if (hasChildren) {
-                                if (expanded && !submenuPresent) {
+                                if (popupShown && !submenuPresent) {
                                     submenuAnchor = rowBoundsMap[index] ?: Rect.Zero
                                     submenuIndex = index
                                     dismissAfterSecondary = false
@@ -374,7 +391,8 @@ fun MiuixActionMenuButton(
     inTopBar: Boolean = false,
 ) {
     var requestedOpen by remember { mutableStateOf(false) }
-    var overlayMounted by remember { mutableStateOf(false) }
+    var overlayMounted by remember(inTopBar) { mutableStateOf(inTopBar) }
+    var backdropHeld by remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
     val haptic = rememberHapticClick {}
     val iconTint = if (inTopBar) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -406,7 +424,7 @@ fun MiuixActionMenuButton(
                 MiuixActionMenu(
                     expanded = os3Expanded,
                     onDismiss = { requestedOpen = false },
-                    onDismissFinished = { if (!requestedOpen) overlayMounted = false },
+                    onDismissFinished = { if (!requestedOpen && !inTopBar) overlayMounted = false },
                     actions = actions,
                 )
             }
@@ -419,6 +437,7 @@ fun MiuixActionMenuButton(
             onClick = {
                 if (enabled) {
                     haptic()
+                    backdropHeld = true
                     overlayMounted = true
                     requestedOpen = true
                 }
@@ -447,6 +466,7 @@ fun MiuixActionMenuButton(
             onClick = {
                 if (enabled) {
                     haptic()
+                    backdropHeld = true
                     overlayMounted = true
                     requestedOpen = true
                 }
@@ -467,22 +487,34 @@ fun MiuixActionMenuButton(
 
     if (!overlayMounted) return
 
-    var expanded by remember { mutableStateOf(false) }
-    val backdrop = activeWindowGlassBackdrop(active = true)
-    GlobalPopupBlur(expanded)
-    LaunchedEffect(requestedOpen) {
+    val backdrop = activeWindowGlassBackdrop(active = backdropHeld)
+    if (backdropHeld) {
+        GlobalPopupBlur(requestedOpen)
+    }
+    LaunchedEffect(requestedOpen, inTopBar) {
         if (requestedOpen) {
-            expanded = true
+            backdropHeld = true
         } else {
-            expanded = false
-            delay(600L)
-            overlayMounted = false
+            delay(1000L)
+            backdropHeld = false
+            if (!inTopBar) {
+                overlayMounted = false
+            }
         }
     }
 
     RegisterGlassOverlay {
+        var popupShown by remember { mutableStateOf(false) }
+        LaunchedEffect(requestedOpen) {
+            if (requestedOpen) {
+                withFrameNanos {}
+                popupShown = true
+            } else {
+                popupShown = false
+            }
+        }
         GlassTransformPopup(
-            show = expanded,
+            show = popupShown,
             onDismissRequest = { requestedOpen = false },
             anchor = anchor,
             backdrop = backdrop,

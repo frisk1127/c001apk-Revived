@@ -84,6 +84,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userPreferencesRepository.setPredictiveBack(value) }
     }
 
+    fun setShowBackToTopFab(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setShowBackToTopFab(value) }
+    }
+
+    fun setShowCreateFeedFab(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setShowCreateFeedFab(value) }
+    }
+
+    fun setShowFeedReplyFab(value: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setShowFeedReplyFab(value) }
+    }
+
     var launcherIcon by mutableStateOf(launcherIconManager.current)
         private set
     var isChangingIcon by mutableStateOf(false)

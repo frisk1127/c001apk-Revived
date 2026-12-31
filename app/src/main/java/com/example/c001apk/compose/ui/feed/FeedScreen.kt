@@ -10,6 +10,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,6 +54,7 @@ import com.example.c001apk.compose.ui.component.design.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
+import com.example.c001apk.compose.ui.component.design.CircularProgressIndicator
 import com.example.c001apk.compose.ui.component.design.FloatingActionButton
 import com.example.c001apk.compose.ui.component.design.HorizontalDivider
 import com.example.c001apk.compose.ui.component.design.Icon
@@ -152,6 +155,7 @@ fun FeedScreen(
 
 
     val context = LocalContext.current
+    val prefs = com.example.c001apk.compose.logic.providable.LocalUserPreferences.current
     val miuix = isMiuix()
     val blur = com.example.c001apk.compose.ui.component.design.isMiuixBlurEnabled()
     val layoutDirection = LocalLayoutDirection.current
@@ -214,9 +218,17 @@ fun FeedScreen(
         }
     }
     val hasFeedSuccess = viewModel.feedState is LoadingState.Success
-    val pinSortInTopBar = miuix && hasFeedSuccess && shouldShowSortCard
+    var pendingInitialReplyJump by remember(id) { mutableStateOf(isViewReply) }
+    var suppressTopCardFade by remember(id) { mutableStateOf(isViewReply) }
+    val pinSortInTopBar = miuix && hasFeedSuccess && (shouldShowSortCard || pendingInitialReplyJump)
     val shouldShowTopCard by remember {
         derivedStateOf { lazyListState.firstVisibleItemIndex > 0 }
+    }
+    val effectiveShowTopCard = shouldShowTopCard || (pendingInitialReplyJump && hasFeedSuccess)
+    LaunchedEffect(shouldShowTopCard, pendingInitialReplyJump) {
+        if (!pendingInitialReplyJump && !shouldShowTopCard) {
+            suppressTopCardFade = false
+        }
     }
 
     fun onShowTotalReply(id: String, uid: String, frid: String?) {
@@ -243,6 +255,8 @@ fun FeedScreen(
     LaunchedEffect(id) {
         if (id != viewModel.id) {
             viewReply = false
+            pendingInitialReplyJump = isViewReply
+            suppressTopCardFade = isViewReply
             setReplyType(0)
             viewModel.refresh(id, isViewReply)
         }
@@ -326,17 +340,19 @@ fun FeedScreen(
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         AnimatedVisibility(
-                            visible = !shouldShowTopCard,
+                            visible = !effectiveShowTopCard,
                             enter = fadeIn(animationSpec = spring(stiffness = StiffnessLow)),
-                            exit = fadeOut(animationSpec = spring(stiffness = StiffnessLow))
+                            exit = if (suppressTopCardFade) ExitTransition.None
+                                else fadeOut(animationSpec = spring(stiffness = StiffnessLow))
                         ) {
                             Text(text = viewModel.feedTypeName)
                         }
                     }
                     if (viewModel.feedState is LoadingState.Success) {
                         AnimatedVisibility(
-                            visible = shouldShowTopCard,
-                            enter = fadeIn(animationSpec = spring(stiffness = StiffnessLow)),
+                            visible = effectiveShowTopCard,
+                            enter = if (suppressTopCardFade) EnterTransition.None
+                                else fadeIn(animationSpec = spring(stiffness = StiffnessLow)),
                             exit = fadeOut(animationSpec = spring(stiffness = StiffnessLow))
                         ) {
                             FeedHeader(
@@ -363,6 +379,18 @@ fun FeedScreen(
                                     contentDescription = "动态操作",
                                     inTopBar = true,
                                     actions = buildList {
+                                        if (isLogin && !prefs.showFeedReplyFab) {
+                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                                "回复动态", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reply
+                                            ) {
+                                                viewModel.replyId = viewModel.id
+                                                viewModel.replyUid = viewModel.feedUid
+                                                viewModel.replyName = viewModel.feedUsername
+                                                viewModel.replyAvatar = viewModel.feedAvatar
+                                                viewModel.replyType = "feed"
+                                                launchReply()
+                                            })
+                                        }
                                         add(com.example.c001apk.compose.ui.component.design.MenuAction(
                                             "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
                                         ) { context.copyText(getShareText(ShareType.FEED, id)) })
@@ -402,6 +430,20 @@ fun FeedScreen(
                                     expanded = dropdownMenuExpanded,
                                     onDismissRequest = { dropdownMenuExpanded = false }
                                 ) {
+                                    if (isLogin && !prefs.showFeedReplyFab) {
+                                        DropdownMenuItem(
+                                            text = { Text("回复动态") },
+                                            onClick = {
+                                                dropdownMenuExpanded = false
+                                                viewModel.replyId = viewModel.id
+                                                viewModel.replyUid = viewModel.feedUid
+                                                viewModel.replyName = viewModel.feedUsername
+                                                viewModel.replyAvatar = viewModel.feedAvatar
+                                                viewModel.replyType = "feed"
+                                                launchReply()
+                                            }
+                                        )
+                                    }
                                     listOf("复制", "分享")
                                         .forEachIndexed { index, menu ->
                                             DropdownMenuItem(
@@ -468,7 +510,7 @@ fun FeedScreen(
             )
         },
         floatingActionButton = {
-            if (isLogin && viewModel.feedState is LoadingState.Success) {
+            if (isLogin && prefs.showFeedReplyFab && viewModel.feedState is LoadingState.Success) {
                 AnimatedVisibility(
                     visible = lazyListState.isScrollingUp(),
                     enter = slideInVertically { it * 2 },
@@ -511,7 +553,10 @@ fun FeedScreen(
                 layout.visibleItemsInfo.firstOrNull { it.key == "sort" }?.let { header ->
                     lazyListState.scrollBy(header.offset.toFloat())
                 }
+                pendingInitialReplyJump = false
                 viewModel.isViewReply = false
+            } else if (viewModel.feedState is LoadingState.Error || viewModel.feedState is LoadingState.Empty) {
+                pendingInitialReplyJump = false
             }
         }
 
@@ -532,8 +577,16 @@ fun FeedScreen(
             },
 
         ) {
+            Box(Modifier.fillMaxSize()) {
+                if (pendingInitialReplyJump && hasFeedSuccess) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (pendingInitialReplyJump && hasFeedSuccess) 0f else 1f },
                 contentPadding = PaddingValues(top = if (overlayTop) effectiveTopPadding else 0.dp, bottom = paddingValues.calculateBottomPadding()),
                 state = lazyListState
             ) {
@@ -766,7 +819,8 @@ fun FeedScreen(
                 }
 
             }
-            if (shouldShowSortCard && !miuix) {
+            }
+            if ((shouldShowSortCard || (pendingInitialReplyJump && hasFeedSuccess)) && !miuix) {
                 FeedReplySortCard(
                     replyCount = viewModel.replyCount,
                     selected = selected,

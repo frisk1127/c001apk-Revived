@@ -73,6 +73,9 @@ data class UserPreferencesCompat(
     val navBarItems: String = "",
     val predictiveBack: Boolean = true,
     val protocolRevision: Int = 0,
+    val showBackToTopFab: Boolean = true,
+    val showCreateFeedFab: Boolean = true,
+    val showFeedReplyFab: Boolean = true,
 ) {
     constructor(original: UserPreferences) : this(
         themeMode = original.themeMode,
@@ -134,6 +137,9 @@ data class UserPreferencesCompat(
         navBarItems = original.navBarItems,
         predictiveBack = if (original.hasPredictiveBack()) original.predictiveBack else true,
         protocolRevision = original.protocolRevision,
+        showBackToTopFab = if (original.hasShowBackToTopFab()) original.showBackToTopFab else true,
+        showCreateFeedFab = if (original.hasShowCreateFeedFab()) original.showCreateFeedFab else true,
+        showFeedReplyFab = if (original.hasShowFeedReplyFab()) original.showFeedReplyFab else true,
     )
 
     @Composable
@@ -203,6 +209,9 @@ data class UserPreferencesCompat(
         .setNavBarItems(navBarItems)
         .setPredictiveBack(predictiveBack)
         .setProtocolRevision(protocolRevision)
+        .setShowBackToTopFab(showBackToTopFab)
+        .setShowCreateFeedFab(showCreateFeedFab)
+        .setShowFeedReplyFab(showFeedReplyFab)
         .build()
 
     companion object {

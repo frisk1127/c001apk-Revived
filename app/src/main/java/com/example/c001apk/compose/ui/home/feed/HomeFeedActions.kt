@@ -42,11 +42,12 @@ internal fun HomeFeedActions(
     listState: LazyListState,
     isActive: Boolean,
     canPublish: Boolean,
+    showBackToTop: Boolean = true,
     onPublish: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val scrollingUp = listState.isScrollingUp()
-    val canScrollToTop = rememberBackToTopVisible(listState)
+    val canScrollToTop = showBackToTop && rememberBackToTopVisible(listState)
     var returningToTop by remember { mutableStateOf(false) }
     val miuix = com.example.c001apk.compose.ui.theme.isMiuix()
     val buttonColor = if (miuix) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer

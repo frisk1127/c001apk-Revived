@@ -126,6 +126,15 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setReverseHapticEffects(value: Boolean) =
         userPreferencesDataSource.setReverseHapticEffects(value)
 
+    suspend fun setShowBackToTopFab(value: Boolean) =
+        userPreferencesDataSource.setShowBackToTopFab(value)
+
+    suspend fun setShowCreateFeedFab(value: Boolean) =
+        userPreferencesDataSource.setShowCreateFeedFab(value)
+
+    suspend fun setShowFeedReplyFab(value: Boolean) =
+        userPreferencesDataSource.setShowFeedReplyFab(value)
+
     suspend fun migrateProtocolParams() = userPreferencesDataSource.migrateProtocolParams()
 
 }

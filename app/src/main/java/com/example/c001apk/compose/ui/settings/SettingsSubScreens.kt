@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Feed
+import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.DeveloperMode
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.History
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.SwipeRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
@@ -302,6 +305,65 @@ fun InteractionSettingsScreen(
                         ),
                     )
                 }
+            }
+
+            if (miuix) {
+                PreferenceGroup("悬浮按钮") {
+                    SwitchListItem(
+                        value = prefs.showBackToTopFab,
+                        leadingImageVector = Icons.Rounded.ArrowUpward,
+                        headlineText = "回到顶部按钮",
+                        supportingText = "在首页动态列表右下角显示回顶按钮",
+                        onValueChanged = viewModel::setShowBackToTopFab,
+                    )
+                    SwitchListItem(
+                        value = prefs.showCreateFeedFab,
+                        leadingImageVector = Icons.Outlined.Create,
+                        headlineText = "发帖按钮",
+                        supportingText = "在首页、话题与应用页右下角显示发布动态按钮",
+                        onValueChanged = viewModel::setShowCreateFeedFab,
+                    )
+                    SwitchListItem(
+                        value = prefs.showFeedReplyFab,
+                        leadingImageVector = Icons.AutoMirrored.Outlined.Reply,
+                        headlineText = "动态回复按钮",
+                        supportingText = "在动态详情页右下角显示回复按钮，关闭后可在右上角菜单回复",
+                        onValueChanged = viewModel::setShowFeedReplyFab,
+                    )
+                }
+            } else {
+                SegmentedPreferenceGroup(
+                    title = "悬浮按钮",
+                    items = listOf(
+                        {
+                            SwitchListItem(
+                                value = prefs.showBackToTopFab,
+                                leadingImageVector = Icons.Rounded.ArrowUpward,
+                                headlineText = "回到顶部按钮",
+                                supportingText = "在首页动态列表右下角显示回顶按钮",
+                                onValueChanged = viewModel::setShowBackToTopFab,
+                            )
+                        },
+                        {
+                            SwitchListItem(
+                                value = prefs.showCreateFeedFab,
+                                leadingImageVector = Icons.Outlined.Create,
+                                headlineText = "发帖按钮",
+                                supportingText = "在首页、话题与应用页右下角显示发布动态按钮",
+                                onValueChanged = viewModel::setShowCreateFeedFab,
+                            )
+                        },
+                        {
+                            SwitchListItem(
+                                value = prefs.showFeedReplyFab,
+                                leadingImageVector = Icons.AutoMirrored.Outlined.Reply,
+                                headlineText = "动态回复按钮",
+                                supportingText = "在动态详情页右下角显示回复按钮，关闭后可在右上角菜单回复",
+                                onValueChanged = viewModel::setShowFeedReplyFab,
+                            )
+                        },
+                    ),
+                )
             }
 
             if (miuix) {

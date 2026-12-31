@@ -225,6 +225,18 @@ class UserPreferencesDataSource @Inject constructor(
         userPreferences.updateData { it.copy(reverseHapticEffects = value) }
     }
 
+    suspend fun setShowBackToTopFab(value: Boolean) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(showBackToTopFab = value) }
+    }
+
+    suspend fun setShowCreateFeedFab(value: Boolean) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(showCreateFeedFab = value) }
+    }
+
+    suspend fun setShowFeedReplyFab(value: Boolean) = withContext(Dispatchers.IO) {
+        userPreferences.updateData { it.copy(showFeedReplyFab = value) }
+    }
+
     suspend fun migrateProtocolParams() = withContext(Dispatchers.IO) {
         userPreferences.updateData { current ->
             if (current.protocolRevision >= UserPreferencesCompat.CURRENT_PROTOCOL_REVISION) {
