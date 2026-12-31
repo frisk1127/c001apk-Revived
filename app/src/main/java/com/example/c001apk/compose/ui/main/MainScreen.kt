@@ -1,5 +1,6 @@
 package com.example.c001apk.compose.ui.main
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,7 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.ContextCompat
+import com.example.c001apk.compose.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -36,6 +41,7 @@ import com.example.c001apk.compose.ui.component.EmphasizedDecelerateEasing
 import com.example.c001apk.compose.ui.component.design.AppNavigationScaffold
 import com.example.c001apk.compose.ui.component.design.PageBackAction
 import com.example.c001apk.compose.ui.component.rememberHapticClick
+import com.example.c001apk.compose.ui.feed.reply.ReplyActivity
 import com.example.c001apk.compose.ui.ffflist.FFFListScreen
 import com.example.c001apk.compose.ui.ffflist.FFFListType
 import com.example.c001apk.compose.ui.history.HistoryScreen
@@ -45,7 +51,9 @@ import com.example.c001apk.compose.ui.message.MessageScreen
 import com.example.c001apk.compose.ui.message.NotificationsScreen
 import com.example.c001apk.compose.ui.settings.SettingsScreen
 import com.example.c001apk.compose.ui.theme.isMiuix
+import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.ReportType
+import com.example.c001apk.compose.util.makeToast
 
 @Composable
 fun MainScreen(
@@ -79,8 +87,10 @@ fun MainScreen(
     widthSizeClass: WindowWidthSizeClass,
     isActive: Boolean = true,
 ) {
+    val context = LocalContext.current
     val prefs = LocalUserPreferences.current
     val tabs = remember(prefs.navBarItems) { buildMainTabs(prefs.navBarItems) }
+    val publishSlotIndex = remember(prefs.navBarItems) { findPublishBarSlotIndex(prefs.navBarItems) }
     val safeIndex = selectIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
     LaunchedEffect(tabs.size, selectIndex) {
         if (selectIndex != safeIndex) setSelectIndex(safeIndex)
@@ -202,6 +212,8 @@ fun MainScreen(
                         onInteractionSettingsClick = onInteractionSettingsClick,
                         onAdvancedSettingsClick = onAdvancedSettingsClick,
                     )
+
+                    CustomNavItem.PUBLISH -> Unit
                 }
             }
         }
@@ -221,12 +233,31 @@ fun MainScreen(
         }.invoke()
     }
 
+    val launchPublish: () -> Unit = {
+        if (isLogin) {
+            val intent = Intent(context, ReplyActivity::class.java).apply {
+                putExtra("type", "createFeed")
+            }
+            val options = ActivityOptionsCompat.makeCustomAnimation(
+                context,
+                R.anim.anim_bottom_sheet_slide_up,
+                R.anim.anim_bottom_sheet_slide_down,
+            ).toBundle()
+            ContextCompat.startActivity(context, intent, options)
+        } else {
+            context.makeToast("请先登录")
+            onLogin()
+        }
+    }
+
     AppNavigationScaffold(
         selected = safeIndex,
         destinations = tabs.map { it.destination },
         compact = widthSizeClass == WindowWidthSizeClass.Compact,
         badge = badge,
         badgeIndex = badgeIndex,
+        publishSlotIndex = publishSlotIndex,
+        onPublish = if (publishSlotIndex != null) launchPublish else null,
         onSelect = { index ->
             performHapticClick()
             val targetTab = tabs.getOrNull(index)

@@ -38,4 +38,22 @@ class NavDestinationConfigTest {
         assertEquals(items, CustomNavItem.parseNavBarItems(encoded))
         assertEquals(CustomNavItem.NONE_SENTINEL, CustomNavItem.encodeNavBarItems(emptyList()))
     }
+
+    @Test
+    fun publishActionIsExcludedFromPageTabsAndReportsBarSlotIndex() {
+        val raw = CustomNavItem.encodeNavBarItems(
+            listOf(CustomNavItem.NOTIFICATIONS, CustomNavItem.PUBLISH, CustomNavItem.HISTORY),
+        )
+        assertEquals(
+            listOf(
+                MainTab.Home,
+                MainTab.Custom(CustomNavItem.NOTIFICATIONS),
+                MainTab.Custom(CustomNavItem.HISTORY),
+                MainTab.Mine,
+            ),
+            buildMainTabs(raw),
+        )
+        assertEquals(2, findPublishBarSlotIndex(raw))
+        assertEquals(null, findPublishBarSlotIndex(""))
+    }
 }

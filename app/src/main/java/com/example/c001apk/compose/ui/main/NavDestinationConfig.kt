@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.History
@@ -67,12 +68,20 @@ enum class CustomNavItem(
     val label: String,
     val unselectedIcon: ImageVector,
     val selectedIcon: ImageVector,
+    val isActionOnly: Boolean = false,
 ) {
     NOTIFICATIONS(
         id = "NOTIFICATIONS",
         label = "消息",
         unselectedIcon = Icons.Outlined.Notifications,
         selectedIcon = Icons.Filled.Notifications,
+    ),
+    PUBLISH(
+        id = "PUBLISH",
+        label = "发布",
+        unselectedIcon = Icons.Rounded.Add,
+        selectedIcon = Icons.Rounded.Add,
+        isActionOnly = true,
     ),
     FAVORITES(
         id = "FAVORITES",
@@ -146,9 +155,15 @@ fun buildMainTabs(rawNavBarItems: String): List<MainTab> {
     val pinned = CustomNavItem.parseNavBarItems(rawNavBarItems)
     return buildList {
         add(MainTab.Home)
-        pinned.forEach { add(MainTab.Custom(it)) }
+        pinned.filterNot { it.isActionOnly }.forEach { add(MainTab.Custom(it)) }
         add(MainTab.Mine)
     }
+}
+
+fun findPublishBarSlotIndex(rawNavBarItems: String): Int? {
+    val pinned = CustomNavItem.parseNavBarItems(rawNavBarItems)
+    val idx = pinned.indexOf(CustomNavItem.PUBLISH)
+    return if (idx >= 0) idx + 1 else null
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -320,7 +335,13 @@ fun NavLayoutEditorSheet(
                             ) {
                                 top.yukonga.miuix.kmp.preference.SwitchPreference(
                                     title = item.label,
-                                    summary = if (checked) "底栏" else "我的页",
+                                    summary = when {
+                                        item.isActionOnly && checked && isMiuixOs4() -> "底栏右侧玻璃按钮"
+                                        item.isActionOnly && checked -> "底栏快捷发布"
+                                        item.isActionOnly -> "未固定"
+                                        checked -> "底栏"
+                                        else -> "我的页"
+                                    },
                                     checked = checked,
                                     enabled = canToggle,
                                     startAction = {
@@ -425,7 +446,12 @@ fun NavLayoutEditorSheet(
                                 },
                                 supportingContent = {
                                     Text(
-                                        text = if (checked) "底栏" else "我的页",
+                                        text = when {
+                                            item.isActionOnly && checked -> "底栏快捷发布"
+                                            item.isActionOnly -> "未固定"
+                                            checked -> "底栏"
+                                            else -> "我的页"
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
