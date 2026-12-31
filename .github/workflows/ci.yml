@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -121,6 +121,97 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Sync CI APK to GitHub Pre-release
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.build.outputs.apk_path }}
+          APK_NAME: ${{ steps.build.outputs.apk_name }}
+          BUILD_TYPE: ${{ steps.build.outputs.build_type }}
+          PRERELEASE_TAG: ci-prerelease
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA:0:8}"
+          TITLE="c001apk-Revived CI Pre-release (${SHORT_SHA})"
+          NOTES_FILE="${RUNNER_TEMP}/prerelease_notes.md"
+
+          python3 - <<'PY' > "$NOTES_FILE"
+          import hashlib, os, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["GITHUB_SHA"]
+          short_sha = sha[:8]
+          branch = os.environ["GITHUB_REF_NAME"]
+          run_id = os.environ["GITHUB_RUN_ID"]
+          build_type = os.environ["BUILD_TYPE"]
+          apk_name = os.environ["APK_NAME"]
+          apk_path = os.environ["APK_PATH"]
+
+          subject = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip()
+          author = subprocess.check_output(["git", "log", "-1", "--pretty=%an"], text=True).strip()
+
+          h = hashlib.sha256()
+          with open(apk_path, "rb") as f:
+              for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                  h.update(chunk)
+          sha256 = h.hexdigest()
+
+          # Gather recent commits since the latest reachable non-CI tag (capped at 20).
+          try:
+              base_tag = subprocess.check_output(
+                  ["git", "describe", "--tags", "--abbrev=0", "--exclude", "ci-prerelease"],
+                  stderr=subprocess.DEVNULL,
+                  text=True,
+              ).strip() or None
+          except subprocess.CalledProcessError:
+              base_tag = None
+          cmd = ["git", "log", "--no-merges", "--pretty=- `%h` %s"]
+          if base_tag:
+              cmd.extend(["-n", "20", f"{base_tag}..HEAD"])
+          else:
+              cmd.extend(["-n", "15"])
+          recent_commits = subprocess.check_output(cmd, text=True).strip()
+
+          commit_url = f"https://github.com/{repo}/commit/{sha}"
+          run_url = f"https://github.com/{repo}/actions/runs/{run_id}"
+
+          lines = [
+              f"自动同步自 GitHub Actions CI 构建（**{build_type}**）。",
+              "",
+              f"- **分支**: `{branch}`",
+              f"- **提交**: [{short_sha}]({commit_url}) by {author}",
+              f"- **说明**: {subject}",
+              f"- **产物**: `{apk_name}`",
+              f"- **SHA-256**: `{sha256}`",
+              f"- **构建日志**: [Actions Run #{run_id}]({run_url})",
+          ]
+          if recent_commits:
+              heading = f"### 自 `{base_tag}` 以来的近期提交" if base_tag else "### 近期提交"
+              lines.extend(["", heading, "", recent_commits])
+          print("\n".join(lines))
+          PY
+
+          if gh release view "$PRERELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${PRERELEASE_TAG}" \
+              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            while IFS= read -r asset; do
+              [ -n "$asset" ] && gh release delete-asset "$PRERELEASE_TAG" "$asset" -R "$GITHUB_REPOSITORY" -y
+            done < <(gh release view "$PRERELEASE_TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            gh release upload "$PRERELEASE_TAG" "$APK_PATH" -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$PRERELEASE_TAG" \
+              -R "$GITHUB_REPOSITORY" \
+              --prerelease \
+              --title "$TITLE" \
+              --notes-file "$NOTES_FILE"
+          else
+            gh release create "$PRERELEASE_TAG" "$APK_PATH" \
+              -R "$GITHUB_REPOSITORY" \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --notes-file "$NOTES_FILE"
+          fi
+
       - name: Publish CI APK to Telegram
         if: ${{ github.event_name != 'pull_request' }}
         env:
@@ -150,6 +241,7 @@ jobs:
 
           commit_url = f"https://github.com/{repo}/commit/{sha}"
           run_url = f"https://github.com/{repo}/actions/runs/{run_id}"
+          prerelease_url = f"https://github.com/{repo}/releases/tag/ci-prerelease"
 
           caption = (
               f"<b>c001apk-Revived CI ({html.escape(build_type)})</b>\n"
@@ -157,7 +249,7 @@ jobs:
               f"<b>提交</b>: <a href=\"{commit_url}\">{short_sha}</a> by {html.escape(author)}\n"
               f"<b>内容</b>: {html.escape(subject)}\n"
               f"<b>产物</b>: <code>{html.escape(apk_name)}</code>\n"
-              f"<a href=\"{run_url}\">查看 Actions 构建日志</a>"
+              f"<a href=\"{prerelease_url}\">GitHub Pre-release</a> · <a href=\"{run_url}\">查看 Actions 构建日志</a>"
           )
           print(caption[:1024], end="")
           PY
