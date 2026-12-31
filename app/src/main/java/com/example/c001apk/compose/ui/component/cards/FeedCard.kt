@@ -87,10 +87,30 @@ fun FeedCard(
     onLike: ((String, Int, LikeType) -> Unit)? = null,
     onDelete: ((String, LikeType, String?) -> Unit)? = null,
     onBlockUser: (String) -> Unit,
+    isVoting: Boolean = false,
+    selectedVoteFilterOptionId: String? = null,
+    onSubmitVote: ((String, List<String>, Boolean) -> Unit)? = null,
+    onSelectVoteFilterOption: ((String?) -> Unit)? = null,
 ) {
     if (isMiuix()) {
-        MiuixFeedCard(modifier, isFeedContent, isFeedTop, data, onViewUser, onViewFeed,
-            onOpenLink, onCopyText, onReport, onLike, onDelete, onBlockUser)
+        MiuixFeedCard(
+            modifier = modifier,
+            isFeedContent = isFeedContent,
+            isFeedTop = isFeedTop,
+            data = data,
+            onViewUser = onViewUser,
+            onViewFeed = onViewFeed,
+            onOpenLink = onOpenLink,
+            onCopyText = onCopyText,
+            onReport = onReport,
+            onLike = onLike,
+            onDelete = onDelete,
+            onBlockUser = onBlockUser,
+            isVoting = isVoting,
+            selectedVoteFilterOptionId = selectedVoteFilterOptionId,
+            onSubmitVote = onSubmitVote,
+            onSelectVoteFilterOption = onSelectVoteFilterOption,
+        )
         return
     }
     val horizontal = if (isFeedContent) 16.dp else 14.dp
@@ -144,6 +164,10 @@ fun FeedCard(
             isFeedContent = isFeedContent,
             onViewFeed = onViewFeed,
             onCopyText = onCopyText,
+            isVoting = isVoting,
+            selectedVoteFilterOptionId = selectedVoteFilterOptionId,
+            onSubmitVote = onSubmitVote,
+            onSelectVoteFilterOption = onSelectVoteFilterOption,
         )
         FeedBottomInfo(
             modifier = Modifier
@@ -285,6 +309,10 @@ fun FeedMessage(
     isFeedContent: Boolean,
     onViewFeed: (String, Boolean) -> Unit,
     onCopyText: (String?) -> Unit,
+    isVoting: Boolean = false,
+    selectedVoteFilterOptionId: String? = null,
+    onSubmitVote: ((String, List<String>, Boolean) -> Unit)? = null,
+    onSelectVoteFilterOption: ((String?) -> Unit)? = null,
 ) {
 
     if (!data.messageTitle.isNullOrEmpty()) {
@@ -304,6 +332,21 @@ fun FeedMessage(
             lineSpacingMultiplier = 1.3f,
             modifier = modifier.padding(top = 10.dp),
             onOpenLink = onOpenLink
+        )
+    }
+
+    if (data.vote != null && !data.vote.options.isNullOrEmpty()) {
+        FeedVoteCard(
+            vote = data.vote,
+            feedId = data.id.orEmpty(),
+            feedMessageTitle = data.messageTitle,
+            isFeedContent = isFeedContent,
+            isVoting = isVoting,
+            selectedFilterOptionId = selectedVoteFilterOptionId,
+            onOpenVoteFeed = if (!isFeedContent) ({ onViewFeed(data.id.orEmpty(), false) }) else null,
+            onSubmitVote = onSubmitVote,
+            onSelectFilterOption = onSelectVoteFilterOption,
+            modifier = modifier.padding(top = 10.dp),
         )
     }
 

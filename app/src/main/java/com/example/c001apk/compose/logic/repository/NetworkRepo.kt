@@ -242,6 +242,31 @@ class NetworkRepo @Inject constructor(
         Result.success(apiService.getVoteComment(fid, extraKey, page, firstItem, lastItem).await())
     }
 
+    suspend fun getVoteCommentFeedList(
+        fid: String,
+        extraKey: String,
+        page: Int,
+        firstItem: String?,
+        lastItem: String?,
+    ) = flowList {
+        apiService.getVoteCommentFeedList(fid, extraKey, page, firstItem, lastItem).await()
+    }
+
+    suspend fun postCreateUserVote(
+        voteId: String,
+        optionIds: List<String>,
+        anonymous: Boolean,
+    ) = fire {
+        val optionMap = com.example.c001apk.compose.util.VoteUtils.buildSelectOptionFieldMap(optionIds)
+        Result.success(
+            apiService.postCreateUserVote(
+                id = voteId,
+                options = optionMap,
+                anonymousStatus = if (anonymous) 1 else 0,
+            ).await()
+        )
+    }
+
     suspend fun getAnswerList(
         id: String,
         sort: String,

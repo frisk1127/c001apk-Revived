@@ -69,6 +69,12 @@ class FeedViewModel @AssistedInject constructor(
     var isFav by mutableStateOf(false)
     var isBlocked by mutableStateOf(false)
     var isCloudFav by mutableStateOf(false)
+    var isVoteFeed by mutableStateOf(false)
+        private set
+    var isVoting by mutableStateOf(false)
+        private set
+    var voteOptionExtraKey by mutableStateOf(EMPTY_STRING)
+        private set
 
     private suspend fun recordHistory(
         username: String,
@@ -101,18 +107,23 @@ class FeedViewModel @AssistedInject constructor(
                         feedUid = response.uid.orEmpty()
                         feedUsername = response.username.orEmpty()
                         feedAvatar = response.userInfo?.userAvatar ?: response.userAvatar.orEmpty()
-                        replyCount = response.replynum.orEmpty()
-                        isCloudFav = response.userAction?.favorite == 1
                         feedTypeName = response.feedTypeName.orEmpty()
                         feedType = response.feedType.orEmpty()
+                        isVoteFeed = feedType == "vote" && response.vote != null
+                        replyCount = if (isVoteFeed) {
+                            (response.vote?.totalCommentNum ?: response.replynum?.toIntOrNull() ?: 0).toString()
+                        } else {
+                            response.replynum.orEmpty()
+                        }
+                        isCloudFav = response.userAction?.favorite == 1
 
-                        if (response.messageRawOutput != "null") {
+                        if (!response.messageRawOutput.isNullOrBlank() && response.messageRawOutput != "null") {
                             val listType =
                                 object : TypeToken<List<FeedArticleContentBean?>?>() {}.type
-                            val message: List<FeedArticleContentBean> =
+                            val message: List<FeedArticleContentBean>? =
                                 Gson().fromJson(response.messageRawOutput, listType)
 
-                            articleList = message.filter {
+                            articleList = message?.filter {
                                 it.type in listOf("text", "image", "shareUrl")
                             }
 
@@ -185,24 +196,66 @@ class FeedViewModel @AssistedInject constructor(
     var feedTypeName by mutableStateOf(EMPTY_STRING)
 
     override suspend fun customFetchData() =
-        networkRepo.getFeedContentReply(
-            id, listType, page, firstItem, lastItem, discussMode,
-            feedType, blockStatus, fromFeedAuthor
-        )
+        if (isVoteFeed) {
+            networkRepo.getVoteCommentFeedList(id, voteOptionExtraKey, page, firstItem, lastItem)
+        } else {
+            networkRepo.getFeedContentReply(
+                id, listType, page, firstItem, lastItem, discussMode,
+                feedType, blockStatus, fromFeedAuthor
+            )
+        }
+
+    fun selectVoteOptionFilter(optionId: String?) {
+        val nextKey = optionId.orEmpty()
+        if (nextKey == voteOptionExtraKey && loadingState !is LoadingState.Error) return
+        voteOptionExtraKey = nextKey
+        if (!isRefreshing && !isLoadMore) {
+            refresh()
+        }
+    }
+
+    fun submitVote(voteId: String, optionIds: List<String>, anonymous: Boolean) {
+        if (isVoting || optionIds.isEmpty()) return
+        isVoting = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                networkRepo.postCreateUserVote(voteId, optionIds, anonymous)
+                    .collect { result ->
+                        val response = result.getOrNull()
+                        val updatedVote = response?.data
+                        if (updatedVote != null) {
+                            val current = (feedState as? LoadingState.Success)?.response
+                            if (current != null) {
+                                feedState = LoadingState.Success(current.copy(vote = updatedVote))
+                            }
+                            toastText = "投票成功"
+                        } else {
+                            toastText = response?.message?.takeIf { it.isNotBlank() }
+                                ?: result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
+                                ?: "投票失败，请稍后重试"
+                        }
+                    }
+            } finally {
+                isVoting = false
+            }
+        }
+    }
 
     override fun handleResponse(response: List<HomeFeedResponse.Data>): List<HomeFeedResponse.Data> {
         response.forEach { item ->
-            item.username =
-                "${item.username}${if (item.uid == feedUid) " [楼主]" else EMPTY_STRING}"
-            if (!item.replyRows.isNullOrEmpty()) {
-                item.replyRows = item.replyRows?.map {
-                    it.copy(
-                        message = generateMess(
-                            it,
-                            feedUid,
-                            item.uid
+            if (item.entityType == "feed_reply") {
+                item.username =
+                    "${item.username}${if (item.uid == feedUid) " [楼主]" else EMPTY_STRING}"
+                if (!item.replyRows.isNullOrEmpty()) {
+                    item.replyRows = item.replyRows?.map {
+                        it.copy(
+                            message = generateMess(
+                                it,
+                                feedUid,
+                                item.uid
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -733,6 +786,9 @@ class FeedViewModel @AssistedInject constructor(
 
     fun resetState() {
         feedTypeName = EMPTY_STRING
+        isVoteFeed = false
+        isVoting = false
+        voteOptionExtraKey = EMPTY_STRING
         feedState = LoadingState.Loading
         loadingState = LoadingState.Loading
     }

@@ -45,6 +45,9 @@ fun FeedReplySortCard(
     pinnedTopInset: Dp? = null,
     mergedInTopBar: Boolean = false,
     isRefreshing: Boolean = false,
+    title: String = "评论",
+    countSuffix: String = "回复",
+    tabs: List<String> = listOf("默认", "最新", "热门", "楼主"),
     updateSortReply: (Int) -> Unit,
 ) {
     if (isMiuix()) {
@@ -59,17 +62,19 @@ fun FeedReplySortCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        top.yukonga.miuix.kmp.basic.Text("评论", Modifier.weight(1f), fontSize = 18.sp,
+                        top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f), fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface)
-                        top.yukonga.miuix.kmp.basic.Text("共 $replyCount 回复", fontSize = 12.sp,
+                        top.yukonga.miuix.kmp.basic.Text("共 $replyCount $countSuffix", fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
-                    val haptic = rememberHapticClick {}
-                    com.example.c001apk.compose.ui.component.design.FilledTabs(
-                        tabs = listOf("默认", "最新", "热门", "楼主"),
-                        selectedTabIndex = selected.coerceIn(0, 3), modifier = Modifier.fillMaxWidth(),
-                        onTabSelected = { if (!isRefreshing) { haptic(); updateSortReply(it) } },
-                    )
+                    if (tabs.size > 1) {
+                        val haptic = rememberHapticClick {}
+                        com.example.c001apk.compose.ui.component.design.FilledTabs(
+                            tabs = tabs,
+                            selectedTabIndex = selected.coerceIn(0, tabs.lastIndex), modifier = Modifier.fillMaxWidth(),
+                            onTabSelected = { if (!isRefreshing) { haptic(); updateSortReply(it) } },
+                        )
+                    }
                 }
                 // Sorting drives this native indicator; pull gestures belong to the page container.
                 top.yukonga.miuix.kmp.basic.PullToRefresh(
@@ -92,7 +97,7 @@ fun FeedReplySortCard(
         return
     }
 
-    val options = listOf("默认", "最新", "热门", "楼主")
+    val options = tabs
     val haptic = rememberHapticClick {}
     Column(
         modifier = modifier
@@ -106,19 +111,20 @@ fun FeedReplySortCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "评论",
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "共 $replyCount 回复",
+                text = "共 $replyCount $countSuffix",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (options.size > 1) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -158,6 +164,7 @@ fun FeedReplySortCard(
                     )
                 }
             }
+        }
         }
     }
 }

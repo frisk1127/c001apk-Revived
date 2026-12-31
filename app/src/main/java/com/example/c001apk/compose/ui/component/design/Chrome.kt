@@ -50,6 +50,7 @@ fun TopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     pinnedBottomContent: (@Composable () -> Unit)? = null,
     showPinnedBottom: Boolean = false,
+    snapBand: Boolean = false,
 ) {
     if (isMiuix()) {
         SideEffect {
@@ -102,6 +103,7 @@ fun TopAppBar(
                     ProgressiveHeaderBand(
                         scrolled = scrolled,
                         surfaceColor = surfaceColor,
+                        snapBand = snapBand,
                     )
                     val railInsets = LocalGlassRailInsets.current
                     Row(

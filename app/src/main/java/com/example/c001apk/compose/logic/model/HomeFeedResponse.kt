@@ -227,38 +227,53 @@ data class HomeFeedResponse(
 
     @Parcelize
     data class Vote(
-        val id: String?,
-        val type: Int?,
+        val id: String? = null,
+        val type: Int? = null,
         @SerializedName("start_time")
-        val startTime: Long?,
+        val startTime: Long? = null,
         @SerializedName("end_time")
-        val endTime: Long?,
+        val endTime: Long? = null,
         @SerializedName("total_vote_num")
-        val totalVoteNum: Int?,
+        val totalVoteNum: Int? = null,
         @SerializedName("total_comment_num")
-        val totalCommentNum: Int?,
+        val totalCommentNum: Int? = null,
         @SerializedName("total_option_num")
-        val totalOptionNum: Int?,
+        val totalOptionNum: Int? = null,
         @SerializedName("max_select_num")
-        val maxSelectNum: Int?,
+        val maxSelectNum: Int? = null,
         @SerializedName("min_select_num")
-        val minSelectNum: Int?,
+        val minSelectNum: Int? = null,
         @SerializedName("message_title")
-        val messageTitle: String?,
-        val options: List<Option>?,
+        val messageTitle: String? = null,
+        @SerializedName("anonymous_status")
+        val anonymousStatus: Int? = null,
+        @SerializedName("user_anonymous_status")
+        val userAnonymousStatus: Int? = null,
+        @SerializedName("user_change_vote_status")
+        val userChangeVoteStatus: Int? = null,
+        @SerializedName("user_selected_option")
+        val userSelectedOption: String? = null,
+        @SerializedName("user_vote_comment_status")
+        val userVoteCommentStatus: Int? = null,
+        @SerializedName("show_author")
+        val showAuthor: Int? = null,
+        val status: Int? = null,
+        val options: List<Option>? = null,
     ) : Parcelable
 
     @Parcelize
     data class Option(
         @SerializedName("total_select_num")
-        val totalSelectNum: Long?,
-        val id: String?,
+        val totalSelectNum: Long? = null,
+        @SerializedName("total_comment_num")
+        val totalCommentNum: Int? = null,
+        val id: String? = null,
         @SerializedName("vote_id")
-        val voteId: String?,
-        val title: String?,
-        val status: Int?,
-        val order: Int?,
-        val color: String?,
+        val voteId: String? = null,
+        val title: String? = null,
+        val status: Int? = null,
+        val order: Int? = null,
+        val color: String? = null,
     ) : Parcelable
 
     @Parcelize

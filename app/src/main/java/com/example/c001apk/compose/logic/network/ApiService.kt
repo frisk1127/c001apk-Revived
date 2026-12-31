@@ -15,6 +15,7 @@ import com.example.c001apk.compose.logic.model.LikeResponse
 import com.example.c001apk.compose.logic.model.LoadUrlResponse
 import com.example.c001apk.compose.logic.model.OSSUploadPrepareResponse
 import com.example.c001apk.compose.logic.model.TotalReplyResponse
+import com.example.c001apk.compose.logic.model.VoteResponse
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -251,6 +252,23 @@ interface ApiService {
         @Query("firstItem") firstItem: String?,
         @Query("lastItem") lastItem: String?,
     ): Call<TotalReplyResponse>
+
+    @GET("/v6/vote/commentList")
+    fun getVoteCommentFeedList(
+        @Query("fid") fid: String,
+        @Query("extra_key") extraKey: String,
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String?,
+        @Query("lastItem") lastItem: String?,
+    ): Call<HomeFeedResponse>
+
+    @POST("/v6/vote/createUserVote")
+    @FormUrlEncoded
+    fun postCreateUserVote(
+        @Field("id") id: String,
+        @FieldMap options: Map<String, String>,
+        @Field("anonymous_status") anonymousStatus: Int,
+    ): Call<VoteResponse>
 
     @GET("/v6/question/answerList")
     fun getAnswerList(

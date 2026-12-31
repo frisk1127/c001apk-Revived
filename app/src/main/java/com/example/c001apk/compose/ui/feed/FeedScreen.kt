@@ -290,19 +290,50 @@ fun FeedScreen(
 
     val onSelectReplySort: (Int) -> Unit = { index ->
         if (!viewModel.isRefreshing && !viewModel.isLoadMore) {
-            setReplyType(index)
-            refreshingSort = miuix
-            if (shouldShowSortCard) viewModel.isViewReply = true
-            viewModel.refresh()
+            if (viewModel.isVoteFeed) {
+                val options = feedData?.vote?.options.orEmpty()
+                val nextOptionId = if (index <= 0) null else options.getOrNull(index - 1)?.id
+                selected = index
+                refreshingSort = miuix
+                if (shouldShowSortCard) viewModel.isViewReply = true
+                viewModel.selectVoteOptionFilter(nextOptionId)
+            } else {
+                setReplyType(index)
+                refreshingSort = miuix
+                if (shouldShowSortCard) viewModel.isViewReply = true
+                viewModel.refresh()
+            }
         }
     }
 
     val commentHeader: @Composable (Boolean) -> Unit = { mergedInTopBar ->
+        val vote = feedData?.vote
+        val isPkVote = viewModel.isVoteFeed &&
+            vote?.type == com.example.c001apk.compose.util.VoteUtils.VOTE_TYPE_PK &&
+            (vote.options?.size ?: 0) >= 2
+        val headerTabs = when {
+            isPkVote -> listOf(
+                "全部",
+                vote?.options?.getOrNull(0)?.title.orEmpty().ifBlank { "正方" },
+                vote?.options?.getOrNull(1)?.title.orEmpty().ifBlank { "反方" },
+            )
+            viewModel.isVoteFeed -> listOf("全部")
+            else -> listOf("默认", "最新", "热门", "楼主")
+        }
+        val activeSelected = if (isPkVote) {
+            val idx = vote?.options?.indexOfFirst { it.id == viewModel.voteOptionExtraKey } ?: -1
+            if (idx in 0..1) idx + 1 else 0
+        } else {
+            selected
+        }
         FeedReplySortCard(
             replyCount = viewModel.replyCount,
-            selected = selected,
+            selected = activeSelected,
             mergedInTopBar = mergedInTopBar,
             isRefreshing = showSortRefresh,
+            title = if (viewModel.isVoteFeed) "观点" else "评论",
+            countSuffix = if (viewModel.isVoteFeed) "条观点" else "回复",
+            tabs = headerTabs,
             updateSortReply = onSelectReplySort,
         )
     }
@@ -316,6 +347,7 @@ fun FeedScreen(
                     commentHeader(true)
                 }) else null,
                 showPinnedBottom = pinSortInTopBar,
+                snapBand = suppressTopCardFade,
                 navigationIcon = {
                     BackButton(
                         onBackClick = onBackClick,
@@ -392,16 +424,6 @@ fun FeedScreen(
                                             })
                                         }
                                         add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            "复制", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy
-                                        ) { context.copyText(getShareText(ShareType.FEED, id)) })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            "分享", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share
-                                        ) { context.shareText(getShareText(ShareType.FEED, id)) })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            if (viewModel.isFav) "取消本地收藏" else "本地收藏",
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Folder,
-                                        ) { viewModel.onFav() })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
                                             if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端",
                                             com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
                                             enabled = isLogin,
@@ -410,8 +432,21 @@ fun FeedScreen(
                                             showCollectionSheet = true
                                         })
                                         add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            if (viewModel.isFav) "取消本地收藏" else "本地收藏",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Folder,
+                                        ) { viewModel.onFav() })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            "复制链接",
+                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy,
+                                            dividerBefore = true,
+                                        ) { context.copyText(getShareText(ShareType.FEED, id)) })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                            "分享", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share
+                                        ) { context.shareText(getShareText(ShareType.FEED, id)) })
+                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
                                             if (viewModel.isBlocked) context.getString(R.string.menu_unblock) else "拉黑",
                                             com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                                            dividerBefore = true,
                                         ) { viewModel.blockUser() })
                                         if (isLogin) {
                                             add(com.example.c001apk.compose.ui.component.design.MenuAction(
@@ -444,31 +479,6 @@ fun FeedScreen(
                                             }
                                         )
                                     }
-                                    listOf("复制", "分享")
-                                        .forEachIndexed { index, menu ->
-                                            DropdownMenuItem(
-                                                text = { Text(menu) },
-                                                onClick = {
-                                                    dropdownMenuExpanded = false
-                                                    when (index) {
-                                                        0 -> context.copyText(
-                                                            getShareText(ShareType.FEED, id)
-                                                        )
-
-                                                        1 -> context.shareText(
-                                                            getShareText(ShareType.FEED, id)
-                                                        )
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    DropdownMenuItem(
-                                        text = { Text(if (viewModel.isFav) "取消本地收藏" else "本地收藏") },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            viewModel.onFav()
-                                        }
-                                    )
                                     DropdownMenuItem(
                                         text = { Text(if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端") },
                                         enabled = isLogin,
@@ -478,6 +488,29 @@ fun FeedScreen(
                                             showCollectionSheet = true
                                         }
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(if (viewModel.isFav) "取消本地收藏" else "本地收藏") },
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            viewModel.onFav()
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text("复制链接") },
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            context.copyText(getShareText(ShareType.FEED, id))
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("分享") },
+                                        onClick = {
+                                            dropdownMenuExpanded = false
+                                            context.shareText(getShareText(ShareType.FEED, id))
+                                        }
+                                    )
+                                    HorizontalDivider()
                                     DropdownMenuItem(
                                         text = {
                                             Text(
@@ -510,7 +543,7 @@ fun FeedScreen(
             )
         },
         floatingActionButton = {
-            if (isLogin && prefs.showFeedReplyFab && viewModel.feedState is LoadingState.Success) {
+            if (isLogin && prefs.showFeedReplyFab && viewModel.feedState is LoadingState.Success && !pendingInitialReplyJump) {
                 AnimatedVisibility(
                     visible = lazyListState.isScrollingUp(),
                     enter = slideInVertically { it * 2 },
@@ -544,14 +577,23 @@ fun FeedScreen(
         } else {
             paddingValues.calculateTopPadding()
         }
-        LaunchedEffect(id, viewModel.feedState, viewModel.isViewReply, commentStartIndex) {
+        LaunchedEffect(id, viewModel.feedState, viewModel.loadingState, viewModel.isViewReply, commentStartIndex) {
             if (viewModel.isViewReply && viewModel.feedState is LoadingState.Success) {
+                if (pendingInitialReplyJump && viewModel.loadingState is LoadingState.Loading) {
+                    return@LaunchedEffect
+                }
+                if (pendingInitialReplyJump) {
+                    withFrameNanos { }
+                }
                 snapshotFlow { lazyListState.layoutInfo.totalItemsCount }.first { it > commentStartIndex }
                 lazyListState.scrollToItem(commentStartIndex)
                 withFrameNanos { }
                 val layout = lazyListState.layoutInfo
                 layout.visibleItemsInfo.firstOrNull { it.key == "sort" }?.let { header ->
-                    lazyListState.scrollBy(header.offset.toFloat())
+                    if (header.offset != 0) {
+                        lazyListState.scrollBy(header.offset.toFloat())
+                        withFrameNanos { }
+                    }
                 }
                 pendingInitialReplyJump = false
                 viewModel.isViewReply = false
@@ -656,6 +698,15 @@ fun FeedScreen(
                                                 viewModel.onDelete(id, deleteType)
                                             },
                                             onBlockUser = {},
+                                            isVoting = viewModel.isVoting,
+                                            selectedVoteFilterOptionId = viewModel.voteOptionExtraKey.ifEmpty { null },
+                                            onSubmitVote = viewModel::submitVote,
+                                            onSelectVoteFilterOption = if (viewModel.isVoteFeed) {
+                                                { optId ->
+                                                    refreshingSort = miuix
+                                                    viewModel.selectVoteOptionFilter(optId)
+                                                }
+                                            } else null,
                                         )
                                     }
                                 }
@@ -685,6 +736,15 @@ fun FeedScreen(
                                         viewModel.onDelete(id, deleteType)
                                     },
                                     onBlockUser = {},
+                                    isVoting = viewModel.isVoting,
+                                    selectedVoteFilterOptionId = viewModel.voteOptionExtraKey.ifEmpty { null },
+                                    onSubmitVote = viewModel::submitVote,
+                                    onSelectVoteFilterOption = if (viewModel.isVoteFeed) {
+                                        { optId ->
+                                            refreshingSort = miuix
+                                            viewModel.selectVoteOptionFilter(optId)
+                                        }
+                                    } else null,
                                 )
                             }
                         }
@@ -821,15 +881,7 @@ fun FeedScreen(
             }
             }
             if ((shouldShowSortCard || (pendingInitialReplyJump && hasFeedSuccess)) && !miuix) {
-                FeedReplySortCard(
-                    replyCount = viewModel.replyCount,
-                    selected = selected,
-                    updateSortReply = { index ->
-                        setReplyType(index)
-                        viewModel.isViewReply = true
-                        viewModel.refresh()
-                    }
-                )
+                commentHeader(false)
             }
 
         }

@@ -28,6 +28,7 @@ import com.example.c001apk.compose.logic.model.HomeFeedResponse
 import com.example.c001apk.compose.ui.base.LikeType
 import com.example.c001apk.compose.ui.component.CoilLoader
 import com.example.c001apk.compose.ui.component.NineImageView
+import com.example.c001apk.compose.ui.component.cards.FeedVoteCard
 import com.example.c001apk.compose.util.CookieUtil
 import com.example.c001apk.compose.util.DateUtils.fromToday
 import com.example.c001apk.compose.util.ReportType
@@ -60,6 +61,10 @@ fun MiuixFeedCard(
     onLike: ((String, Int, LikeType) -> Unit)?,
     onDelete: ((String, LikeType, String?) -> Unit)?,
     onBlockUser: (String) -> Unit,
+    isVoting: Boolean = false,
+    selectedVoteFilterOptionId: String? = null,
+    onSubmitVote: ((String, List<String>, Boolean) -> Unit)? = null,
+    onSelectVoteFilterOption: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Card(
@@ -77,7 +82,17 @@ fun MiuixFeedCard(
                 isFeedTop = isFeedTop, onReport = onReport, onDelete = onDelete, onBlockUser = onBlockUser)
             Spacer(Modifier.height(12.dp))
         }
-        MiuixFeedMessage(data, onOpenLink, onViewFeed, onCopyText)
+        MiuixFeedMessage(
+            data = data,
+            isFeedContent = isFeedContent,
+            onOpenLink = onOpenLink,
+            onViewFeed = onViewFeed,
+            onCopyText = onCopyText,
+            isVoting = isVoting,
+            selectedVoteFilterOptionId = selectedVoteFilterOptionId,
+            onSubmitVote = onSubmitVote,
+            onSelectVoteFilterOption = onSelectVoteFilterOption,
+        )
         MiuixFeedRows(data.relationRows, data.targetRow, onOpenLink)
         Spacer(Modifier.height(8.dp))
         MiuixFeedBottomInfo(
@@ -198,14 +213,32 @@ fun MiuixFeedRows(
 @Composable
 private fun MiuixFeedMessage(
     data: HomeFeedResponse.Data,
+    isFeedContent: Boolean,
     onOpenLink: (String, String?) -> Unit,
     onViewFeed: (String, Boolean) -> Unit,
     onCopyText: (String?) -> Unit,
+    isVoting: Boolean = false,
+    selectedVoteFilterOptionId: String? = null,
+    onSubmitVote: ((String, List<String>, Boolean) -> Unit)? = null,
+    onSelectVoteFilterOption: ((String?) -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!data.messageTitle.isNullOrBlank()) ContentRichText(data.messageTitle, onOpenLink, size = 18f, bold = true)
         if (!data.message.isNullOrBlank()) ContentRichText(data.message, onOpenLink, Modifier.fillMaxWidth().testTag("feed-body-${data.id}"),
             imagesDisplayed = !data.picArr.isNullOrEmpty())
+        if (data.vote != null && !data.vote.options.isNullOrEmpty()) {
+            FeedVoteCard(
+                vote = data.vote,
+                feedId = data.id.orEmpty(),
+                feedMessageTitle = data.messageTitle,
+                isFeedContent = isFeedContent,
+                isVoting = isVoting,
+                selectedFilterOptionId = selectedVoteFilterOptionId,
+                onOpenVoteFeed = if (!isFeedContent) ({ onViewFeed(data.id.orEmpty(), false) }) else null,
+                onSubmitVote = onSubmitVote,
+                onSelectFilterOption = onSelectVoteFilterOption,
+            )
+        }
         if (!data.picArr.isNullOrEmpty()) NineImageView(Modifier.fillMaxWidth().squircleClip(12.dp),
             data.pic, data.picArr, data.feedType)
         if (!data.forwardSourceType.isNullOrEmpty()) {

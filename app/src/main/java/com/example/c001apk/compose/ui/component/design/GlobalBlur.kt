@@ -201,11 +201,12 @@ internal fun ProgressiveHeaderBand(
     scrolled: Boolean,
     surfaceColor: Color = MiuixTheme.colorScheme.surface,
     modifier: Modifier = Modifier,
+    snapBand: Boolean = false,
 ) {
     val backdrop = activeGlassBackdrop()
     val bandAlpha by animateFloatAsState(
         targetValue = if (scrolled) 1f else 0f,
-        animationSpec = tween(180),
+        animationSpec = if (snapBand && scrolled) androidx.compose.animation.core.snap() else tween(180),
         label = "progressive-header-band-alpha",
     )
     val bandBrush = remember(surfaceColor) {
