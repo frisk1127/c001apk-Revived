@@ -54,7 +54,6 @@ data class MenuAction(
     val title: String,
     val icon: ImageVector? = null,
     val enabled: Boolean = true,
-    val dividerBefore: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -523,16 +522,7 @@ fun MiuixActionMenuButton(
                 Icon(icon, contentDescription, modifier = Modifier.size(24.dp), tint = iconTint)
             },
         ) {
-            actions.forEachIndexed { index, action ->
-                if (action.dividerBefore && index > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(
-                            horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                            vertical = GlassPopupDefaults.DividerPaddingVertical,
-                        ),
-                        thickness = GlassPopupDefaults.DividerThickness,
-                    )
-                }
+            actions.forEach { action ->
                 GlassPopupItem(
                     text = action.title,
                     icon = action.icon,

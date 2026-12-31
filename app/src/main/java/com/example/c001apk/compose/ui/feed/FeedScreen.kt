@@ -314,14 +314,14 @@ fun FeedScreen(
         val headerTabs = when {
             isPkVote -> listOf(
                 "全部",
-                vote?.options?.getOrNull(0)?.title.orEmpty().ifBlank { "正方" },
-                vote?.options?.getOrNull(1)?.title.orEmpty().ifBlank { "反方" },
+                vote.options?.getOrNull(0)?.title.orEmpty().ifBlank { "正方" },
+                vote.options?.getOrNull(1)?.title.orEmpty().ifBlank { "反方" },
             )
             viewModel.isVoteFeed -> listOf("全部")
             else -> listOf("默认", "最新", "热门", "楼主")
         }
         val activeSelected = if (isPkVote) {
-            val idx = vote?.options?.indexOfFirst { it.id == viewModel.voteOptionExtraKey } ?: -1
+            val idx = vote.options?.indexOfFirst { it.id == viewModel.voteOptionExtraKey } ?: -1
             if (idx in 0..1) idx + 1 else 0
         } else {
             selected
@@ -401,6 +401,51 @@ fun FeedScreen(
                 actions = {
                     if (viewModel.feedState is LoadingState.Success) {
                         val feed = (viewModel.feedState as LoadingState.Success).response
+                        val feedMenuActions = buildList {
+                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                "复制",
+                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy,
+                            ) { context.copyText(getShareText(ShareType.FEED, id)) })
+                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                "分享",
+                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share,
+                            ) { context.shareText(getShareText(ShareType.FEED, id)) })
+                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                if (viewModel.isBlocked) context.getString(R.string.menu_unblock) else "拉黑",
+                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
+                            ) { viewModel.blockUser() })
+                            if (isLogin) {
+                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    context.getString(R.string.menu_report),
+                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Report,
+                                ) { onReport(id, ReportType.FEED) })
+                            }
+                            if (isLogin && !prefs.showFeedReplyFab) {
+                                add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                    "回复动态",
+                                    com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reply,
+                                ) {
+                                    viewModel.replyId = viewModel.id
+                                    viewModel.replyUid = viewModel.feedUid
+                                    viewModel.replyName = viewModel.feedUsername
+                                    viewModel.replyAvatar = viewModel.feedAvatar
+                                    viewModel.replyType = "feed"
+                                    launchReply()
+                                })
+                            }
+                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                if (viewModel.isFav) "取消本地收藏" else "本地收藏",
+                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Folder,
+                            ) { viewModel.onFav() })
+                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
+                                if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端",
+                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
+                                enabled = isLogin,
+                            ) {
+                                collectionViewModel.load()
+                                showCollectionSheet = true
+                            })
+                        }.sortedBy { it.title.length }
                         if (miuix) {
                             androidx.compose.foundation.layout.Row(
                                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
@@ -410,51 +455,7 @@ fun FeedScreen(
                                 com.example.c001apk.compose.ui.component.design.MiuixActionMenuButton(
                                     contentDescription = "动态操作",
                                     inTopBar = true,
-                                    actions = buildList {
-                                        if (isLogin && !prefs.showFeedReplyFab) {
-                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                "回复动态", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Reply
-                                            ) {
-                                                viewModel.replyId = viewModel.id
-                                                viewModel.replyUid = viewModel.feedUid
-                                                viewModel.replyName = viewModel.feedUsername
-                                                viewModel.replyAvatar = viewModel.feedAvatar
-                                                viewModel.replyType = "feed"
-                                                launchReply()
-                                            })
-                                        }
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端",
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Favorites,
-                                            enabled = isLogin,
-                                        ) {
-                                            collectionViewModel.load()
-                                            showCollectionSheet = true
-                                        })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            if (viewModel.isFav) "取消本地收藏" else "本地收藏",
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Folder,
-                                        ) { viewModel.onFav() })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            "复制链接",
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Copy,
-                                            dividerBefore = true,
-                                        ) { context.copyText(getShareText(ShareType.FEED, id)) })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            "分享", com.example.c001apk.compose.ui.component.design.MiuixSymbols.Share
-                                        ) { context.shareText(getShareText(ShareType.FEED, id)) })
-                                        add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                            if (viewModel.isBlocked) context.getString(R.string.menu_unblock) else "拉黑",
-                                            com.example.c001apk.compose.ui.component.design.MiuixSymbols.Blocklist,
-                                            dividerBefore = true,
-                                        ) { viewModel.blockUser() })
-                                        if (isLogin) {
-                                            add(com.example.c001apk.compose.ui.component.design.MenuAction(
-                                                context.getString(R.string.menu_report),
-                                                com.example.c001apk.compose.ui.component.design.MiuixSymbols.Report,
-                                            ) { onReport(id, ReportType.FEED) })
-                                        }
-                                    },
+                                    actions = feedMenuActions,
                                 )
                             }
                         } else {
@@ -465,73 +466,13 @@ fun FeedScreen(
                                     expanded = dropdownMenuExpanded,
                                     onDismissRequest = { dropdownMenuExpanded = false }
                                 ) {
-                                    if (isLogin && !prefs.showFeedReplyFab) {
+                                    feedMenuActions.forEach { action ->
                                         DropdownMenuItem(
-                                            text = { Text("回复动态") },
+                                            text = { Text(action.title) },
+                                            enabled = action.enabled,
                                             onClick = {
                                                 dropdownMenuExpanded = false
-                                                viewModel.replyId = viewModel.id
-                                                viewModel.replyUid = viewModel.feedUid
-                                                viewModel.replyName = viewModel.feedUsername
-                                                viewModel.replyAvatar = viewModel.feedAvatar
-                                                viewModel.replyType = "feed"
-                                                launchReply()
-                                            }
-                                        )
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(if (viewModel.isCloudFav) "管理云端收藏" else "收藏到云端") },
-                                        enabled = isLogin,
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            collectionViewModel.load()
-                                            showCollectionSheet = true
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(if (viewModel.isFav) "取消本地收藏" else "本地收藏") },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            viewModel.onFav()
-                                        }
-                                    )
-                                    HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = { Text("复制链接") },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            context.copyText(getShareText(ShareType.FEED, id))
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("分享") },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            context.shareText(getShareText(ShareType.FEED, id))
-                                        }
-                                    )
-                                    HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (viewModel.isBlocked) {
-                                                    stringResource(id = R.string.menu_unblock)
-                                                } else {
-                                                    "拉黑"
-                                                }
-                                            )
-                                        },
-                                        onClick = {
-                                            dropdownMenuExpanded = false
-                                            viewModel.blockUser()
-                                        }
-                                    )
-                                    if (isLogin) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(id = R.string.menu_report)) },
-                                            onClick = {
-                                                dropdownMenuExpanded = false
-                                                onReport(id, ReportType.FEED)
+                                                action.onClick()
                                             }
                                         )
                                     }

@@ -46,19 +46,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.c001apk.compose.logic.model.HomeFeedResponse
+import com.example.c001apk.compose.ui.component.cards.miuix.MiuixFeedVoteCard
 import com.example.c001apk.compose.ui.component.design.CircularProgressIndicator
 import com.example.c001apk.compose.ui.component.design.Icon
 import com.example.c001apk.compose.ui.component.design.Switch
 import com.example.c001apk.compose.ui.component.design.Text
-import com.example.c001apk.compose.ui.component.design.contentPress
 import com.example.c001apk.compose.ui.component.rememberHapticClick
 import com.example.c001apk.compose.ui.theme.isMiuix
 import com.example.c001apk.compose.util.CookieUtil.isLogin
 import com.example.c001apk.compose.util.VoteUtils
 import com.example.c001apk.compose.util.makeToast
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,8 +74,23 @@ fun FeedVoteCard(
     val options = vote.options.orEmpty()
     if (options.isEmpty()) return
 
+    if (isMiuix()) {
+        MiuixFeedVoteCard(
+            vote = vote,
+            feedId = feedId,
+            feedMessageTitle = feedMessageTitle,
+            isFeedContent = isFeedContent,
+            modifier = modifier,
+            isVoting = isVoting,
+            selectedFilterOptionId = selectedFilterOptionId,
+            onOpenVoteFeed = onOpenVoteFeed,
+            onSubmitVote = onSubmitVote,
+            onSelectFilterOption = onSelectFilterOption,
+        )
+        return
+    }
+
     val context = LocalContext.current
-    val miuix = isMiuix()
     val voteId = vote.id?.takeIf { it.isNotBlank() } ?: feedId
     val isPk = vote.type == VoteUtils.VOTE_TYPE_PK && options.size >= 2
     val userSelectedIds = remember(vote.userSelectedOption) { VoteUtils.selectedOptionIds(vote).toSet() }
@@ -89,12 +101,12 @@ fun FeedVoteCard(
     val minSelect = VoteUtils.effectiveMinSelect(vote)
     val maxSelect = VoteUtils.effectiveMaxSelect(vote)
 
-    val containerBg = if (miuix) MiuixTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
-    val primaryColor = if (miuix) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
-    val onPrimaryColor = if (miuix) MiuixTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimary
-    val onSurfaceColor = if (miuix) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
-    val secondaryColor = if (miuix) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
-    val outlineColor = if (miuix) MiuixTheme.colorScheme.outline.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+    val containerBg = MaterialTheme.colorScheme.surfaceContainer
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant
 
     val pendingSelection = remember(voteId, vote.userSelectedOption) { mutableStateListOf<String>() }
     var anonymousChecked by remember(voteId) { mutableStateOf(false) }
@@ -119,7 +131,7 @@ fun FeedVoteCard(
 
     val cardModifier = modifier
         .fillMaxWidth()
-        .then(if (miuix) Modifier.squircleClip(16.dp) else Modifier.clip(RoundedCornerShape(16.dp)))
+        .clip(RoundedCornerShape(16.dp))
         .background(containerBg)
         .then(
             if (!isFeedContent && onOpenVoteFeed != null) {
@@ -231,7 +243,6 @@ fun FeedVoteCard(
                             isUserChoice = isUserChoice,
                             isFilterActive = isFilterActive,
                             animateBars = animateBars,
-                            miuix = miuix,
                             primaryColor = primaryColor,
                             onSurfaceColor = onSurfaceColor,
                             secondaryColor = secondaryColor,
@@ -248,7 +259,6 @@ fun FeedVoteCard(
                             checked = isChecked,
                             singleChoice = maxSelect == 1,
                             interactive = isFeedContent && !isVoting && onSubmitVote != null,
-                            miuix = miuix,
                             primaryColor = primaryColor,
                             onPrimaryColor = onPrimaryColor,
                             onSurfaceColor = onSurfaceColor,
@@ -316,38 +326,19 @@ fun FeedVoteCard(
                         onSubmitVote(voteId, pendingSelection.toList(), anonymousChecked)
                     }
                 }
-                if (miuix) {
-                    top.yukonga.miuix.kmp.basic.Button(
-                        onClick = onVoteClick,
-                        enabled = canSubmit,
-                        colors = MiuixButtonDefaults.buttonColorsPrimary(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (isVoting) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp))
-                        } else {
-                            top.yukonga.miuix.kmp.basic.Text(
-                                text = if (pendingSelection.isEmpty()) "请选择选项后投票" else "投票 (${pendingSelection.size})",
-                                color = onPrimaryColor,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = onVoteClick,
-                        enabled = canSubmit,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (isVoting) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp))
-                        } else {
-                            Text(
-                                text = if (pendingSelection.isEmpty()) "请选择选项后投票" else "投票 (${pendingSelection.size})",
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
+                Button(
+                    onClick = onVoteClick,
+                    enabled = canSubmit,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (isVoting) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                    } else {
+                        Text(
+                            text = if (pendingSelection.isEmpty()) "请选择选项后投票" else "投票 (${pendingSelection.size})",
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             } else if (isVoting) {
@@ -436,9 +427,7 @@ private fun PkVoteBody(
                     .background(leftColor)
                     .then(
                         if (interactive && leftId.isNotEmpty()) {
-                            Modifier
-                                .contentPress()
-                                .clickable(onClick = rememberHapticClick { onVoteOption(leftId) })
+                            Modifier.clickable(onClick = rememberHapticClick { onVoteOption(leftId) })
                         } else Modifier,
                     )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -467,9 +456,7 @@ private fun PkVoteBody(
                     .background(rightColor)
                     .then(
                         if (interactive && rightId.isNotEmpty()) {
-                            Modifier
-                                .contentPress()
-                                .clickable(onClick = rememberHapticClick { onVoteOption(rightId) })
+                            Modifier.clickable(onClick = rememberHapticClick { onVoteOption(rightId) })
                         } else Modifier,
                     )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -636,7 +623,6 @@ private fun MultiVoteSelectableRow(
     checked: Boolean,
     singleChoice: Boolean,
     interactive: Boolean,
-    miuix: Boolean,
     primaryColor: Color,
     onPrimaryColor: Color,
     onSurfaceColor: Color,
@@ -655,9 +641,7 @@ private fun MultiVoteSelectableRow(
             .border(BorderStroke(1.dp, borderColor), shape)
             .then(
                 if (interactive) {
-                    Modifier
-                        .then(if (miuix) Modifier.contentPress() else Modifier)
-                        .clickable(onClick = rememberHapticClick(onClick = onToggle))
+                    Modifier.clickable(onClick = rememberHapticClick(onClick = onToggle))
                 } else Modifier,
             )
             .padding(horizontal = 12.dp, vertical = 11.dp),
@@ -703,7 +687,6 @@ private fun MultiVoteResultRow(
     isUserChoice: Boolean,
     isFilterActive: Boolean,
     animateBars: Boolean,
-    miuix: Boolean,
     primaryColor: Color,
     onSurfaceColor: Color,
     secondaryColor: Color,
@@ -727,13 +710,11 @@ private fun MultiVoteResultRow(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (miuix) Modifier.squircleClip(12.dp) else Modifier.clip(shape))
+            .clip(shape)
             .border(BorderStroke(if (isFilterActive) 1.5.dp else 1.dp, borderColor), shape)
             .then(
                 if (onClick != null) {
-                    Modifier
-                        .then(if (miuix) Modifier.contentPress() else Modifier)
-                        .clickable(onClick = onClick)
+                    Modifier.clickable(onClick = onClick)
                 } else Modifier,
             ),
     ) {
