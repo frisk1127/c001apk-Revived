@@ -1,6 +1,7 @@
 package com.example.c001apk.compose.util
 
 import com.example.c001apk.compose.R
+import java.util.Locale
 
 /**
  * Created by bggRGjQaUbCoE on 2024/6/4
@@ -8,6 +9,7 @@ import com.example.c001apk.compose.R
 object EmojiUtils {
 
     val emojiMap: LinkedHashMap<String, Int> = LinkedHashMap()
+    private val normalizedEmojiMap: HashMap<String, Int> = HashMap()
 
     val emojiList = ArrayList<List<Pair<String, Int>>>()
     val coolBList = ArrayList<List<Pair<String, Int>>>()
@@ -206,9 +208,20 @@ object EmojiUtils {
             "[牛牛星星眼]" to R.drawable.niuniu_emotion_star_eyes,
             "[牛牛疑惑]" to R.drawable.niuniu_emotion_puzzled,
             "[牛牛眨眼]" to R.drawable.niuniu_emotion_wink,
+            "[牛牛真香]" to R.drawable.niuniu_emotion_delicious,
+            "[牛牛爆赞]" to R.drawable.niuniu_emotion_super_praise,
         )
         emojiMap.putAll(niuniu)
         niuniuList.addAll(niuniu.toList().chunked(27))
+
+        emojiMap.forEach { (tag, resId) ->
+            normalizedEmojiMap[tag.lowercase(Locale.ROOT)] = resId
+        }
+        // Common shorthand alias used alongside the official "[新币1分]" key.
+        normalizedEmojiMap["[新酷币1分]"] = R.drawable.coolapk_emotion_72
     }
+
+    fun resolveDrawable(tag: String): Int? =
+        emojiMap[tag] ?: normalizedEmojiMap[tag.lowercase(Locale.ROOT)]
 
 }

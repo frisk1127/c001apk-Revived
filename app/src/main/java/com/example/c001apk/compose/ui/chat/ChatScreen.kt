@@ -637,7 +637,7 @@ fun ChatBottom(
                                 }
                                 val emojiRes = when (index) {
                                     0 -> emojiName?.let { name ->
-                                        EmojiUtils.emojiMap[name]
+                                        EmojiUtils.resolveDrawable(name)
                                     }
 
                                     1 -> emojiList.getOrNull(index0)?.getOrNull(it)?.second

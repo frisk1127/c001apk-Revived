@@ -61,7 +61,7 @@ class EmojiTextWatcher(
         val matcher = pattern.matcher(spannable).region(start, total)
         while (matcher.find()) {
             val group = matcher.group()
-            EmojiUtils.emojiMap[group]?.let {
+            EmojiUtils.resolveDrawable(group)?.let {
                 AppCompatResources.getDrawable(context, it)?.let { emoji ->
                     if (group in listOf("[楼主]", "[层主]", "[置顶]"))
                         emoji.setBounds(0, 0, (size * 2).toInt(), size.toInt())

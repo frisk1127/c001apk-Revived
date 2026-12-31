@@ -765,8 +765,8 @@ class ReplyActivity : AppCompatActivity(),
                         }
                         recentList.add(0, emptyList())
                     } else {
-                        recentList.add(0, it.map { item ->
-                            Pair(item.data, EmojiUtils.emojiMap[item.data] ?: R.mipmap.ic_launcher)
+                        recentList.add(0, it.mapNotNull { item ->
+                            EmojiUtils.resolveDrawable(item.data)?.let { resId -> Pair(item.data, resId) }
                         })
                     }
                     binding.emojiPanel.adapter?.notifyItemChanged(0)

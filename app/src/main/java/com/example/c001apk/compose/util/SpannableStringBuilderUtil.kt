@@ -16,6 +16,9 @@ import java.util.regex.Pattern
  */
 object SpannableStringBuilderUtil {
 
+    private val EMOJI_PATTERN = Pattern.compile("\\[[^\\]]+\\]")
+    private val BADGE_TAGS = setOf("[楼主]", "[层主]", "[置顶]")
+
     fun setText(
         mContext: Context,
         text: String,
@@ -44,21 +47,23 @@ object SpannableStringBuilderUtil {
             builder.removeSpan(it)
         }
         if (CookieUtil.showEmoji) {
-            val pattern = Pattern.compile("\\[[^\\]]+\\]")
-            val matcher = pattern.matcher(builder)
+            val matcher = EMOJI_PATTERN.matcher(builder)
             while (matcher.find()) {
                 val group = matcher.group()
-                EmojiUtils.emojiMap[group]?.let {
-                    AppCompatResources.getDrawable(mContext, it)?.let { emoji ->
-                        if (group == "[图片]")
-                            DrawableCompat.setTint(emoji, linkTextColor)
-
-                        if (group in listOf("[楼主]", "[层主]", "[置顶]")) {
+                EmojiUtils.resolveDrawable(group)?.let { resId ->
+                    AppCompatResources.getDrawable(mContext, resId)?.let { rawDrawable ->
+                        val emoji = if (group == "[图片]" || group in BADGE_TAGS) {
+                            rawDrawable.mutate().also { DrawableCompat.setTint(it, linkTextColor) }
+                        } else {
+                            rawDrawable
+                        }
+                        if (group in BADGE_TAGS) {
                             emoji.setBounds(0, 0, (size * 2).toInt(), size.toInt())
-                            DrawableCompat.setTint(emoji, linkTextColor)
-                        } else
-                            emoji.setBounds(0, 0, (size * 1.3).toInt(), (size * 1.3).toInt())
-                        val imageSpan = CenteredImageSpan(emoji, (size * 1.3).toInt(), group)
+                        } else {
+                            val iconPx = (size * 1.3f).toInt()
+                            emoji.setBounds(0, 0, iconPx, iconPx)
+                        }
+                        val imageSpan = CenteredImageSpan(emoji, (size * 1.3f).toInt(), group)
                         builder.setSpan(
                             imageSpan,
                             matcher.start(),
@@ -66,7 +71,6 @@ object SpannableStringBuilderUtil {
                             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                     }
-
                 }
             }
         }
